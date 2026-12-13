@@ -26,6 +26,19 @@ BASE = Path(__file__).parent
 DOWNLOADS = BASE / "downloads"
 DOWNLOADS.mkdir(exist_ok=True)
 
+# Optional logged-in session for sites that bot-block cloud IPs (YouTube).
+# Set COOKIES_TXT as a secret env var (Netscape cookies.txt contents);
+# it is written to a private file at boot and never served or logged.
+_cookies_txt = os.getenv("COOKIES_TXT", "").strip()
+if _cookies_txt:
+    _cookie_path = BASE / "cookies.txt"
+    _cookie_path.write_text(_cookies_txt + "\n")
+    try:
+        _cookie_path.chmod(0o600)
+    except OSError:
+        pass
+    os.environ["COOKIES_FILE"] = str(_cookie_path)
+
 MAX_DURATION_SEC = int(os.getenv("MAX_DURATION_MIN", "60")) * 60
 MAX_FILE_MB = int(os.getenv("MAX_FILE_MB", "500"))
 CONCURRENT = int(os.getenv("CONCURRENT_DOWNLOADS", "2"))
