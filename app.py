@@ -375,6 +375,7 @@ def main() -> None:
     app.router.add_get("/health", lambda r: web.json_response({"ok": True, "service": "iDoctor Downloader"}))
     app.router.add_get("/", lambda r: web.Response(text=INDEX_HTML, content_type="text/html"))
     app.router.add_get("/static/logo.jpg", lambda r: web.FileResponse(BASE / "logo.jpg"))
+    app.router.add_get("/static/logo.svg", lambda r: web.FileResponse(BASE / "logo.svg"))
     if (BASE / "static").exists():
         app.router.add_static("/static", BASE / "static")
     app.router.add_post("/api/probe", api_probe)
@@ -390,7 +391,7 @@ INDEX_HTML = r"""<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>idoctorhub — Digital Universe | Downloader, Bot & Portfolio</title>
 <meta name="description" content="idoctorhub immersive portfolio and downloader. YouTube, TikTok, Instagram, X, Facebook, Reddit, Google Drive and Google Docs — public or shared private files. Free, no sign-up.">
-<link rel="icon" href="/static/logo.jpg">
+<link rel="icon" type="image/svg+xml" href="/static/logo.svg">
 <style>
 :root{--bg:#050505;--panel:rgba(18,18,18,.72);--line:rgba(255,255,255,.16);--text:#f5f5f5;--muted:#9c9c9c;--gold:#e5e5e5;--gold2:#ffffff;--teal:#9a9a9a}
 *{box-sizing:border-box;margin:0}
@@ -415,7 +416,7 @@ a{color:inherit}
 #loader.done:before{transform:translateY(-100%)}#loader.done:after{transform:translateY(100%)}
 .loader-in{position:relative;z-index:2;text-align:center;padding:24px}
 .logo-ring{position:relative;width:126px;height:126px;margin:0 auto 20px;animation:bob 2.4s ease-in-out infinite}
-.logo-ring img{filter:grayscale(1) contrast(1.05);width:100%;height:100%;border-radius:50%;object-fit:cover;border:2px solid var(--gold);box-shadow:0 30px 70px rgba(0,0,0,.65)}
+.logo-ring img{width:100%;height:100%;border-radius:50%;object-fit:cover;box-shadow:0 30px 70px rgba(0,0,0,.65)}
 .logo-ring:before{content:"";position:absolute;inset:-12px;border-radius:50%;
  background:conic-gradient(from 0deg,var(--gold),transparent 34%,var(--gold2) 58%,transparent 82%);
  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));
@@ -430,7 +431,7 @@ a{color:inherit}
 .wrap{max-width:1080px;margin:0 auto;padding:26px 20px 70px}
 header{position:sticky;top:14px;z-index:50;display:flex;align-items:center;gap:13px;padding:11px 16px;border:1px solid var(--line);
  border-radius:999px;background:rgba(8,8,8,.62);backdrop-filter:blur(16px)}
-.logo{filter:grayscale(1) contrast(1.05);width:44px;height:44px;border-radius:50%;object-fit:cover;border:1.5px solid var(--gold)}
+.logo{width:44px;height:44px;border-radius:50%;object-fit:cover;}
 header b{font-family:"Helvetica Neue",system-ui,-apple-system,sans-serif;font-weight:500;letter-spacing:.18em;text-transform:uppercase;font-size:16px}
 header span{color:var(--muted);font-size:12px;display:block;letter-spacing:.08em}
 header nav{margin-left:auto;display:flex;gap:20px}
@@ -439,8 +440,7 @@ header nav a:hover{color:var(--gold2)}
 section{padding:84px 0 8px}
 .eyebrow{color:var(--gold);letter-spacing:.38em;text-transform:uppercase;font-size:11.5px;text-align:center;margin-bottom:16px}
 .hero{min-height:88vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding-top:56px}
-.hero .logo-big{filter:grayscale(1) contrast(1.05);width:112px;height:112px;border-radius:50%;object-fit:cover;border:2px solid var(--gold);
- box-shadow:0 34px 80px rgba(0,0,0,.7),0 0 0 10px rgba(255,255,255,.06);animation:bob 5s ease-in-out infinite}
+.hero .logo-big{width:112px;height:112px;border-radius:50%;object-fit:cover;box-shadow:0 34px 80px rgba(0,0,0,.7);animation:bob 5s ease-in-out infinite}
 h1{font-family:"Helvetica Neue",system-ui,-apple-system,sans-serif;font-weight:500;font-size:clamp(42px,8vw,84px);line-height:1.04;margin:30px 0 16px}
 h1 em{font-style:italic;color:var(--gold2)}
 .lede{color:var(--muted);max-width:640px;margin:0 auto 34px;font-size:17px}
@@ -484,7 +484,7 @@ button:active{transform:translateY(2px)}button:disabled{opacity:.55;cursor:wait}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:26px;text-decoration:none;
  backdrop-filter:blur(14px);box-shadow:0 26px 56px rgba(0,0,0,.5);transition:transform .25s ease,border-color .25s;transform-style:preserve-3d;will-change:transform}
 .card:hover{border-color:rgba(255,255,255,.55)}
-.card .icon{font-size:29px;display:block;margin-bottom:14px;transform:translateZ(40px)}
+.card .icon{color:var(--text);width:34px;height:34px;display:block;margin-bottom:14px;transform:translateZ(40px)}
 .card b{font-family:"Helvetica Neue",system-ui,-apple-system,sans-serif;font-weight:500;font-size:19px;display:block;margin-bottom:7px;transform:translateZ(28px)}
 .card p{color:var(--muted);font-size:14.5px;transform:translateZ(18px)}
 .card .tag{display:inline-block;margin-top:16px;color:var(--gold2);font-size:13px;font-weight:650;letter-spacing:.04em}
@@ -505,18 +505,19 @@ button:active{transform:translateY(2px)}button:disabled{opacity:.55;cursor:wait}
 .stat span{color:var(--muted);font-size:13px}
 .contact{text-align:center}
 footer{margin-top:96px;border-top:1px solid var(--line);padding-top:34px;text-align:center;color:var(--muted);font-size:13.5px}
-footer img{filter:grayscale(1) contrast(1.05);width:46px;height:46px;border-radius:50%;object-fit:cover;border:1.5px solid var(--gold);margin-bottom:10px}
+footer img{width:46px;height:46px;border-radius:50%;object-fit:cover;border:1.5px solid var(--gold);margin-bottom:10px}
 footer a{color:var(--gold2);text-decoration:none}
 .clock{font-variant-numeric:tabular-nums;letter-spacing:.18em;color:var(--text);font-size:15px;margin:8px 0}
 .reveal{opacity:0;transform:translateY(36px)}
 .no-anim .reveal{opacity:1;transform:none}
 @media(max-width:680px){.row{flex-direction:column}.media{flex-direction:column}.media img{width:100%}header nav{display:none}section{padding-top:62px}}
 @media(prefers-reduced-motion:reduce){.logo-ring,.hero .logo-big,.scroll-hint:after{animation:none}html{scroll-behavior:auto}}
+.card .icon svg{width:34px;height:34px;display:block}
 </style></head><body>
 <a class="skip" href="#download">Skip to downloader</a>
 <div id="loader" role="status" aria-label="Loading idoctorhub">
   <div class="loader-in">
-    <div class="logo-ring"><img src="/static/logo.jpg" alt="idoctorhub logo"></div>
+    <div class="logo-ring"><img src="/static/logo.svg" alt="idoctorhub logo"></div>
     <h2>idoctor<em>hub</em></h2>
     <div class="load-track"><i id="loadbar"></i></div>
     <div id="loadpct">0%</div>
@@ -527,7 +528,7 @@ footer a{color:var(--gold2);text-decoration:none}
 <div class="vignette" aria-hidden="true"></div>
 <div class="wrap">
 <header>
-  <img class="logo" src="/static/logo.jpg" alt="idoctorhub logo">
+  <img class="logo" src="/static/logo.svg" alt="idoctorhub logo">
   <div><b>idoctorhub</b><span>Digital universe</span></div>
   <nav aria-label="Main">
     <a href="#download">Downloader</a><a href="#about">About</a><a href="#projects">Projects</a>
@@ -536,7 +537,7 @@ footer a{color:var(--gold2);text-decoration:none}
 </header>
 
 <section class="hero" id="top">
-  <img class="logo-big" src="/static/logo.jpg" alt="idoctorhub logo">
+  <img class="logo-big" src="/static/logo.svg" alt="idoctorhub logo">
   <h1>Paste a link.<br><em>Download anything.</em></h1>
   <p class="lede">The idoctorhub universe — a quiet, fast downloader for video, audio, Google Drive files and Google Docs, public or shared private. Free, no sign-up.</p>
   <div class="cta">
@@ -567,7 +568,7 @@ footer a{color:var(--gold2);text-decoration:none}
         <div class="pmeta"><span id="stage">Queued…</span><span id="speed"></span></div>
         <button class="ghost" id="cancel" type="button">Cancel</button>
       </div>
-      <a id="save"><button type="button" style="width:100%">⬇ Save file</button></a>
+      <a id="save"><button type="button" style="width:100%">Save file</button></a>
     </div>
   </div>
   <div class="chips reveal" aria-label="Supported platforms">
@@ -615,30 +616,18 @@ footer a{color:var(--gold2);text-decoration:none}
   <h2 class="title reveal">idoctorhub <em>Projects</em></h2>
   <p class="sub reveal">One hub for every downloader — bot, website and channels.</p>
   <div class="grid">
-    <a class="card tilt reveal" href="https://t.me/idoctorhub_bot"><span class="icon" aria-hidden="true">🤖</span><b>iDoctor Telegram Bot</b>
+    <a class="card tilt reveal" href="https://t.me/idoctorhub_bot"><span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 8V4"/><circle cx="12" cy="3" r="1"/><circle cx="9" cy="13" r=".6" fill="currentColor"/><circle cx="15" cy="13" r=".6" fill="currentColor"/><path d="M9.5 16.5h5"/></svg></span><b>iDoctor Telegram Bot</b>
       <p>Send any link in Telegram, pick quality, watch live progress. Social media, Drive and more.</p><span class="tag">Open @idoctorhub_bot →</span></a>
-    <a class="card tilt reveal" href="#download"><span class="icon" aria-hidden="true">🌐</span><b>Downloader Website</b>
+    <a class="card tilt reveal" href="#download"><span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3z"/></svg></span><b>Downloader Website</b>
       <p>This site — video, MP3, Google Drive files and Google Docs exports, public or shared private.</p><span class="tag">You are here ↓</span></a>
-    <a class="card tilt reveal" href="https://t.me/iDoctorNews"><span class="icon" aria-hidden="true">📰</span><b>iDoctor News</b>
+    <a class="card tilt reveal" href="https://t.me/iDoctorNews"><span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h13v14H6a2 2 0 0 1-2-2z"/><path d="M17 8h2a1 1 0 0 1 1 1v8a2 2 0 0 1-2 2"/><path d="M7 9h7M7 13h7M7 17h4"/></svg></span><b>iDoctor News</b>
       <p>New downloaders, updates, milestones and launches — announced the moment they happen.</p><span class="tag">Join @iDoctorNews →</span></a>
-    <a class="card tilt reveal" href="https://t.me/iDoctorhub_feedback"><span class="icon" aria-hidden="true">💬</span><b>iDoctor Feedback</b>
+    <a class="card tilt reveal" href="https://t.me/iDoctorhub_feedback"><span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01"/></svg></span><b>iDoctor Feedback</b>
       <p>Tell us what to build next. Every message goes straight to the team.</p><span class="tag">Send feedback →</span></a>
-    <a class="card tilt reveal" href="https://github.com/idoctorhub/idoctor-downloader"><span class="icon" aria-hidden="true">💻</span><b>Open Source</b>
+    <a class="card tilt reveal" href="https://github.com/idoctorhub/idoctor-downloader"><span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/></svg></span><b>Open Source</b>
       <p>The downloader website code, public on GitHub under idoctorhub.</p><span class="tag">View repository →</span></a>
-    <a class="card tilt reveal" href="https://t.me/idoctorhub_bot"><span class="icon" aria-hidden="true">🔜</span><b>12 Upcoming Downloaders</b>
+    <a class="card tilt reveal" href="https://t.me/idoctorhub_bot"><span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></span><b>12 Upcoming Downloaders</b>
       <p>Vimeo, Twitch, Pinterest, SoundCloud, Threads, Snapchat, LinkedIn, Kick and more — unlocking at 1,000 monthly users.</p><span class="tag">Help unlock them →</span></a>
-  </div>
-</section>
-
-<section id="experience" aria-label="Experience">
-  <p class="eyebrow reveal">Experience</p>
-  <h2 class="title reveal">The <em>journey</em> so far.</h2>
-  <p class="sub reveal"></p>
-  <div class="timeline">
-    <div class="event reveal"><span>Chapter 01</span><b>The Bot</b><p>iDoctor launches on Telegram — quality picker, live progress, MP3 extraction, Drive downloads.</p></div>
-    <div class="event reveal"><span>Chapter 02</span><b>The Channels</b><p>News and Feedback channels open; every update, error and milestone is announced in the open.</p></div>
-    <div class="event reveal"><span>Chapter 03</span><b>The Website</b><p>The same engine arrives on the web — Google Drive &amp; Docs included, deployed free, open source.</p></div>
-    <div class="event reveal"><span>Chapter 04</span><b>What Next</b><p>Twelve more downloaders unlock at 1,000 monthly users. The universe keeps expanding.</p></div>
   </div>
 </section>
 
@@ -647,9 +636,9 @@ footer a{color:var(--gold2);text-decoration:none}
   <h2 class="title reveal">What the hub <em>does for you.</em></h2>
   <p class="sub reveal"></p>
   <div class="grid">
-    <div class="card tilt reveal"><span class="icon" aria-hidden="true">🎬</span><b>Video Download</b><p>Best, 1080p, 720p, 480p or 360p from 1,000+ sites, with live speed and ETA.</p></div>
-    <div class="card tilt reveal"><span class="icon" aria-hidden="true">🎧</span><b>MP3 Extraction</b><p>Audio-only in 320 kbps with cover art and metadata.</p></div>
-    <div class="card tilt reveal"><span class="icon" aria-hidden="true">☁️</span><b>Google Drive &amp; Docs</b><p>Drive originals; Docs to PDF/DOCX/TXT, Sheets to XLSX/CSV, Slides to PDF/PPTX — public or shared private files.</p></div>
+    <div class="card tilt reveal"><span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M7 5v14M17 5v14M10.5 11.5l4 2.5-4 2.5z"/></svg></span><b>Video Download</b><p>Best, 1080p, 720p, 480p or 360p from 1,000+ sites, with live speed and ETA.</p></div>
+    <div class="card tilt reveal"><span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="7" rx="2"/><rect x="17" y="14" width="4" height="7" rx="2"/></svg></span><b>MP3 Extraction</b><p>Audio-only in 320 kbps with cover art and metadata.</p></div>
+    <div class="card tilt reveal"><span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6 8.6 4.5 4.5 0 0 0 7 18z"/><path d="M12 12v6M9.5 15.5 12 18l2.5-2.5"/></svg></span><b>Google Drive &amp; Docs</b><p>Drive originals; Docs to PDF/DOCX/TXT, Sheets to XLSX/CSV, Slides to PDF/PPTX — public or shared private files.</p></div>
   </div>
 </section>
 
@@ -659,12 +648,11 @@ footer a{color:var(--gold2);text-decoration:none}
   <p class="sub reveal">Feedback, ideas and new downloader requests are welcome.</p>
   <div class="cta reveal">
     <a class="btn gold" href="https://t.me/iDoctorhub_feedback">Send feedback</a>
-    <a class="btn line" href="https://github.com/idoctorhub">GitHub · idoctorhub</a>
   </div>
 </section>
 
 <footer>
-  <img src="/static/logo.jpg" alt="idoctorhub logo"><br>
+  <img src="/static/logo.svg" alt="idoctorhub logo"><br>
   <b style="color:var(--text);font-family:"Helvetica Neue",system-ui,-apple-system,sans-serif;letter-spacing:.18em">IDOCTORHUB</b>
   <div class="clock" id="clock" aria-label="Current time in Pakistan">--:--:-- PKT</div>
   <div>Prefer Telegram? <a href="https://t.me/idoctorhub_bot">@idoctorhub_bot</a> · <a href="https://t.me/iDoctorNews">News</a> · <a href="https://t.me/iDoctorhub_feedback">Feedback</a></div>
@@ -694,7 +682,7 @@ async function fetchInfo(){
     currentUrl=d.url;$("platform").textContent=d.platform;$("title").textContent=d.title;
     $("meta").textContent=[d.uploader,fmtDur(d.duration)].filter(Boolean).join(" · ");
     $("thumb").src=d.thumbnail||"/static/logo.jpg";
-    const qs=d.options?d.options.map(o=>[o.value,o.label]):[["best","Best"],["1080p","1080p"],["720p","720p"],["480p","480p"],["360p","360p"],["audio","🎧 MP3"]];
+    const qs=d.options?d.options.map(o=>[o.value,o.label]):[["best","Best"],["1080p","1080p"],["720p","720p"],["480p","480p"],["360p","360p"],["audio","MP3 audio"]];
     $("qualities").innerHTML="";
     qs.forEach(([q,label])=>{const b=document.createElement("button");b.className="q";b.textContent=label;b.onclick=()=>startDownload(q);$("qualities").appendChild(b)});
     $("result").style.display="block";
