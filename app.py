@@ -525,6 +525,13 @@ footer a{color:var(--gold2);text-decoration:none}
  transition:background .3s,color .3s,transform .3s}
 .card .icon svg{width:29px;height:29px;display:block}
 .card:hover .icon{background:#fff;color:#000;transform:translateZ(46px) rotate(-6deg) scale(1.06)}
+button.chip{font:inherit;cursor:pointer}
+.chip.platform.active{background:#fff;border-color:#fff}
+.chip.platform.active b{color:#000}
+.platform-hint{display:none;text-align:center;color:var(--muted);font-size:14px;margin:16px auto 2px}
+.platform-hint.show{display:block}
+.platform-hint b{color:var(--text)}
+.platform-hint button{background:none;border:0;color:#fff;text-decoration:underline;cursor:pointer;font:inherit;padding:0}
 </style></head><body>
 <a class="skip" href="#download">Skip to downloader</a>
 <div id="loader" role="status" aria-label="Loading idoctorhub portfolio">
@@ -596,10 +603,11 @@ footer a{color:var(--gold2);text-decoration:none}
       <a id="save"><button type="button" style="width:100%">Save file</button></a>
     </div>
   </div>
+  <p id="platform-hint" class="platform-hint" aria-live="polite"></p>
   <div class="chips reveal" aria-label="Supported platforms">
-    <span class="chip"><b>YouTube</b></span><span class="chip"><b>TikTok</b></span><span class="chip"><b>Instagram</b></span>
-    <span class="chip"><b>X</b></span><span class="chip"><b>Facebook</b></span><span class="chip"><b>Reddit</b></span>
-    <span class="chip"><b>Google Drive</b></span><span class="chip"><b>Google Docs</b></span>
+    <button type="button" class="chip platform" data-name="YouTube" data-domain="youtube.com or youtu.be" data-example="https://www.youtube.com/watch?v=jNQXAC9IVRw" aria-pressed="false"><b>YouTube</b></button><button type="button" class="chip platform" data-name="TikTok" data-domain="tiktok.com" data-example="https://www.tiktok.com/@tiktok/video/7106594312292453675" aria-pressed="false"><b>TikTok</b></button><button type="button" class="chip platform" data-name="Instagram" data-domain="instagram.com" data-example="https://www.instagram.com/reel/" aria-pressed="false"><b>Instagram</b></button>
+    <button type="button" class="chip platform" data-name="X" data-domain="x.com or twitter.com" data-example="https://x.com/" aria-pressed="false"><b>X</b></button><button type="button" class="chip platform" data-name="Facebook" data-domain="facebook.com" data-example="https://www.facebook.com/watch/" aria-pressed="false"><b>Facebook</b></button><button type="button" class="chip platform" data-name="Reddit" data-domain="reddit.com" data-example="https://www.reddit.com/r/" aria-pressed="false"><b>Reddit</b></button>
+    <button type="button" class="chip platform" data-name="Google Drive" data-domain="drive.google.com" data-example="https://drive.google.com/file/d/" aria-pressed="false"><b>Google Drive</b></button><button type="button" class="chip platform" data-name="Google Docs" data-domain="docs.google.com" data-example="https://docs.google.com/document/d/" aria-pressed="false"><b>Google Docs</b></button>
   </div>
   <div class="chips soon reveal" aria-label="Coming soon">
     <span class="chip">Soon · Vimeo</span><span class="chip">Soon · Twitch</span><span class="chip">Soon · Pinterest</span>
@@ -796,6 +804,38 @@ $("cancel").onclick=()=>{if(jobId)fetch("/api/job/"+jobId+"/cancel",{method:"POS
   }else{
     document.documentElement.classList.add('no-anim');
   }
+
+
+  /* Platform chips: show that platform in the search bar */
+  var input=document.getElementById('url'), hint=document.getElementById('platform-hint');
+  document.querySelectorAll('.chip.platform').forEach(function(chip){
+    chip.addEventListener('click',function(){
+      document.querySelectorAll('.chip.platform').forEach(function(c){
+        c.classList.remove('active'); c.setAttribute('aria-pressed','false'); });
+      chip.classList.add('active'); chip.setAttribute('aria-pressed','true');
+      var name=chip.dataset.name;
+      input.placeholder='Paste '+name+' link here… ('+chip.dataset.domain+')';
+      input.focus();
+      hint.innerHTML='<b>'+name+'</b> selected — paste a '+chip.dataset.domain+' link above, then Fetch. '+
+        '<button type="button" id="use-example">Use example</button>';
+      hint.classList.add('show');
+      document.getElementById('use-example').addEventListener('click',function(){
+        input.value=chip.dataset.example; input.focus();
+        input.setSelectionRange(input.value.length,input.value.length);
+      });
+      document.getElementById('download').scrollIntoView({behavior:reduced?'auto':'smooth',block:'center'});
+    });
+  });
+  /* Auto-highlight the platform of a pasted link */
+  input.addEventListener('input',function(){
+    var v=input.value.toLowerCase();
+    document.querySelectorAll('.chip.platform').forEach(function(chip){
+      var domains=chip.dataset.domain.split(' or ');
+      var match=domains.some(function(d){ return v.indexOf(d.replace(' link',''))>-1; });
+      chip.classList.toggle('active',match);
+      chip.setAttribute('aria-pressed',match?'true':'false');
+    });
+  });
 
   /* Three.js + GLSL digital-universe backdrop (WebGL fallback: CSS) */
   var canvas=document.getElementById('gl');
