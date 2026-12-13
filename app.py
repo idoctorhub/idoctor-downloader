@@ -125,18 +125,45 @@ def _filename_from_headers(headers, fallback: str) -> str:
     return fallback
 
 
+def _google_cookie_header() -> str:
+    """Cookie header from the configured cookies.txt (COOKIES_TXT secret),
+    so Google Docs/Drive files shared with that account — including
+    private ones — can be exported. Empty when no session is configured."""
+    path = downloader.find_cookies()
+    if not path:
+        return ""
+    pairs = []
+    try:
+        for line in path.read_text(errors="ignore").splitlines():
+            if not line or line.startswith("#"):
+                continue
+            parts = line.split("\t")
+            if len(parts) >= 7 and "google" in parts[0]:
+                pairs.append(f"{parts[5]}={parts[6]}")
+    except OSError:
+        return ""
+    return "; ".join(pairs)
+
+
+def _google_headers() -> dict:
+    headers = {"User-Agent": "Mozilla/5.0"}
+    cookie = _google_cookie_header()
+    if cookie:
+        headers["Cookie"] = cookie
+    return headers
+
+
 def google_probe(url: str) -> dict:
     kind, file_id = parse_google(url)
     exports = GOOGLE_EXPORTS[kind]
     fmt = exports[0][2]
     probe_url = _google_direct_url(file_id) if kind == "file" else _google_export_url(kind, file_id, fmt)
-    req = urllib.request.Request(probe_url, method="HEAD",
-                                 headers={"User-Agent": "Mozilla/5.0"})
+    req = urllib.request.Request(probe_url, method="HEAD", headers=_google_headers())
     try:
         with urllib.request.urlopen(req, timeout=30) as r:
             ctype = (r.headers.get("Content-Type") or "").lower()
             if "text/html" in ctype:
-                raise DownloadError("That Google file isn't public. Set sharing to 'Anyone with the link', then try again.")
+                raise DownloadError("That Google file is private. Share it with the idoctorhub Google account, or set sharing to 'Anyone with the link', then try again.")
             name = _filename_from_headers(r.headers, "")
     except DownloadError:
         raise
@@ -164,14 +191,14 @@ def google_download(url: str, quality: str, out_dir: Path, state: dict) -> Path:
     target = _google_direct_url(file_id) if kind == "file" else _google_export_url(kind, file_id, fmt)
     out_dir.mkdir(parents=True, exist_ok=True)
     state.update(stage="Downloading", pct=None)
-    req = urllib.request.Request(target, headers={"User-Agent": "Mozilla/5.0"})
+    req = urllib.request.Request(target, headers=_google_headers())
     with urllib.request.urlopen(req, timeout=60) as r:
         final_host = urllib.parse.urlparse(r.geturl()).hostname or ""
         if not (final_host.endswith("google.com") or final_host.endswith("googleusercontent.com")):
             raise DownloadError("Google redirected somewhere unexpected — download stopped.")
         ctype = (r.headers.get("Content-Type") or "").lower()
         if "text/html" in ctype:
-            raise DownloadError("That Google file isn't public. Set sharing to 'Anyone with the link', then try again.")
+            raise DownloadError("That Google file is private. Share it with the idoctorhub Google account, or set sharing to 'Anyone with the link', then try again.")
         fallback = f"google-file.{fmt}" if fmt else "google-file"
         name = _filename_from_headers(r.headers, fallback)
         if fmt and not name.lower().endswith("." + fmt):
@@ -361,182 +388,293 @@ def main() -> None:
 INDEX_HTML = r"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>idoctorhub — iDoctor Downloader | YouTube, TikTok, Google Drive & more</title>
-<meta name="description" content="idoctorhub portfolio and downloader. Paste a link, pick quality, download. YouTube, TikTok, Instagram, X, Facebook, Reddit, Google Drive, Google Docs and 1,000+ sites. Free, no sign-up.">
+<title>idoctorhub — Digital Universe | Downloader, Bot & Portfolio</title>
+<meta name="description" content="idoctorhub immersive portfolio and downloader. YouTube, TikTok, Instagram, X, Facebook, Reddit, Google Drive and Google Docs — public or shared private files. Free, no sign-up.">
 <link rel="icon" href="/static/logo.jpg">
 <style>
-:root{--bg:#070d1a;--card:rgba(19,28,48,.78);--line:#22304d;--text:#eef3fb;--muted:#93a4bf;--accent:#14b8a6;--accent2:#0ea5e9;--accent3:#a855f7}
+:root{--bg:#050505;--panel:rgba(18,18,18,.72);--line:rgba(255,255,255,.16);--text:#f5f5f5;--muted:#9c9c9c;--gold:#e5e5e5;--gold2:#ffffff;--teal:#9a9a9a}
 *{box-sizing:border-box;margin:0}
-body{background:var(--bg);color:var(--text);font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:100vh;overflow-x:hidden}
-/* animated 3D backdrop */
-.bg{position:fixed;inset:0;z-index:-2;background:radial-gradient(900px 520px at 50% -10%,#123a4a,var(--bg) 65%)}
-.orb{position:fixed;border-radius:50%;filter:blur(70px);opacity:.5;z-index:-1;animation:float 11s ease-in-out infinite}
-.orb.a{width:420px;height:420px;background:#0d9488;top:-120px;left:-100px}
-.orb.b{width:380px;height:380px;background:#0369a1;bottom:-140px;right:-80px;animation-delay:-4s}
-.orb.c{width:260px;height:260px;background:#7e22ce;top:42%;left:62%;opacity:.32;animation-delay:-7s}
-@keyframes float{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-42px) scale(1.07)}}
-.grid3d{position:fixed;inset:auto -20% -32% -20%;height:46vh;z-index:-1;pointer-events:none;
- background:linear-gradient(transparent 95%,rgba(20,184,166,.35) 100%),linear-gradient(90deg,transparent 95%,rgba(14,165,233,.3) 100%);
- background-size:56px 56px;transform:perspective(520px) rotateX(64deg);transform-origin:top;
- -webkit-mask-image:linear-gradient(to bottom,transparent,#000 45%);mask-image:linear-gradient(to bottom,transparent,#000 45%)}
-/* loading animation */
-#loader{position:fixed;inset:0;z-index:99;background:radial-gradient(700px 420px at 50% 38%,#123a4a,#070d1a 70%);
- display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .55s,visibility .55s}
-#loader.done{opacity:0;visibility:hidden}
-.logo-ring{position:relative;width:132px;height:132px;animation:bob 2.2s ease-in-out infinite}
-.logo-ring img{width:100%;height:100%;border-radius:50%;object-fit:cover;border:3px solid var(--accent);box-shadow:0 24px 60px rgba(20,184,166,.45)}
-.logo-ring:before{content:"";position:absolute;inset:-13px;border-radius:50%;
- background:conic-gradient(from 0deg,var(--accent),var(--accent2),var(--accent3),transparent 72%);
- -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4px));
- mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4px));
- animation:spin 1.15s linear infinite}
-.logo-ring:after{content:"";position:absolute;inset:-26px;border-radius:50%;border:1px dashed rgba(147,164,191,.4);animation:spin 7s linear infinite reverse}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font:16px/1.65 "Avenir Next",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow-x:hidden}
+::selection{background:var(--gold);color:#000000}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px;border-radius:4px}
+.skip{position:absolute;left:-999px;top:0;background:var(--gold);color:#000000;padding:10px 16px;z-index:200}
+.skip:focus{left:12px;top:12px}
+#gl{position:fixed;inset:0;z-index:-3;width:100%;height:100%;display:block}
+.fallback-bg{position:fixed;inset:0;z-index:-4;background:
+ radial-gradient(900px 560px at 72% -10%,rgba(255,255,255,.16),transparent 62%),
+ radial-gradient(760px 520px at 8% 24%,rgba(255,255,255,.10),transparent 60%),
+ linear-gradient(180deg,#0a0a0a,#080807 55%,#070707)}
+.vignette{position:fixed;inset:0;z-index:-2;pointer-events:none;background:radial-gradient(ellipse at center,transparent 52%,rgba(0,0,0,.62) 100%)}
+/* cinematic loader */
+#loader{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;transition:opacity .8s ease,visibility .8s}
+#loader:before,#loader:after{content:"";position:absolute;left:0;width:100%;height:50.5%;background:#000000;transition:transform 1s cubic-bezier(.76,0,.24,1)}
+#loader:before{top:0}#loader:after{bottom:0}
+#loader.done{opacity:0;visibility:hidden;pointer-events:none}
+#loader.done:before{transform:translateY(-100%)}#loader.done:after{transform:translateY(100%)}
+.loader-in{position:relative;z-index:2;text-align:center;padding:24px}
+.logo-ring{position:relative;width:126px;height:126px;margin:0 auto 20px;animation:bob 2.4s ease-in-out infinite}
+.logo-ring img{filter:grayscale(1) contrast(1.05);width:100%;height:100%;border-radius:50%;object-fit:cover;border:2px solid var(--gold);box-shadow:0 30px 70px rgba(0,0,0,.65)}
+.logo-ring:before{content:"";position:absolute;inset:-12px;border-radius:50%;
+ background:conic-gradient(from 0deg,var(--gold),transparent 34%,var(--gold2) 58%,transparent 82%);
+ -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));
+ mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));animation:spin 1.3s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
-@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
-#loader h2{font-size:26px;letter-spacing:.4px}
-#loader h2 em{font-style:normal;background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
-.load-track{width:min(300px,72vw);height:8px;background:#0d1626;border:1px solid var(--line);border-radius:999px;overflow:hidden}
-#loadbar{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,var(--accent),var(--accent2),var(--accent3));transition:width .25s}
-#loadpct{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
-.wrap{max-width:920px;margin:0 auto;padding:28px 18px 64px}
-header{display:flex;align-items:center;gap:13px}
-.logo{width:52px;height:52px;border-radius:50%;object-fit:cover;border:2px solid var(--accent);box-shadow:0 10px 28px rgba(20,184,166,.4)}
-header b{font-size:21px}header span{color:var(--muted);font-size:13px;display:block}
-header nav{margin-left:auto;display:flex;gap:16px}header nav a{color:var(--muted);text-decoration:none;font-size:14px}header nav a:hover{color:var(--text)}
-.hero{text-align:center;margin:54px 0 8px;transform-style:preserve-3d}
-.hero .logo-big{width:104px;height:104px;border-radius:50%;object-fit:cover;border:3px solid var(--accent);
- box-shadow:0 30px 70px rgba(20,184,166,.45),0 6px 0 rgba(14,165,233,.35);animation:bob 4.5s ease-in-out infinite}
-h1{font-size:clamp(32px,6.4vw,52px);line-height:1.12;margin:22px 0 10px;text-shadow:0 14px 34px rgba(0,0,0,.55)}
-h1 em{font-style:normal;background:linear-gradient(90deg,var(--accent),var(--accent2),var(--accent3));-webkit-background-clip:text;background-clip:text;color:transparent}
-.sub{text-align:center;color:var(--muted);margin-bottom:30px}
-.box{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px;backdrop-filter:blur(14px);
- box-shadow:0 30px 70px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.07);transition:transform .25s ease;will-change:transform}
-.row{display:flex;gap:10px}input{flex:1;background:#0d1626;border:1px solid var(--line);border-radius:12px;color:var(--text);padding:15px 16px;font-size:16px;min-width:0}
-input:focus{outline:2px solid var(--accent);border-color:transparent}
-button{border:0;border-radius:12px;padding:15px 22px;font-size:16px;font-weight:650;cursor:pointer;background:linear-gradient(90deg,var(--accent),var(--accent2));color:#04202b;box-shadow:0 12px 26px rgba(14,165,233,.35)}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+.loader-in h2{font-family:"Helvetica Neue",system-ui,-apple-system,sans-serif;font-weight:500;letter-spacing:.34em;text-transform:uppercase;font-size:19px}
+.loader-in h2 em{font-style:normal;color:var(--gold)}
+.load-track{width:min(320px,74vw);height:1px;background:rgba(255,255,255,.16);margin:22px auto 12px;overflow:hidden}
+#loadbar{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),var(--gold2));transition:width .25s}
+#loadpct{color:var(--muted);font-size:12px;letter-spacing:.3em;font-variant-numeric:tabular-nums}
+.wrap{max-width:1080px;margin:0 auto;padding:26px 20px 70px}
+header{position:sticky;top:14px;z-index:50;display:flex;align-items:center;gap:13px;padding:11px 16px;border:1px solid var(--line);
+ border-radius:999px;background:rgba(8,8,8,.62);backdrop-filter:blur(16px)}
+.logo{filter:grayscale(1) contrast(1.05);width:44px;height:44px;border-radius:50%;object-fit:cover;border:1.5px solid var(--gold)}
+header b{font-family:"Helvetica Neue",system-ui,-apple-system,sans-serif;font-weight:500;letter-spacing:.18em;text-transform:uppercase;font-size:16px}
+header span{color:var(--muted);font-size:12px;display:block;letter-spacing:.08em}
+header nav{margin-left:auto;display:flex;gap:20px}
+header nav a{color:var(--muted);text-decoration:none;font-size:13.5px;letter-spacing:.06em}
+header nav a:hover{color:var(--gold2)}
+section{padding:84px 0 8px}
+.eyebrow{color:var(--gold);letter-spacing:.38em;text-transform:uppercase;font-size:11.5px;text-align:center;margin-bottom:16px}
+.hero{min-height:88vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding-top:56px}
+.hero .logo-big{filter:grayscale(1) contrast(1.05);width:112px;height:112px;border-radius:50%;object-fit:cover;border:2px solid var(--gold);
+ box-shadow:0 34px 80px rgba(0,0,0,.7),0 0 0 10px rgba(255,255,255,.06);animation:bob 5s ease-in-out infinite}
+h1{font-family:"Helvetica Neue",system-ui,-apple-system,sans-serif;font-weight:500;font-size:clamp(42px,8vw,84px);line-height:1.04;margin:30px 0 16px}
+h1 em{font-style:italic;color:var(--gold2)}
+.lede{color:var(--muted);max-width:640px;margin:0 auto 34px;font-size:17px}
+.cta{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
+.btn{display:inline-block;padding:14px 28px;border-radius:999px;text-decoration:none;font-weight:600;font-size:15px;transition:transform .25s,background .25s,color .25s}
+.btn.gold{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#000000;box-shadow:0 18px 40px rgba(255,255,255,.25)}
+.btn.line{border:1px solid var(--line);color:var(--text);background:rgba(18,18,18,.5)}
+.btn:hover{transform:translateY(-3px)}
+.scroll-hint{margin-top:58px;color:var(--muted);font-size:11px;letter-spacing:.34em;text-transform:uppercase}
+.scroll-hint:after{content:"";display:block;width:1px;height:44px;margin:12px auto 0;background:linear-gradient(var(--gold),transparent);animation:drip 2.2s ease-in-out infinite}
+@keyframes drip{0%{transform:scaleY(0);transform-origin:top}55%{transform:scaleY(1);transform-origin:top}56%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+h2.title{font-family:"Helvetica Neue",system-ui,-apple-system,sans-serif;font-weight:500;font-size:clamp(30px,5vw,46px);text-align:center;line-height:1.15}
+h2.title em{font-style:italic;color:var(--gold2)}
+.sub{text-align:center;color:var(--muted);max-width:620px;margin:14px auto 36px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:22px;backdrop-filter:blur(16px);
+ box-shadow:0 34px 80px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.06);transition:transform .25s ease;will-change:transform}
+.row{display:flex;gap:10px}
+input{flex:1;background:rgba(8,8,7,.72);border:1px solid var(--line);border-radius:13px;color:var(--text);padding:15px 16px;font-size:16px;min-width:0}
+input:focus{outline:2px solid var(--gold);border-color:transparent}
+button{border:0;border-radius:13px;padding:15px 24px;font-size:16px;font-weight:650;cursor:pointer;
+ background:linear-gradient(180deg,var(--gold2),var(--gold));color:#000000}
 button:active{transform:translateY(2px)}button:disabled{opacity:.55;cursor:wait}
-.ghost{background:#0d1626;color:var(--muted);border:1px solid var(--line);font-weight:550;box-shadow:none}
+.ghost{background:rgba(8,8,7,.72);color:var(--muted);border:1px solid var(--line);font-weight:550}
 .chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:20px 0 6px;perspective:700px}
-.chip{border:1px solid var(--line);background:rgba(19,28,48,.75);color:var(--muted);border-radius:999px;padding:6px 14px;font-size:13.5px;transition:transform .2s,border-color .2s}
-.chip:hover{transform:translateY(-3px) rotateX(14deg);border-color:var(--accent)}
-.chip b{color:var(--text);font-weight:600}.soon{opacity:.65}
-#msg{display:none;margin-top:14px;border-radius:12px;padding:13px 16px;background:#3a1620;border:1px solid #7f2d3f;color:#fecdd3;font-size:14.5px}
-#result{display:none;margin-top:18px}.media{display:flex;gap:16px}.media img{width:180px;aspect-ratio:16/9;object-fit:cover;border-radius:12px;background:#0d1626}
-.media h2{font-size:17px;line-height:1.35}.meta{color:var(--muted);font-size:13.5px;margin-top:6px}
-.badge{display:inline-block;background:rgba(20,184,166,.15);color:var(--accent);border-radius:999px;padding:2px 10px;font-size:12.5px;font-weight:650;margin-bottom:8px}
+.chip{border:1px solid var(--line);background:rgba(18,18,18,.66);color:var(--muted);border-radius:999px;padding:6px 14px;font-size:13.5px;transition:transform .2s,border-color .2s}
+.chip:hover{transform:translateY(-3px) rotateX(14deg);border-color:var(--gold)}
+.chip b{color:var(--text);font-weight:600}.soon{opacity:.62}
+#msg{display:none;margin-top:14px;border-radius:12px;padding:13px 16px;background:rgba(90,32,32,.35);border:1px solid rgba(220,120,120,.4);color:#f3caca;font-size:14.5px}
+#result{display:none;margin-top:18px}.media{display:flex;gap:16px}
+.media img{width:180px;aspect-ratio:16/9;object-fit:cover;border-radius:12px;background:#111}
+.media h3{font-size:17px;line-height:1.35}.meta{color:var(--muted);font-size:13.5px;margin-top:6px}
+.badge{display:inline-block;background:rgba(255,255,255,.14);color:var(--gold2);border-radius:999px;padding:2px 10px;font-size:12.5px;font-weight:650;margin-bottom:8px}
 .qualities{display:flex;flex-wrap:wrap;gap:9px;margin-top:16px}
-.q{background:#0d1626;border:1px solid var(--line);color:var(--text);font-weight:600;padding:12px 18px;box-shadow:none}
-.q:hover{border-color:var(--accent);color:var(--accent);transform:translateY(-2px)}
-#progress{display:none;margin-top:18px}.bar{height:12px;background:#0d1626;border-radius:999px;overflow:hidden}
-.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:999px;transition:width .4s}
+.q{background:rgba(8,8,7,.72);border:1px solid var(--line);color:var(--text);font-weight:600;padding:12px 18px}
+.q:hover{border-color:var(--gold);color:var(--gold2);transform:translateY(-2px)}
+#progress{display:none;margin-top:18px}.bar{height:10px;background:rgba(8,8,7,.8);border-radius:999px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),var(--gold2));border-radius:999px;transition:width .4s}
 .pmeta{display:flex;justify-content:space-between;color:var(--muted);font-size:13.5px;margin:8px 2px 12px}
 #save{display:none;width:100%;text-align:center;text-decoration:none}
-h2.section{text-align:center;font-size:clamp(24px,4.5vw,34px);margin:56px 0 6px}
-.section-sub{text-align:center;color:var(--muted);margin-bottom:24px}
-.projects{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;perspective:1100px}
-.project{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;text-decoration:none;color:var(--text);
- backdrop-filter:blur(12px);box-shadow:0 24px 50px rgba(0,0,0,.45);transition:transform .25s ease,border-color .25s;transform-style:preserve-3d;will-change:transform}
-.project:hover{border-color:var(--accent)}
-.project .icon{font-size:30px;display:block;margin-bottom:12px;transform:translateZ(38px)}
-.project b{font-size:17px;display:block;margin-bottom:6px;transform:translateZ(26px)}
-.project p{color:var(--muted);font-size:14px;transform:translateZ(16px)}
-.project .tag{display:inline-block;margin-top:14px;color:var(--accent);font-size:13px;font-weight:650}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-top:34px}
-.stat{background:rgba(19,28,48,.6);border:1px solid var(--line);border-radius:16px;padding:18px;text-align:center}
-.stat b{font-size:26px;display:block;background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;perspective:1200px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:26px;text-decoration:none;
+ backdrop-filter:blur(14px);box-shadow:0 26px 56px rgba(0,0,0,.5);transition:transform .25s ease,border-color .25s;transform-style:preserve-3d;will-change:transform}
+.card:hover{border-color:rgba(255,255,255,.55)}
+.card .icon{font-size:29px;display:block;margin-bottom:14px;transform:translateZ(40px)}
+.card b{font-family:"Helvetica Neue",system-ui,-apple-system,sans-serif;font-weight:500;font-size:19px;display:block;margin-bottom:7px;transform:translateZ(28px)}
+.card p{color:var(--muted);font-size:14.5px;transform:translateZ(18px)}
+.card .tag{display:inline-block;margin-top:16px;color:var(--gold2);font-size:13px;font-weight:650;letter-spacing:.04em}
+.about{max-width:760px;margin:0 auto;text-align:center;color:var(--muted);font-size:17px}
+.about b{color:var(--text)}
+.skills{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;max-width:820px;margin:0 auto}
+.skill{border:1px solid var(--line);border-radius:999px;padding:9px 18px;background:rgba(18,18,18,.6);font-size:14px}
+.skill b{color:var(--gold2);font-weight:600}
+.timeline{max-width:760px;margin:0 auto;border-left:1px solid var(--line);padding-left:28px;display:grid;gap:30px}
+.event{position:relative}
+.event:before{content:"";position:absolute;left:-34px;top:7px;width:11px;height:11px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 6px rgba(255,255,255,.14)}
+.event span{color:var(--gold);font-size:12px;letter-spacing:.24em;text-transform:uppercase}
+.event b{display:block;font-family:"Helvetica Neue",system-ui,-apple-system,sans-serif;font-weight:500;font-size:20px;margin:4px 0}
+.event p{color:var(--muted);font-size:15px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-top:38px}
+.stat{background:rgba(18,18,18,.6);border:1px solid var(--line);border-radius:16px;padding:20px;text-align:center}
+.stat b{font-family:"Helvetica Neue",system-ui,-apple-system,sans-serif;font-weight:500;font-size:28px;display:block;color:var(--gold2)}
 .stat span{color:var(--muted);font-size:13px}
-.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:34px}
-.step{background:rgba(19,28,48,.6);border:1px solid var(--line);border-radius:16px;padding:18px;transition:transform .25s}
-.step:hover{transform:translateY(-5px) rotateX(6deg)}
-.step b{display:block;margin-bottom:5px}.step p{color:var(--muted);font-size:14px}.num{color:var(--accent);font-weight:800}
-footer{text-align:center;color:var(--muted);font-size:13.5px;margin-top:48px}footer a{color:var(--accent);text-decoration:none}
-footer img{width:44px;height:44px;border-radius:50%;object-fit:cover;border:2px solid var(--accent);margin-bottom:10px}
-@media(max-width:640px){.row{flex-direction:column}.media{flex-direction:column}.media img{width:100%}.steps{grid-template-columns:1fr}header nav{display:none}}
-@media(prefers-reduced-motion:reduce){.orb,.logo-ring,.hero .logo-big{animation:none}}
+.contact{text-align:center}
+footer{margin-top:96px;border-top:1px solid var(--line);padding-top:34px;text-align:center;color:var(--muted);font-size:13.5px}
+footer img{filter:grayscale(1) contrast(1.05);width:46px;height:46px;border-radius:50%;object-fit:cover;border:1.5px solid var(--gold);margin-bottom:10px}
+footer a{color:var(--gold2);text-decoration:none}
+.clock{font-variant-numeric:tabular-nums;letter-spacing:.18em;color:var(--text);font-size:15px;margin:8px 0}
+.reveal{opacity:0;transform:translateY(36px)}
+.no-anim .reveal{opacity:1;transform:none}
+@media(max-width:680px){.row{flex-direction:column}.media{flex-direction:column}.media img{width:100%}header nav{display:none}section{padding-top:62px}}
+@media(prefers-reduced-motion:reduce){.logo-ring,.hero .logo-big,.scroll-hint:after{animation:none}html{scroll-behavior:auto}}
 </style></head><body>
-<div id="loader" aria-label="Loading idoctorhub">
-  <div class="logo-ring"><img src="/static/logo.jpg" alt="idoctorhub logo"></div>
-  <h2>idoctor<em>hub</em></h2>
-  <div class="load-track"><i id="loadbar"></i></div>
-  <div id="loadpct">0%</div>
+<a class="skip" href="#download">Skip to downloader</a>
+<div id="loader" role="status" aria-label="Loading idoctorhub">
+  <div class="loader-in">
+    <div class="logo-ring"><img src="/static/logo.jpg" alt="idoctorhub logo"></div>
+    <h2>idoctor<em>hub</em></h2>
+    <div class="load-track"><i id="loadbar"></i></div>
+    <div id="loadpct">0%</div>
+  </div>
 </div>
-<div class="bg"></div><div class="orb a"></div><div class="orb b"></div><div class="orb c"></div><div class="grid3d"></div>
+<div class="fallback-bg" aria-hidden="true"></div>
+<canvas id="gl" aria-hidden="true"></canvas>
+<div class="vignette" aria-hidden="true"></div>
 <div class="wrap">
-<header><img class="logo" src="/static/logo.jpg" alt="idoctorhub logo"><div><b>idoctorhub</b><span>iDoctor Downloader</span></div>
-<nav><a href="#download">Downloader</a><a href="#projects">Projects</a><a href="https://t.me/idoctorhub_bot">Telegram Bot</a><a href="https://t.me/iDoctorNews">News</a></nav></header>
+<header>
+  <img class="logo" src="/static/logo.jpg" alt="idoctorhub logo">
+  <div><b>idoctorhub</b><span>Digital universe</span></div>
+  <nav aria-label="Main">
+    <a href="#download">Downloader</a><a href="#about">About</a><a href="#projects">Projects</a>
+    <a href="#services">Services</a><a href="#contact">Contact</a>
+  </nav>
+</header>
 
-<div class="hero">
+<section class="hero" id="top">
   <img class="logo-big" src="/static/logo.jpg" alt="idoctorhub logo">
   <h1>Paste a link.<br><em>Download anything.</em></h1>
-</div>
-<p class="sub">YouTube, TikTok, Instagram, X, Facebook, Reddit, Google Drive &amp; Docs, and 1,000+ sites.<br>Free · No sign-up · MP4 up to 1080p · MP3 audio · Google Docs as PDF/DOCX</p>
-
-<div class="box tilt" id="download">
-  <div class="row">
-    <input id="url" type="url" placeholder="Paste video or Google Drive/Docs link here…" autocomplete="off">
-    <button class="ghost" id="paste" type="button">Paste</button>
-    <button id="fetch" type="button">Fetch</button>
+  <p class="lede">The idoctorhub universe — a quiet, fast downloader for video, audio, Google Drive files and Google Docs, public or shared private. Free, no sign-up.</p>
+  <div class="cta">
+    <a class="btn gold" href="#download">Start downloading</a>
+    <a class="btn line" href="https://t.me/idoctorhub_bot">Open Telegram bot</a>
   </div>
-  <div id="msg"></div>
-  <div id="result">
-    <div class="media"><img id="thumb" alt=""><div>
-      <span class="badge" id="platform"></span><h2 id="title"></h2><div class="meta" id="meta"></div>
-    </div></div>
-    <div class="qualities" id="qualities"></div>
-    <div id="progress">
-      <div class="bar"><i id="fill"></i></div>
-      <div class="pmeta"><span id="stage">Queued…</span><span id="speed"></span></div>
-      <button class="ghost" id="cancel" type="button">Cancel</button>
+  <div class="scroll-hint" aria-hidden="true">Scroll</div>
+</section>
+
+<section id="download" aria-label="Downloader">
+  <p class="eyebrow reveal">The Downloader</p>
+  <h2 class="title reveal">One link. <em>Every format.</em></h2>
+  <p class="sub reveal">YouTube, TikTok, Instagram, X, Facebook, Reddit, Google Drive &amp; Docs — and 1,000+ sites. MP4 up to 1080p, MP3 audio, Docs as PDF/DOCX, Sheets as XLSX/CSV.</p>
+  <div class="box tilt reveal">
+    <div class="row">
+      <input id="url" type="url" placeholder="Paste video or Google Drive/Docs link here…" autocomplete="off" aria-label="Link to download">
+      <button class="ghost" id="paste" type="button">Paste</button>
+      <button id="fetch" type="button">Fetch</button>
     </div>
-    <a id="save"><button type="button" style="width:100%">⬇ Save file</button></a>
+    <div id="msg" role="alert"></div>
+    <div id="result">
+      <div class="media"><img id="thumb" alt=""><div>
+        <span class="badge" id="platform"></span><h3 id="title"></h3><div class="meta" id="meta"></div>
+      </div></div>
+      <div class="qualities" id="qualities"></div>
+      <div id="progress">
+        <div class="bar"><i id="fill"></i></div>
+        <div class="pmeta"><span id="stage">Queued…</span><span id="speed"></span></div>
+        <button class="ghost" id="cancel" type="button">Cancel</button>
+      </div>
+      <a id="save"><button type="button" style="width:100%">⬇ Save file</button></a>
+    </div>
   </div>
-</div>
+  <div class="chips reveal" aria-label="Supported platforms">
+    <span class="chip"><b>YouTube</b></span><span class="chip"><b>TikTok</b></span><span class="chip"><b>Instagram</b></span>
+    <span class="chip"><b>X</b></span><span class="chip"><b>Facebook</b></span><span class="chip"><b>Reddit</b></span>
+    <span class="chip"><b>Google Drive</b></span><span class="chip"><b>Google Docs</b></span>
+  </div>
+  <div class="chips soon reveal" aria-label="Coming soon">
+    <span class="chip">Soon · Vimeo</span><span class="chip">Soon · Twitch</span><span class="chip">Soon · Pinterest</span>
+    <span class="chip">Soon · SoundCloud</span><span class="chip">Soon · Threads</span><span class="chip">Soon · Snapchat</span>
+    <span class="chip">Soon · LinkedIn</span><span class="chip">Soon · Kick</span>
+  </div>
+</section>
 
-<div class="chips">
-  <span class="chip"><b>YouTube</b></span><span class="chip"><b>TikTok</b></span><span class="chip"><b>Instagram</b></span>
-  <span class="chip"><b>X</b></span><span class="chip"><b>Facebook</b></span><span class="chip"><b>Reddit</b></span>
-  <span class="chip"><b>Google Drive</b></span><span class="chip"><b>Google Docs</b></span>
-</div>
-<div class="chips soon">
-  <span class="chip">Soon · Vimeo</span><span class="chip">Soon · Twitch</span><span class="chip">Soon · Pinterest</span><span class="chip">Soon · SoundCloud</span>
-  <span class="chip">Soon · Threads</span><span class="chip">Soon · Snapchat</span><span class="chip">Soon · LinkedIn</span><span class="chip">Soon · Kick</span>
-</div>
+<section id="about" aria-label="About">
+  <p class="eyebrow reveal">About</p>
+  <h2 class="title reveal">A small hub, <em>built with intent.</em></h2>
+  <p class="about reveal" style="margin-top:22px"><b>idoctorhub</b> began as a Telegram downloader bot and grew into a family of tools — bot, website, news and feedback channels — sharing one engine and one promise: paste a link, choose a format, save the file. No accounts, no noise, files deleted from the server within the hour.</p>
+  <div class="stats">
+    <div class="stat reveal"><b>1,000+</b><span>supported sites</span></div>
+    <div class="stat reveal"><b>1080p</b><span>max video quality</span></div>
+    <div class="stat reveal"><b>12</b><span>upcoming downloaders</span></div>
+    <div class="stat reveal"><b>Free</b><span>no sign-up needed</span></div>
+  </div>
+</section>
 
-<h2 class="section" id="projects">idoctorhub <span style="color:var(--accent)">Projects</span></h2>
-<p class="section-sub">One hub for every downloader — bot, website and channels.</p>
-<div class="projects">
-  <a class="project tilt" href="https://t.me/idoctorhub_bot"><span class="icon">🤖</span><b>iDoctor Telegram Bot</b>
-    <p>Send any link in Telegram, pick quality, watch live progress. Social media, Drive and more.</p><span class="tag">Open @idoctorhub_bot →</span></a>
-  <a class="project tilt" href="#download"><span class="icon">🌐</span><b>iDoctor Downloader Website</b>
-    <p>This site — paste a link in your browser. Video, MP3, Google Drive files and Google Docs exports.</p><span class="tag">You are here ↓</span></a>
-  <a class="project tilt" href="https://t.me/iDoctorNews"><span class="icon">📰</span><b>iDoctor News</b>
-    <p>New downloaders, updates, milestones and launches — announced the moment they happen.</p><span class="tag">Join @iDoctorNews →</span></a>
-  <a class="project tilt" href="https://t.me/iDoctorhub_feedback"><span class="icon">💬</span><b>iDoctor Feedback</b>
-    <p>Tell us what to build next. Every message goes straight to the team.</p><span class="tag">Send feedback →</span></a>
-  <a class="project tilt" href="https://github.com/idoctorhub/idoctor-downloader"><span class="icon">💻</span><b>Open Source on GitHub</b>
-    <p>The downloader website code, public on GitHub under idoctorhub.</p><span class="tag">View repository →</span></a>
-  <a class="project tilt" href="https://t.me/idoctorhub_bot"><span class="icon">🔜</span><b>12 Upcoming Downloaders</b>
-    <p>Vimeo, Twitch, Pinterest, SoundCloud, Threads, Snapchat, LinkedIn, Kick and more — unlocking at 1,000 monthly users.</p><span class="tag">Help unlock them →</span></a>
-</div>
+<section id="skills" aria-label="Skills">
+  <p class="eyebrow reveal">Skills</p>
+  <h2 class="title reveal">Crafted in <em>code.</em></h2>
+  <p class="sub reveal">The stack behind the hub.</p>
+  <div class="skills reveal">
+    <span class="skill"><b>Python</b> · async services</span>
+    <span class="skill"><b>yt-dlp</b> · media engine</span>
+    <span class="skill"><b>Telegram</b> · bot platform</span>
+    <span class="skill"><b>Three.js</b> · WebGL</span>
+    <span class="skill"><b>GLSL</b> · shaders</span>
+    <span class="skill"><b>GSAP</b> · motion</span>
+    <span class="skill"><b>Docker</b> · deployment</span>
+    <span class="skill"><b>FFmpeg</b> · transcoding</span>
+  </div>
+</section>
 
-<div class="stats">
-  <div class="stat"><b>1,000+</b><span>supported sites</span></div>
-  <div class="stat"><b>1080p</b><span>max video quality</span></div>
-  <div class="stat"><b>12</b><span>upcoming downloaders</span></div>
-  <div class="stat"><b>Free</b><span>no sign-up needed</span></div>
-</div>
+<section id="projects" aria-label="Projects">
+  <p class="eyebrow reveal">Projects</p>
+  <h2 class="title reveal">idoctorhub <em>Projects</em></h2>
+  <p class="sub reveal">One hub for every downloader — bot, website and channels.</p>
+  <div class="grid">
+    <a class="card tilt reveal" href="https://t.me/idoctorhub_bot"><span class="icon" aria-hidden="true">🤖</span><b>iDoctor Telegram Bot</b>
+      <p>Send any link in Telegram, pick quality, watch live progress. Social media, Drive and more.</p><span class="tag">Open @idoctorhub_bot →</span></a>
+    <a class="card tilt reveal" href="#download"><span class="icon" aria-hidden="true">🌐</span><b>Downloader Website</b>
+      <p>This site — video, MP3, Google Drive files and Google Docs exports, public or shared private.</p><span class="tag">You are here ↓</span></a>
+    <a class="card tilt reveal" href="https://t.me/iDoctorNews"><span class="icon" aria-hidden="true">📰</span><b>iDoctor News</b>
+      <p>New downloaders, updates, milestones and launches — announced the moment they happen.</p><span class="tag">Join @iDoctorNews →</span></a>
+    <a class="card tilt reveal" href="https://t.me/iDoctorhub_feedback"><span class="icon" aria-hidden="true">💬</span><b>iDoctor Feedback</b>
+      <p>Tell us what to build next. Every message goes straight to the team.</p><span class="tag">Send feedback →</span></a>
+    <a class="card tilt reveal" href="https://github.com/idoctorhub/idoctor-downloader"><span class="icon" aria-hidden="true">💻</span><b>Open Source</b>
+      <p>The downloader website code, public on GitHub under idoctorhub.</p><span class="tag">View repository →</span></a>
+    <a class="card tilt reveal" href="https://t.me/idoctorhub_bot"><span class="icon" aria-hidden="true">🔜</span><b>12 Upcoming Downloaders</b>
+      <p>Vimeo, Twitch, Pinterest, SoundCloud, Threads, Snapchat, LinkedIn, Kick and more — unlocking at 1,000 monthly users.</p><span class="tag">Help unlock them →</span></a>
+  </div>
+</section>
 
-<div class="steps">
-  <div class="step"><span class="num">1</span><b>Copy the link</b><p>From YouTube, TikTok, Instagram, Google Drive/Docs or any supported site.</p></div>
-  <div class="step"><span class="num">2</span><b>Pick quality</b><p>Video quality or MP3 — Google Docs as PDF, DOCX, XLSX and more.</p></div>
-  <div class="step"><span class="num">3</span><b>Save the file</b><p>Watch live progress, then save straight to your device.</p></div>
-</div>
+<section id="experience" aria-label="Experience">
+  <p class="eyebrow reveal">Experience</p>
+  <h2 class="title reveal">The <em>journey</em> so far.</h2>
+  <p class="sub reveal"></p>
+  <div class="timeline">
+    <div class="event reveal"><span>Chapter 01</span><b>The Bot</b><p>iDoctor launches on Telegram — quality picker, live progress, MP3 extraction, Drive downloads.</p></div>
+    <div class="event reveal"><span>Chapter 02</span><b>The Channels</b><p>News and Feedback channels open; every update, error and milestone is announced in the open.</p></div>
+    <div class="event reveal"><span>Chapter 03</span><b>The Website</b><p>The same engine arrives on the web — Google Drive &amp; Docs included, deployed free, open source.</p></div>
+    <div class="event reveal"><span>Chapter 04</span><b>What Next</b><p>Twelve more downloaders unlock at 1,000 monthly users. The universe keeps expanding.</p></div>
+  </div>
+</section>
 
-<footer><img src="/static/logo.jpg" alt="idoctorhub logo"><br>
-<b style="color:var(--text)">idoctorhub</b><br>
-Prefer Telegram? Use <a href="https://t.me/idoctorhub_bot">@idoctorhub_bot</a> · <a href="https://t.me/iDoctorNews">News</a> · <a href="https://t.me/iDoctorhub_feedback">Feedback</a><br>
-Only download content you have the right to save. Files are deleted from the server within 1 hour.</footer>
+<section id="services" aria-label="Services">
+  <p class="eyebrow reveal">Services</p>
+  <h2 class="title reveal">What the hub <em>does for you.</em></h2>
+  <p class="sub reveal"></p>
+  <div class="grid">
+    <div class="card tilt reveal"><span class="icon" aria-hidden="true">🎬</span><b>Video Download</b><p>Best, 1080p, 720p, 480p or 360p from 1,000+ sites, with live speed and ETA.</p></div>
+    <div class="card tilt reveal"><span class="icon" aria-hidden="true">🎧</span><b>MP3 Extraction</b><p>Audio-only in 320 kbps with cover art and metadata.</p></div>
+    <div class="card tilt reveal"><span class="icon" aria-hidden="true">☁️</span><b>Google Drive &amp; Docs</b><p>Drive originals; Docs to PDF/DOCX/TXT, Sheets to XLSX/CSV, Slides to PDF/PPTX — public or shared private files.</p></div>
+  </div>
+</section>
+
+<section id="contact" class="contact" aria-label="Contact">
+  <p class="eyebrow reveal">Contact</p>
+  <h2 class="title reveal">Say <em>hello.</em></h2>
+  <p class="sub reveal">Feedback, ideas and new downloader requests are welcome.</p>
+  <div class="cta reveal">
+    <a class="btn gold" href="https://t.me/iDoctorhub_feedback">Send feedback</a>
+    <a class="btn line" href="https://github.com/idoctorhub">GitHub · idoctorhub</a>
+  </div>
+</section>
+
+<footer>
+  <img src="/static/logo.jpg" alt="idoctorhub logo"><br>
+  <b style="color:var(--text);font-family:"Helvetica Neue",system-ui,-apple-system,sans-serif;letter-spacing:.18em">IDOCTORHUB</b>
+  <div class="clock" id="clock" aria-label="Current time in Pakistan">--:--:-- PKT</div>
+  <div>Prefer Telegram? <a href="https://t.me/idoctorhub_bot">@idoctorhub_bot</a> · <a href="https://t.me/iDoctorNews">News</a> · <a href="https://t.me/iDoctorhub_feedback">Feedback</a></div>
+  <div style="margin-top:8px">Only download content you have the right to save. Files are deleted from the server within 1 hour.</div>
+</footer>
 </div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="https://unpkg.com/lenis@1.1.14/dist/lenis.min.js"></script>
 <script>
 const $=id=>document.getElementById(id);let currentUrl="",jobId=null,poller=null;
 const fmtDur=s=>s?Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0"):"";
@@ -587,26 +725,153 @@ async function poll(){
 $("cancel").onclick=()=>{if(jobId)fetch("/api/job/"+jobId+"/cancel",{method:"POST"})};
 </script>
 <script>
-// Loading animation: logo ring + progress, fades out when ready
 (function(){
-  var bar=document.getElementById('loadbar'), pct=document.getElementById('loadpct'), n=0;
-  var iv=setInterval(function(){ n=Math.min(92,n+Math.random()*16);
+  "use strict";
+  var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* Cinematic loader */
+  var bar=document.getElementById('loadbar'), pct=document.getElementById('loadpct'), n=0, done=false;
+  var iv=setInterval(function(){ n=Math.min(92,n+Math.random()*15);
     bar.style.width=n+'%'; pct.textContent=Math.floor(n)+'%'; },140);
-  function finish(){ clearInterval(iv); bar.style.width='100%'; pct.textContent='100%';
-    setTimeout(function(){ document.getElementById('loader').classList.add('done'); },260); }
+  function finish(){ if(done) return; done=true; clearInterval(iv);
+    bar.style.width='100%'; pct.textContent='100%';
+    setTimeout(function(){ document.getElementById('loader').classList.add('done'); },300); }
   if(document.readyState==='complete'){ setTimeout(finish,650); }
   else{ window.addEventListener('load',function(){ setTimeout(finish,650); }); }
-  setTimeout(finish,3200); // failsafe: never trap the page behind the loader
-  // 3D tilt on cards
-  document.querySelectorAll('.tilt').forEach(function(el){
-    el.addEventListener('mousemove',function(e){
-      var r=el.getBoundingClientRect(), x=(e.clientX-r.left)/r.width-.5, y=(e.clientY-r.top)/r.height-.5;
-      el.style.transform='perspective(900px) rotateY('+(x*10)+'deg) rotateX('+(-y*10)+'deg) translateZ(0)';
+  setTimeout(finish,3400); /* failsafe */
+
+  /* Live clock (Pakistan) */
+  var clock=document.getElementById('clock');
+  function tick(){ try{
+    clock.textContent=new Date().toLocaleTimeString('en-GB',{timeZone:'Asia/Karachi',hour12:false})+' PKT · Karachi';
+  }catch(e){ clock.textContent=new Date().toLocaleTimeString(); } }
+  tick(); setInterval(tick,1000);
+
+  /* 3D tilt cards */
+  if(!reduced && window.matchMedia('(hover:hover)').matches){
+    document.querySelectorAll('.tilt').forEach(function(el){
+      el.addEventListener('mousemove',function(e){
+        var r=el.getBoundingClientRect(), x=(e.clientX-r.left)/r.width-.5, y=(e.clientY-r.top)/r.height-.5;
+        el.style.transform='perspective(1000px) rotateY('+(x*9)+'deg) rotateX('+(-y*9)+'deg)';
+      });
+      el.addEventListener('mouseleave',function(){ el.style.transform='perspective(1000px)'; });
     });
-    el.addEventListener('mouseleave',function(){ el.style.transform='perspective(900px)'; });
+  }
+
+  /* Lenis smooth scroll + GSAP ScrollTrigger reveals */
+  var lenis=null;
+  if(!reduced && typeof Lenis!=='undefined'){
+    lenis=new Lenis({duration:1.15,smoothWheel:true});
+    function raf(t){ lenis.raf(t); requestAnimationFrame(raf); }
+    requestAnimationFrame(raf);
+    document.querySelectorAll('a[href^="#"]').forEach(function(a){
+      a.addEventListener('click',function(e){
+        var target=document.querySelector(a.getAttribute('href'));
+        if(target){ e.preventDefault(); lenis.scrollTo(target,{offset:-70}); }
+      });
+    });
+  }
+  if(!reduced && typeof gsap!=='undefined' && typeof ScrollTrigger!=='undefined'){
+    gsap.registerPlugin(ScrollTrigger);
+    if(lenis){ lenis.on('scroll',ScrollTrigger.update); }
+    gsap.utils.toArray('.reveal').forEach(function(el){
+      gsap.to(el,{opacity:1,y:0,duration:1,ease:'power3.out',
+        scrollTrigger:{trigger:el,start:'top 88%'}});
+    });
+    gsap.to('.hero .logo-big',{y:-14,rotate:4,ease:'none',
+      scrollTrigger:{trigger:'.hero',start:'top top',end:'bottom top',scrub:true}});
+  }else{
+    document.documentElement.classList.add('no-anim');
+  }
+
+  /* Three.js + GLSL digital-universe backdrop (WebGL fallback: CSS) */
+  var canvas=document.getElementById('gl');
+  function webglOK(){ try{ var c=document.createElement('canvas');
+    return !!(window.WebGLRenderingContext && (c.getContext('webgl')||c.getContext('experimental-webgl')));
+  }catch(e){ return false; } }
+  if(reduced || typeof THREE==='undefined' || !webglOK()){
+    canvas.style.display='none'; return;
+  }
+  var renderer;
+  try{ renderer=new THREE.WebGLRenderer({canvas:canvas,antialias:false,alpha:true,powerPreference:'low-power'}); }
+  catch(e){ canvas.style.display='none'; return; }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5)); /* 60fps cap */
+  var scene=new THREE.Scene();
+  var camera=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
+  var uniforms={
+    uTime:{value:0},
+    uRes:{value:new THREE.Vector2(1,1)},
+    uMouse:{value:new THREE.Vector2(.5,.5)}
+  };
+  var material=new THREE.ShaderMaterial({
+    uniforms:uniforms, depthWrite:false, transparent:true,
+    vertexShader:'void main(){ gl_Position=vec4(position.xy,0.0,1.0); }',
+    fragmentShader:[
+      'precision highp float;',
+      'uniform float uTime; uniform vec2 uRes; uniform vec2 uMouse;',
+      'float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }',
+      'float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);',
+      '  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y); }',
+      'float fbm(vec2 p){ float v=0.0,a=0.55; for(int i=0;i<5;i++){ v+=a*noise(p); p*=2.03; a*=0.52; } return v; }',
+      'void main(){',
+      '  vec2 uv=(gl_FragCoord.xy-0.5*uRes)/min(uRes.x,uRes.y);',
+      '  vec2 m=uMouse-0.5;',
+      '  vec2 p=uv*1.6 + m*0.35;',
+      '  float t=uTime*0.022;',
+      '  float neb=fbm(p+vec2(t,-t*0.7)+fbm(p*1.4-t));',
+      '  vec3 col=vec3(0.012,0.012,0.011);',
+      '  col+=vec3(0.30)*pow(neb,2.6)*0.8;',      /* muted gold dust */
+      '  col+=vec3(0.16)*pow(fbm(p*1.3+4.7-t),3.0)*0.5;', /* faint teal */
+      '  float glow=exp(-length(uv-vec2(m.x*0.8,m.y*0.8+0.32))*2.4);',
+      '  col+=vec3(0.24)*glow*0.32;',
+      '  vec2 sp=uv*90.0; vec2 cell=floor(sp); float h=hash(cell);',
+      '  float star=step(0.992,h)*pow(max(0.0,1.0-length(fract(sp)-0.5)*2.6),3.0);',
+      '  star*=0.55+0.45*sin(uTime*(1.0+h*2.0)+h*40.0);',
+      '  col+=vec3(1.0)*star*0.8;',
+      '  gl_FragColor=vec4(col,1.0);',
+      '}'
+    ].join('\n')
   });
+  scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),material));
+
+  /* drifting gold particles for depth */
+  var COUNT=420, pos=new Float32Array(COUNT*3);
+  for(var i=0;i<COUNT;i++){
+    pos[i*3]=(Math.random()-0.5)*4; pos[i*3+1]=(Math.random()-0.5)*2.4; pos[i*3+2]=Math.random();
+  }
+  var geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  var points=new THREE.Points(geo,new THREE.PointsMaterial({
+    color:0xffffff,size:0.006,transparent:true,opacity:0.55,depthWrite:false}));
+  scene.add(points);
+
+  function resize(){
+    renderer.setSize(window.innerWidth,window.innerHeight,false);
+    uniforms.uRes.value.set(canvas.width,canvas.height);
+  }
+  resize(); window.addEventListener('resize',resize);
+  window.addEventListener('pointermove',function(e){
+    uniforms.uMouse.value.set(e.clientX/window.innerWidth,1-e.clientY/window.innerHeight);
+  },{passive:true});
+
+  var visible=true, last=0;
+  document.addEventListener('visibilitychange',function(){ visible=!document.hidden; });
+  function frame(now){
+    requestAnimationFrame(frame);
+    if(!visible) return;
+    if(now-last<15) return; /* ~60fps ceiling */
+    last=now;
+    uniforms.uTime.value=now*0.001;
+    points.rotation.z=now*0.000008;
+    points.position.y=Math.sin(now*0.00012)*0.03;
+    renderer.render(scene,camera);
+  }
+  requestAnimationFrame(frame);
 })();
-</script></body></html>"""
+</script>
+
+</body></html>
+"""
 
 if __name__ == "__main__":
     main()
