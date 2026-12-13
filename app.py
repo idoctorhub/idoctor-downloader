@@ -492,7 +492,7 @@ button:active{transform:translateY(2px)}button:disabled{opacity:.55;cursor:wait}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:26px;text-decoration:none;
  backdrop-filter:blur(14px);box-shadow:0 26px 56px rgba(0,0,0,.5);transition:transform .25s ease,border-color .25s;transform-style:preserve-3d;will-change:transform}
 .card:hover{border-color:rgba(255,255,255,.55)}
-.card .icon{color:var(--text);width:34px;height:34px;display:block;margin-bottom:14px;transform:translateZ(40px)}
+.card .icon{color:var(--text);transform:translateZ(40px)}
 .card b{font-family:"Helvetica Neue",system-ui,-apple-system,sans-serif;font-weight:500;font-size:19px;display:block;margin-bottom:7px;transform:translateZ(28px)}
 .card p{color:var(--muted);font-size:14.5px;transform:translateZ(18px)}
 .card .tag{display:inline-block;margin-top:16px;color:var(--gold2);font-size:13px;font-weight:650;letter-spacing:.04em}
@@ -520,7 +520,11 @@ footer a{color:var(--gold2);text-decoration:none}
 .no-anim .reveal{opacity:1;transform:none}
 @media(max-width:680px){.row{flex-direction:column}.media{flex-direction:column}.media img{width:100%}header nav{display:none}section{padding-top:62px}}
 @media(prefers-reduced-motion:reduce){.logo-ring,.hero .logo-big,.scroll-hint:after{animation:none}html{scroll-behavior:auto}}
-.card .icon svg{width:34px;height:34px;display:block}
+.card .icon{width:56px;height:56px;border:1px solid var(--line);border-radius:50%;
+ display:grid;place-items:center;background:rgba(255,255,255,.03);margin-bottom:18px;
+ transition:background .3s,color .3s,transform .3s}
+.card .icon svg{width:29px;height:29px;display:block}
+.card:hover .icon{background:#fff;color:#000;transform:translateZ(46px) rotate(-6deg) scale(1.06)}
 </style></head><body>
 <a class="skip" href="#download">Skip to downloader</a>
 <div id="loader" role="status" aria-label="Loading idoctorhub portfolio">
@@ -637,17 +641,17 @@ footer a{color:var(--gold2);text-decoration:none}
   <h2 class="title reveal">idoctorhub <em>Projects</em></h2>
   <p class="sub reveal">One hub for every downloader — bot, website and channels.</p>
   <div class="grid">
-    <a class="card tilt reveal" href="https://t.me/idoctorhub_bot"><span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 8V4"/><circle cx="12" cy="3" r="1"/><circle cx="9" cy="13" r=".6" fill="currentColor"/><circle cx="15" cy="13" r=".6" fill="currentColor"/><path d="M9.5 16.5h5"/></svg></span><b>iDoctor Telegram Bot</b>
+    <a class="card tilt reveal" href="https://t.me/idoctorhub_bot"><span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7V4"/><circle cx="12" cy="3" r="1.1" fill="currentColor" stroke="none"/><rect x="4.5" y="7" width="15" height="12" rx="3.5"/><path d="M4.5 12H2.8M21.2 12h-1.7"/><circle cx="9" cy="11.5" r="1.15" fill="currentColor" stroke="none"/><circle cx="15" cy="11.5" r="1.15" fill="currentColor" stroke="none"/><path d="M9.8 15.2c.7.6 1.4.9 2.2.9s1.5-.3 2.2-.9"/></svg></span><b>iDoctor Telegram Bot</b>
       <p>Send any link in Telegram, pick quality, watch live progress. Social media, Drive and more.</p><span class="tag">Open @idoctorhub_bot →</span></a>
-    <a class="card tilt reveal" href="#download"><span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3z"/></svg></span><b>Downloader Website</b>
+    <a class="card tilt reveal" href="#download"><span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a13.5 13.5 0 0 1 0 18M12 3a13.5 13.5 0 0 0 0 18"/><path d="M5.2 6.5h13.6M5.2 17.5h13.6"/></svg></span><b>Downloader Website</b>
       <p>This site — video, MP3, Google Drive files and Google Docs exports, public or shared private.</p><span class="tag">You are here ↓</span></a>
-    <a class="card tilt reveal" href="https://t.me/iDoctorNews"><span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h13v14H6a2 2 0 0 1-2-2z"/><path d="M17 8h2a1 1 0 0 1 1 1v8a2 2 0 0 1-2 2"/><path d="M7 9h7M7 13h7M7 17h4"/></svg></span><b>iDoctor News</b>
+    <a class="card tilt reveal" href="https://t.me/iDoctorNews"><span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H17v15H6a2 2 0 0 1-2-2z"/><path d="M17 8h2.5A1.5 1.5 0 0 1 21 9.5V17a2 2 0 0 1-2 2"/><rect x="7" y="7" width="4" height="4" rx=".8"/><path d="M13.5 8h2M13.5 10.5h2M7 14h8.5M7 16.8h5.5"/></svg></span><b>iDoctor News</b>
       <p>New downloaders, updates, milestones and launches — announced the moment they happen.</p><span class="tag">Join @iDoctorNews →</span></a>
-    <a class="card tilt reveal" href="https://t.me/iDoctorhub_feedback"><span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01"/></svg></span><b>iDoctor Feedback</b>
+    <a class="card tilt reveal" href="https://t.me/iDoctorhub_feedback"><span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5z"/><circle cx="8.2" cy="11.5" r="1.05" fill="currentColor" stroke="none"/><circle cx="12" cy="11.5" r="1.05" fill="currentColor" stroke="none"/><circle cx="15.8" cy="11.5" r="1.05" fill="currentColor" stroke="none"/></svg></span><b>iDoctor Feedback</b>
       <p>Tell us what to build next. Every message goes straight to the team.</p><span class="tag">Send feedback →</span></a>
-    <a class="card tilt reveal" href="https://github.com/idoctorhub/idoctor-downloader"><span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/></svg></span><b>Open Source</b>
+    <a class="card tilt reveal" href="https://github.com/idoctorhub/idoctor-downloader"><span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 7-5 5 5 5M16.5 7l5 5-5 5"/><path d="M13.8 4.5 10.2 19.5"/></svg></span><b>Open Source</b>
       <p>The downloader website code, public on GitHub under idoctorhub.</p><span class="tag">View repository →</span></a>
-    <a class="card tilt reveal" href="https://t.me/idoctorhub_bot"><span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></span><b>12 Upcoming Downloaders</b>
+    <a class="card tilt reveal" href="https://t.me/idoctorhub_bot"><span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2.2"/><path d="M12 3.8v1.4M12 18.8v1.4M3.8 12h1.4M18.8 12h1.4"/></svg></span><b>12 Upcoming Downloaders</b>
       <p>Vimeo, Twitch, Pinterest, SoundCloud, Threads, Snapchat, LinkedIn, Kick and more — unlocking at 1,000 monthly users.</p><span class="tag">Help unlock them →</span></a>
   </div>
 </section>
@@ -657,9 +661,9 @@ footer a{color:var(--gold2);text-decoration:none}
   <h2 class="title reveal">What the hub <em>does for you.</em></h2>
   <p class="sub reveal"></p>
   <div class="grid">
-    <div class="card tilt reveal"><span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M7 5v14M17 5v14M10.5 11.5l4 2.5-4 2.5z"/></svg></span><b>Video Download</b><p>Best, 1080p, 720p, 480p or 360p from 1,000+ sites, with live speed and ETA.</p></div>
-    <div class="card tilt reveal"><span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="7" rx="2"/><rect x="17" y="14" width="4" height="7" rx="2"/></svg></span><b>MP3 Extraction</b><p>Audio-only in 320 kbps with cover art and metadata.</p></div>
-    <div class="card tilt reveal"><span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6 8.6 4.5 4.5 0 0 0 7 18z"/><path d="M12 12v6M9.5 15.5 12 18l2.5-2.5"/></svg></span><b>Google Drive &amp; Docs</b><p>Drive originals; Docs to PDF/DOCX/TXT, Sheets to XLSX/CSV, Slides to PDF/PPTX — public or shared private files.</p></div>
+    <div class="card tilt reveal"><span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M7.5 5v14M16.5 5v14M3 9.5h4.5M3 14.5h4.5M16.5 9.5H21M16.5 14.5H21"/><path d="M10.8 9.8v4.4l3.8-2.2z" fill="currentColor" stroke="none"/></svg></span><b>Video Download</b><p>Best, 1080p, 720p, 480p or 360p from 1,000+ sites, with live speed and ETA.</p></div>
+    <div class="card tilt reveal"><span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16v-3.5a8 8 0 0 1 16 0V16"/><rect x="2.8" y="14.5" width="4.2" height="6.5" rx="2"/><rect x="17" y="14.5" width="4.2" height="6.5" rx="2"/><path d="M19 21a3 3 0 0 1-3 1.5h-2.5"/></svg></span><b>MP3 Extraction</b><p>Audio-only in 320 kbps with cover art and metadata.</p></div>
+    <div class="card tilt reveal"><span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 18.5h11a4.25 4.25 0 0 0 .6-8.45A6.25 6.25 0 0 0 6 8.2 4.75 4.75 0 0 0 6.5 18.5z"/><path d="M12 11.5V17M9.4 14.6 12 17.2l2.6-2.6"/></svg></span><b>Google Drive &amp; Docs</b><p>Drive originals; Docs to PDF/DOCX/TXT, Sheets to XLSX/CSV, Slides to PDF/PPTX — public or shared private files.</p></div>
   </div>
 </section>
 
