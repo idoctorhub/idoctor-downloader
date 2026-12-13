@@ -393,7 +393,7 @@ INDEX_HTML = r"""<!DOCTYPE html>
 <meta name="description" content="idoctorhub immersive portfolio and downloader. YouTube, TikTok, Instagram, X, Facebook, Reddit, Google Drive and Google Docs — public or shared private files. Free, no sign-up.">
 <link rel="icon" type="image/svg+xml" href="/static/logo.svg">
 <style>
-:root{--bg:#050505;--panel:rgba(18,18,18,.72);--line:rgba(255,255,255,.16);--text:#f5f5f5;--muted:#9c9c9c;--gold:#e5e5e5;--gold2:#ffffff;--teal:#9a9a9a}
+:root{--bg:#070605;--panel:rgba(24,22,19,.74);--line:rgba(201,168,106,.24);--text:#f4efe6;--muted:#a89e8d;--gold:#c9a86a;--gold2:#e9d6ae;--teal:#9a9a9a}
 *{box-sizing:border-box;margin:0}
 html{scroll-behavior:smooth}
 body{background:var(--bg);color:var(--text);font:16px/1.65 "Avenir Next",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow-x:hidden}
@@ -426,7 +426,7 @@ a{color:inherit}
 .loader-mid{text-align:left;animation:rise 1s .15s ease both}
 .loader-mid .eyebrow{text-align:left;margin-bottom:10px}
 .loader-name{font-size:clamp(52px,11vw,132px);line-height:.98;font-weight:650;letter-spacing:-.02em}
-.loader-name .outline{color:transparent;-webkit-text-stroke:1.5px #fff}
+.loader-name .outline{color:transparent;-webkit-text-stroke:1.5px var(--gold)}
 .loader-role{margin-top:18px;color:#9c9c9c;letter-spacing:.3em;text-transform:uppercase;font-size:12.5px}
 .loader-role b{color:#fff;font-weight:600}
 .loader-bottom{animation:rise 1s .3s ease both}
@@ -434,7 +434,7 @@ a{color:inherit}
 #loadpct{font-size:clamp(44px,8vw,84px);line-height:1;font-weight:300;font-variant-numeric:tabular-nums}
 .loader-note{color:#9c9c9c;font-size:12px;letter-spacing:.28em;text-transform:uppercase;text-align:right}
 .load-track{height:2px;background:rgba(255,255,255,.16);overflow:hidden}
-#loadbar{display:block;height:100%;width:0;background:#fff;transition:width .25s}
+#loadbar{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),var(--gold2));transition:width .25s}
 @keyframes rise{from{opacity:0;transform:translateY(34px)}to{opacity:1;transform:none}}
 .wrap{max-width:1080px;margin:0 auto;padding:26px 20px 70px}
 header{position:sticky;top:14px;z-index:50;display:flex;align-items:center;gap:13px;padding:11px 16px;border:1px solid var(--line);
@@ -524,14 +524,27 @@ footer a{color:var(--gold2);text-decoration:none}
  display:grid;place-items:center;background:rgba(255,255,255,.03);margin-bottom:18px;
  transition:background .3s,color .3s,transform .3s}
 .card .icon svg{width:29px;height:29px;display:block}
-.card:hover .icon{background:#fff;color:#000;transform:translateZ(46px) rotate(-6deg) scale(1.06)}
+.card:hover .icon{background:var(--gold);color:#171208;transform:translateZ(46px) rotate(-6deg) scale(1.06)}
 button.chip{font:inherit;cursor:pointer}
-.chip.platform.active{background:#fff;border-color:#fff}
+.chip.platform.active{background:var(--gold);border-color:var(--gold)}
 .chip.platform.active b{color:#000}
 .platform-hint{display:none;text-align:center;color:var(--muted);font-size:14px;margin:16px auto 2px}
 .platform-hint.show{display:block}
 .platform-hint b{color:var(--text)}
 .platform-hint button{background:none;border:0;color:#fff;text-decoration:underline;cursor:pointer;font:inherit;padding:0}
+
+/* glowing doorway sections */
+section.door{position:relative;border:1px solid var(--line);border-radius:26px 26px 18px 18px;
+ padding:64px clamp(18px,4vw,44px) 44px;margin-top:54px;background:linear-gradient(180deg,rgba(201,168,106,.05),rgba(10,9,8,.28) 34%);
+ box-shadow:0 0 0 1px rgba(0,0,0,.4),0 30px 80px rgba(0,0,0,.5),inset 0 1px 0 rgba(233,214,174,.12)}
+section.door:before{content:"";position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;
+ background:linear-gradient(180deg,rgba(233,214,174,.5),transparent 22%);opacity:.35;
+ -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+ -webkit-mask-composite:xor;mask-composite:exclude;padding:1px}
+section.door:after{content:attr(data-door);position:absolute;top:-13px;left:50%;transform:translateX(-50%);
+ background:#0a0908;border:1px solid var(--line);color:var(--gold2);border-radius:999px;
+ padding:4px 16px;font-size:11px;letter-spacing:.3em;text-transform:uppercase;white-space:nowrap}
+.hero{min-height:92vh}
 </style></head><body>
 <a class="skip" href="#download">Skip to downloader</a>
 <div id="loader" role="status" aria-label="Loading idoctorhub portfolio">
@@ -564,7 +577,7 @@ button.chip{font:inherit;cursor:pointer}
   <div><b>idoctorhub</b><span>Digital universe</span></div>
   <nav aria-label="Main">
     <a href="#download">Downloader</a><a href="#about">About</a><a href="#projects">Projects</a>
-    <a href="#services">Services</a><a href="#contact">Contact</a>
+    <a href="#experience">Experience</a><a href="#services">Services</a><a href="#contact">Contact</a>
   </nav>
 </header>
 
@@ -579,7 +592,7 @@ button.chip{font:inherit;cursor:pointer}
   <div class="scroll-hint" aria-hidden="true">Scroll</div>
 </section>
 
-<section id="download" aria-label="Downloader">
+<section class="door" data-door="Door 01 · Downloader" id="download" aria-label="Downloader">
   <p class="eyebrow reveal">The Downloader</p>
   <h2 class="title reveal">One link. <em>Every format.</em></h2>
   <p class="sub reveal">YouTube, TikTok, Instagram, X, Facebook, Reddit, Google Drive &amp; Docs — and 1,000+ sites. MP4 up to 1080p, MP3 audio, Docs as PDF/DOCX, Sheets as XLSX/CSV.</p>
@@ -616,7 +629,7 @@ button.chip{font:inherit;cursor:pointer}
   </div>
 </section>
 
-<section id="about" aria-label="About">
+<section class="door" data-door="Door 02 · About" id="about" aria-label="About">
   <p class="eyebrow reveal">About</p>
   <h2 class="title reveal">A small hub, <em>built with intent.</em></h2>
   <p class="about reveal" style="margin-top:22px"><b>idoctorhub</b> began as a Telegram downloader bot and grew into a family of tools — bot, website, news and feedback channels — sharing one engine and one promise: paste a link, choose a format, save the file. No accounts, no noise, files deleted from the server within the hour.</p>
@@ -628,7 +641,7 @@ button.chip{font:inherit;cursor:pointer}
   </div>
 </section>
 
-<section id="skills" aria-label="Skills">
+<section class="door" data-door="Door 03 · Skills" id="skills" aria-label="Skills">
   <p class="eyebrow reveal">Skills</p>
   <h2 class="title reveal">Crafted in <em>code.</em></h2>
   <p class="sub reveal">The stack behind the hub.</p>
@@ -644,7 +657,7 @@ button.chip{font:inherit;cursor:pointer}
   </div>
 </section>
 
-<section id="projects" aria-label="Projects">
+<section class="door" data-door="Door 04 · Projects" id="projects" aria-label="Projects">
   <p class="eyebrow reveal">Projects</p>
   <h2 class="title reveal">idoctorhub <em>Projects</em></h2>
   <p class="sub reveal">One hub for every downloader — bot, website and channels.</p>
@@ -664,7 +677,19 @@ button.chip{font:inherit;cursor:pointer}
   </div>
 </section>
 
-<section id="services" aria-label="Services">
+<section class="door" data-door="Door 05 · Experience" id="experience" aria-label="Experience">
+  <p class="eyebrow reveal">Experience</p>
+  <h2 class="title reveal">The <em>journey</em> so far.</h2>
+  <p class="sub reveal"></p>
+  <div class="timeline">
+    <div class="event reveal"><span>Chapter 01</span><b>The Bot</b><p>iDoctor launches on Telegram — quality picker, live progress, MP3 extraction, Drive downloads.</p></div>
+    <div class="event reveal"><span>Chapter 02</span><b>The Channels</b><p>News and Feedback channels open; every update, error and milestone is announced in the open.</p></div>
+    <div class="event reveal"><span>Chapter 03</span><b>The Website</b><p>The same engine arrives on the web — Google Drive &amp; Docs included, deployed free, open source.</p></div>
+    <div class="event reveal"><span>Chapter 04</span><b>What Next</b><p>Twelve more downloaders unlock at 1,000 monthly users. The corridor keeps going.</p></div>
+  </div>
+</section>
+
+<section class="door" data-door="Door 06 · Services" id="services" aria-label="Services">
   <p class="eyebrow reveal">Services</p>
   <h2 class="title reveal">What the hub <em>does for you.</em></h2>
   <p class="sub reveal"></p>
@@ -675,7 +700,7 @@ button.chip{font:inherit;cursor:pointer}
   </div>
 </section>
 
-<section id="contact" class="contact" aria-label="Contact">
+<section class="door contact" data-door="Door 07 · Contact" id="contact" aria-label="Contact">
   <p class="eyebrow reveal">Contact</p>
   <h2 class="title reveal">Say <em>hello.</em></h2>
   <p class="sub reveal">Feedback, ideas and new downloader requests are welcome.</p>
@@ -837,7 +862,8 @@ $("cancel").onclick=()=>{if(jobId)fetch("/api/job/"+jobId+"/cancel",{method:"POS
     });
   });
 
-  /* Three.js + GLSL digital-universe backdrop (WebGL fallback: CSS) */
+  /* Three.js corridor: camera flies forward through glowing doorways on scroll.
+     GLSL nebula backdrop + gold door frames + particles. WebGL fallback: CSS. */
   var canvas=document.getElementById('gl');
   function webglOK(){ try{ var c=document.createElement('canvas');
     return !!(window.WebGLRenderingContext && (c.getContext('webgl')||c.getContext('experimental-webgl')));
@@ -846,68 +872,105 @@ $("cancel").onclick=()=>{if(jobId)fetch("/api/job/"+jobId+"/cancel",{method:"POS
     canvas.style.display='none'; return;
   }
   var renderer;
-  try{ renderer=new THREE.WebGLRenderer({canvas:canvas,antialias:false,alpha:true,powerPreference:'low-power'}); }
+  try{ renderer=new THREE.WebGLRenderer({canvas:canvas,antialias:true,alpha:true,powerPreference:'low-power'}); }
   catch(e){ canvas.style.display='none'; return; }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5)); /* 60fps cap */
   var scene=new THREE.Scene();
-  var camera=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
-  var uniforms={
-    uTime:{value:0},
-    uRes:{value:new THREE.Vector2(1,1)},
-    uMouse:{value:new THREE.Vector2(.5,.5)}
-  };
-  var material=new THREE.ShaderMaterial({
-    uniforms:uniforms, depthWrite:false, transparent:true,
-    vertexShader:'void main(){ gl_Position=vec4(position.xy,0.0,1.0); }',
-    fragmentShader:[
-      'precision highp float;',
-      'uniform float uTime; uniform vec2 uRes; uniform vec2 uMouse;',
-      'float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }',
-      'float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);',
-      '  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y); }',
-      'float fbm(vec2 p){ float v=0.0,a=0.55; for(int i=0;i<5;i++){ v+=a*noise(p); p*=2.03; a*=0.52; } return v; }',
-      'void main(){',
-      '  vec2 uv=(gl_FragCoord.xy-0.5*uRes)/min(uRes.x,uRes.y);',
-      '  vec2 m=uMouse-0.5;',
-      '  vec2 p=uv*1.6 + m*0.35;',
-      '  float t=uTime*0.022;',
-      '  float neb=fbm(p+vec2(t,-t*0.7)+fbm(p*1.4-t));',
-      '  vec3 col=vec3(0.012,0.012,0.011);',
-      '  col+=vec3(0.30)*pow(neb,2.6)*0.8;',      /* muted gold dust */
-      '  col+=vec3(0.16)*pow(fbm(p*1.3+4.7-t),3.0)*0.5;', /* faint teal */
-      '  float glow=exp(-length(uv-vec2(m.x*0.8,m.y*0.8+0.32))*2.4);',
-      '  col+=vec3(0.24)*glow*0.32;',
-      '  vec2 sp=uv*90.0; vec2 cell=floor(sp); float h=hash(cell);',
-      '  float star=step(0.992,h)*pow(max(0.0,1.0-length(fract(sp)-0.5)*2.6),3.0);',
-      '  star*=0.55+0.45*sin(uTime*(1.0+h*2.0)+h*40.0);',
-      '  col+=vec3(1.0)*star*0.8;',
-      '  gl_FragColor=vec4(col,1.0);',
-      '}'
-    ].join('\n')
-  });
-  scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),material));
+  scene.fog=new THREE.FogExp2(0x070605,0.028);
+  var camera=new THREE.PerspectiveCamera(68,1,0.1,220);
+  camera.position.set(0,0,6);
 
-  /* drifting gold particles for depth */
-  var COUNT=420, pos=new Float32Array(COUNT*3);
-  for(var i=0;i<COUNT;i++){
-    pos[i*3]=(Math.random()-0.5)*4; pos[i*3+1]=(Math.random()-0.5)*2.4; pos[i*3+2]=Math.random();
+  /* GLSL digital-universe backdrop */
+  var uniforms={ uTime:{value:0}, uRes:{value:new THREE.Vector2(1,1)},
+                 uMouse:{value:new THREE.Vector2(.5,.5)} };
+  var backdrop=new THREE.Mesh(
+    new THREE.PlaneGeometry(260,150),
+    new THREE.ShaderMaterial({ uniforms:uniforms, depthWrite:false,
+      vertexShader:'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+      fragmentShader:[
+        'precision highp float; varying vec2 vUv;',
+        'uniform float uTime; uniform vec2 uMouse;',
+        'float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }',
+        'float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);',
+        '  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y); }',
+        'float fbm(vec2 p){ float v=0.0,a=0.55; for(int i=0;i<5;i++){ v+=a*noise(p); p*=2.03; a*=0.52; } return v; }',
+        'void main(){ vec2 uv=vUv*2.0-1.0; uv.x*=1.7;',
+        '  vec2 p=uv*1.5+(uMouse-0.5)*0.3; float t=uTime*0.02;',
+        '  float neb=fbm(p+vec2(t,-t*0.7)+fbm(p*1.4-t));',
+        '  vec3 col=vec3(0.016,0.014,0.012);',
+        '  col+=vec3(0.42,0.32,0.16)*pow(neb,2.7)*0.8;',   /* soft gold dust */
+        '  col+=vec3(0.10,0.11,0.12)*pow(fbm(p*1.3+4.7-t),3.0)*0.6;', /* graphite */
+        '  vec2 sp=uv*70.0; vec2 cell=floor(sp); float h=hash(cell);',
+        '  float star=step(0.992,h)*pow(max(0.0,1.0-length(fract(sp)-0.5)*2.6),3.0);',
+        '  star*=0.55+0.45*sin(uTime*(1.0+h*2.0)+h*40.0);',
+        '  col+=vec3(0.95,0.89,0.76)*star*0.7;',
+        '  gl_FragColor=vec4(col,1.0); }'
+      ].join('\n')}));
+  backdrop.position.z=-140;
+  scene.add(backdrop);
+
+  /* corridor door frames */
+  function doorFrame(w,h,r){
+    var pts=[], seg=10, corners=[[w/2-r,h/2-r,0],[-w/2+r,h/2-r,90],[-w/2+r,-h/2+r,180],[w/2-r,-h/2+r,270]];
+    corners.forEach(function(c){
+      for(var i=0;i<=seg;i++){ var a=(c[2]+i/seg*90)*Math.PI/180;
+        pts.push(new THREE.Vector3(c[0]+Math.cos(a)*r,c[1]+Math.sin(a)*r,0)); }
+    });
+    pts.push(pts[0].clone());
+    return new THREE.BufferGeometry().setFromPoints(pts);
   }
-  var geo=new THREE.BufferGeometry();
-  geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
-  var points=new THREE.Points(geo,new THREE.PointsMaterial({
-    color:0xffffff,size:0.006,transparent:true,opacity:0.55,depthWrite:false}));
+  var frames=[], FRAME_COUNT=26, GAP=13;
+  var frameGeo=doorFrame(10.5,6.4,1.1), innerGeo=doorFrame(9.7,5.7,0.95);
+  for(var i=0;i<FRAME_COUNT;i++){
+    var g=new THREE.Group();
+    var outer=new THREE.Line(frameGeo,new THREE.LineBasicMaterial({
+      color:0xc9a86a,transparent:true,opacity:0.55}));
+    var inner=new THREE.Line(innerGeo,new THREE.LineBasicMaterial({
+      color:0xe9d6ae,transparent:true,opacity:0.22}));
+    g.add(outer); g.add(inner);
+    g.position.z=-i*GAP;
+    scene.add(g); frames.push(g);
+  }
+  /* corridor guide lines */
+  [[-5.25,-3.2],[5.25,-3.2],[-5.25,3.2],[5.25,3.2]].forEach(function(xy){
+    var geo=new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(xy[0],xy[1],8), new THREE.Vector3(xy[0],xy[1],-FRAME_COUNT*GAP)]);
+    scene.add(new THREE.Line(geo,new THREE.LineBasicMaterial({
+      color:0xc9a86a,transparent:true,opacity:0.16})));
+  });
+
+  /* gold particles */
+  var COUNT=650, pos=new Float32Array(COUNT*3);
+  for(var j=0;j<COUNT;j++){
+    pos[j*3]=(Math.random()-0.5)*16; pos[j*3+1]=(Math.random()-0.5)*9;
+    pos[j*3+2]=6-Math.random()*FRAME_COUNT*GAP;
+  }
+  var pgeo=new THREE.BufferGeometry();
+  pgeo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  var points=new THREE.Points(pgeo,new THREE.PointsMaterial({
+    color:0xd9be8a,size:0.045,transparent:true,opacity:0.65,depthWrite:false}));
   scene.add(points);
 
   function resize(){
     renderer.setSize(window.innerWidth,window.innerHeight,false);
+    camera.aspect=window.innerWidth/window.innerHeight;
+    camera.updateProjectionMatrix();
     uniforms.uRes.value.set(canvas.width,canvas.height);
   }
   resize(); window.addEventListener('resize',resize);
+
+  var mouseX=0, mouseY=0;
   window.addEventListener('pointermove',function(e){
+    mouseX=e.clientX/window.innerWidth-0.5;
+    mouseY=e.clientY/window.innerHeight-0.5;
     uniforms.uMouse.value.set(e.clientX/window.innerWidth,1-e.clientY/window.innerHeight);
   },{passive:true});
 
-  var visible=true, last=0;
+  function scrollProgress(){
+    var max=document.documentElement.scrollHeight-window.innerHeight;
+    return max>0 ? Math.min(1,Math.max(0,window.scrollY/max)) : 0;
+  }
+  var visible=true, last=0, camZ=6, camX=0, camY=0;
   document.addEventListener('visibilitychange',function(){ visible=!document.hidden; });
   function frame(now){
     requestAnimationFrame(frame);
@@ -915,8 +978,22 @@ $("cancel").onclick=()=>{if(jobId)fetch("/api/job/"+jobId+"/cancel",{method:"POS
     if(now-last<15) return; /* ~60fps ceiling */
     last=now;
     uniforms.uTime.value=now*0.001;
-    points.rotation.z=now*0.000008;
-    points.position.y=Math.sin(now*0.00012)*0.03;
+    /* scroll = fly forward through the corridor, door to door */
+    var targetZ=6-scrollProgress()*(FRAME_COUNT*GAP-30);
+    camZ+=(targetZ-camZ)*0.045;
+    camX+=(mouseX*1.1-camX)*0.04;
+    camY+=(-mouseY*0.7-camY)*0.04;
+    camera.position.set(camX,camY+Math.sin(now*0.0004)*0.05,camZ);
+    camera.lookAt(camX*0.4,camY*0.4,camZ-20);
+    backdrop.position.z=camZ-140;
+    /* recycle frames behind the camera to the far end (endless corridor) */
+    frames.forEach(function(g){
+      if(g.position.z>camZ+4) g.position.z-=FRAME_COUNT*GAP;
+      if(g.position.z<camZ-FRAME_COUNT*GAP) g.position.z+=FRAME_COUNT*GAP;
+      var d=Math.abs(g.position.z-camZ);
+      g.children[0].material.opacity=Math.max(0.08,0.62-d*0.006);
+    });
+    points.position.y=Math.sin(now*0.00015)*0.08;
     renderer.render(scene,camera);
   }
   requestAnimationFrame(frame);

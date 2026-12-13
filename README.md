@@ -3,13 +3,19 @@
 Live: https://idoctor-downloader-production.up.railway.app
 Repo: https://github.com/idoctorhub/idoctor-downloader
 
-Minimal black-and-white immersive portfolio with a working downloader.
-Three.js + custom GLSL shader backdrop (monochrome dust and stars),
-GSAP ScrollTrigger reveals, Lenis smooth scroll, cinematic logo loader,
-interactive hero, About, Skills, Projects, Experience, Services,
-Contact and a live-clock (PKT) footer. Responsive, ~60fps
-(pixel-ratio capped, pauses when tab hidden), WebGL fallback to CSS,
-accessible (skip link, focus states, prefers-reduced-motion).
+Dark-luxury corridor portfolio with a working downloader: scrolling
+flies the camera forward through glowing gold doorways floating in a
+digital universe. Each doorway opens a section — Downloader, About,
+Skills, Projects, Experience, Services, Contact.
+
+Stack (live site, no build step): Three.js corridor scene + custom
+GLSL nebula shader, GSAP ScrollTrigger reveals, Lenis smooth scroll,
+cinematic portfolio loader, mouse parallax, hover-tilt project cards,
+menu to jump to any section, live-clock (PKT) footer. Black and deep
+graphite with soft gold accents, minimal geometry, subtle particles,
+no heavy neon. Responsive/mobile layout, readable HTML text, ~60fps
+(pixel-ratio capped, pauses when tab hidden), 2D CSS fallback without
+WebGL, reduced-motion support, lazy CDN libraries.
 
 ## Downloader
 Paste a link → Fetch → pick format → live progress → save file.
@@ -27,7 +33,8 @@ idoctor-website/
 ├── app.py            # aiohttp server + full page (HTML/CSS/JS, Three.js/GLSL/GSAP/Lenis via CDN)
 ├── downloader.py     # yt-dlp download engine (shared with the Telegram bot)
 ├── media_tools.py    # ffmpeg helpers
-├── logo.jpg          # idoctorhub logo
+├── logo.jpg          # idoctorhub logo (raster)
+├── logo.svg          # idoctorhub logo (minimal SVG, used on site)
 ├── static/
 │   └── logo.jpg      # logo served at /static/logo.jpg
 ├── downloads/        # runtime job files (auto-deleted after 1 hour)
