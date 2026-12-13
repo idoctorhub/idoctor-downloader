@@ -2,8 +2,9 @@
 
 Paste a link -> pick quality -> live progress -> download the file.
 Reuses the bot's download engine (downloader.py / media_tools.py, copied
-unchanged). Public links only: no cookies, no private Telegram, no Drive
-account access — those stay owner-only in the bot.
+unchanged). Public links only, including public Google Drive/Docs links.
+No Telegram downloads on the website, no private Drive account access,
+no X bookmarks — those stay in the bot.
 
 Run:  python app.py            (PORT env, default 8080)
 """
@@ -15,6 +16,8 @@ import re
 import secrets
 import shutil
 import time
+import urllib.parse
+import urllib.request
 from pathlib import Path
 
 from aiohttp import web
@@ -63,13 +66,137 @@ def platform_of(url: str) -> str:
         "youtube.com": "YouTube", "youtu.be": "YouTube", "tiktok.com": "TikTok",
         "instagram.com": "Instagram", "x.com": "X", "twitter.com": "X",
         "facebook.com": "Facebook", "fb.watch": "Facebook", "reddit.com": "Reddit",
-        "t.me": "Telegram", "vimeo.com": "Vimeo", "twitch.tv": "Twitch",
+        "drive.google.com": "Google Drive", "docs.google.com": "Google Docs", "vimeo.com": "Vimeo", "twitch.tv": "Twitch",
         "soundcloud.com": "SoundCloud", "pinterest.com": "Pinterest",
     }
     for key, name in table.items():
         if host == key or host.endswith("." + key):
             return name
     return "Web"
+
+
+# --- Google Docs / Drive (public links only) ---
+GOOGLE_RE = re.compile(
+    r"https?://(docs|drive)\.google\.com/(document|spreadsheets|presentation|forms|file)/d/([\w-]{10,})"
+    r"|https?://drive\.google\.com/open\?id=([\w-]{10,})", re.I)
+
+GOOGLE_EXPORTS = {
+    "document": [("gpdf", "PDF", "pdf"), ("gdocx", "DOCX", "docx"), ("gtxt", "TXT", "txt")],
+    "spreadsheets": [("gxlsx", "XLSX", "xlsx"), ("gcsv", "CSV", "csv"), ("gpdf", "PDF", "pdf")],
+    "presentation": [("gpdf", "PDF", "pdf"), ("gpptx", "PPTX", "pptx")],
+    "forms": [("gpdf", "PDF", "pdf")],
+    "file": [("gfile", "Original file", None)],
+}
+
+
+def parse_google(url: str):
+    m = GOOGLE_RE.search(url or "")
+    if not m:
+        return None
+    if m.group(4):
+        return ("file", m.group(4))
+    return (m.group(2).lower(), m.group(3))
+
+
+def is_telegram(url: str) -> bool:
+    host = urllib.parse.urlparse(url).hostname or ""
+    return host in ("t.me", "telegram.me", "telegram.org")
+
+
+def _google_export_url(kind: str, file_id: str, fmt: str) -> str:
+    base = {"document": "document", "spreadsheets": "spreadsheets",
+            "presentation": "presentation", "forms": "forms"}[kind]
+    return f"https://docs.google.com/{base}/d/{file_id}/export?format={fmt}"
+
+
+def _google_direct_url(file_id: str) -> str:
+    return ("https://drive.usercontent.google.com/download"
+            f"?id={file_id}&export=download&confirm=t")
+
+
+def _filename_from_headers(headers, fallback: str) -> str:
+    disp = headers.get("Content-Disposition") or ""
+    m = re.search(r"filename\*=UTF-8''([^;]+)", disp) or re.search(r'filename="([^"]+)"', disp)
+    if m:
+        name = urllib.parse.unquote(m.group(1)).strip()
+        name = re.sub(r"[\\/:*?\"<>|]", "_", name)
+        if name:
+            return name[:150]
+    return fallback
+
+
+def google_probe(url: str) -> dict:
+    kind, file_id = parse_google(url)
+    exports = GOOGLE_EXPORTS[kind]
+    fmt = exports[0][2]
+    probe_url = _google_direct_url(file_id) if kind == "file" else _google_export_url(kind, file_id, fmt)
+    req = urllib.request.Request(probe_url, method="HEAD",
+                                 headers={"User-Agent": "Mozilla/5.0"})
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            ctype = (r.headers.get("Content-Type") or "").lower()
+            if "text/html" in ctype:
+                raise DownloadError("That Google file isn't public. Set sharing to 'Anyone with the link', then try again.")
+            name = _filename_from_headers(r.headers, "")
+    except DownloadError:
+        raise
+    except Exception:
+        name = ""
+    title = re.sub(r"\.(pdf|docx|txt|xlsx|csv|pptx)$", "", name, flags=re.I) or "Google file"
+    return {
+        "url": url,
+        "platform": "Google Drive" if kind == "file" else "Google Docs",
+        "title": title,
+        "uploader": "",
+        "duration": None,
+        "thumbnail": f"https://drive.google.com/thumbnail?id={file_id}&sz=w640",
+        "heights": [],
+        "options": [{"value": v, "label": label} for v, label, _ in exports],
+    }
+
+
+def google_download(url: str, quality: str, out_dir: Path, state: dict) -> Path:
+    kind, file_id = parse_google(url)
+    exports = {v: (label, fmt) for v, label, fmt in GOOGLE_EXPORTS[kind]}
+    if quality not in exports:
+        quality = GOOGLE_EXPORTS[kind][0][0]
+    label, fmt = exports[quality]
+    target = _google_direct_url(file_id) if kind == "file" else _google_export_url(kind, file_id, fmt)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    state.update(stage="Downloading", pct=None)
+    req = urllib.request.Request(target, headers={"User-Agent": "Mozilla/5.0"})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        final_host = urllib.parse.urlparse(r.geturl()).hostname or ""
+        if not (final_host.endswith("google.com") or final_host.endswith("googleusercontent.com")):
+            raise DownloadError("Google redirected somewhere unexpected — download stopped.")
+        ctype = (r.headers.get("Content-Type") or "").lower()
+        if "text/html" in ctype:
+            raise DownloadError("That Google file isn't public. Set sharing to 'Anyone with the link', then try again.")
+        fallback = f"google-file.{fmt}" if fmt else "google-file"
+        name = _filename_from_headers(r.headers, fallback)
+        if fmt and not name.lower().endswith("." + fmt):
+            name = f"{name}.{fmt}"
+        total = int(r.headers.get("Content-Length") or 0)
+        path = out_dir / name
+        done = 0
+        started = time.time()
+        with open(path, "wb") as f:
+            while True:
+                if state.get("cancelled"):
+                    raise DownloadCancelled()
+                chunk = r.read(256 * 1024)
+                if not chunk:
+                    break
+                f.write(chunk)
+                done += len(chunk)
+                if done > MAX_FILE_MB * 1024 * 1024:
+                    raise DownloadError(f"File is over {MAX_FILE_MB} MB.")
+                elapsed = max(time.time() - started, 0.1)
+                state.update(stage="Downloading", downloaded=done, total=total,
+                             speed=done / elapsed,
+                             eta=int((total - done) / (done / elapsed)) if total and done else None,
+                             pct=(done / total * 100) if total else None)
+    return path
 
 
 async def api_probe(request: web.Request) -> web.Response:
@@ -79,6 +206,13 @@ async def api_probe(request: web.Request) -> web.Response:
     url = downloader.extract_url((data.get("url") or "").strip())
     if not url:
         return web.json_response({"error": "Paste a valid link first."}, status=400)
+    if is_telegram(url):
+        return web.json_response({"error": "Telegram downloads are not on the website — use the @idoctorhub_bot Telegram bot for those."}, status=400)
+    if parse_google(url):
+        try:
+            return web.json_response(await asyncio.to_thread(google_probe, url))
+        except DownloadError as e:
+            return web.json_response({"error": str(e)}, status=400)
     try:
         downloader.validate_public_url(url)
         info = await asyncio.wait_for(asyncio.to_thread(downloader.probe, url), timeout=60)
@@ -112,7 +246,10 @@ async def run_job(job_id: str, url: str, quality: str) -> None:
         try:
             state["stage"] = "Downloading"
             try:
-                path = await asyncio.to_thread(downloader.download, url, quality, out_dir, state)
+                if parse_google(url):
+                    path = await asyncio.to_thread(google_download, url, quality, out_dir, state)
+                else:
+                    path = await asyncio.to_thread(downloader.download, url, quality, out_dir, state)
             except DownloadError:
                 if not downloader.gallery_candidate(url):
                     raise
@@ -144,14 +281,18 @@ async def api_download(request: web.Request) -> web.Response:
     data = await request.json()
     url = downloader.extract_url((data.get("url") or "").strip())
     quality = data.get("quality") or "best"
-    if quality not in ("best", "1080p", "720p", "480p", "360p", "audio"):
+    if quality not in ("best", "1080p", "720p", "480p", "360p", "audio",
+                       "gfile", "gpdf", "gdocx", "gtxt", "gxlsx", "gcsv", "gpptx"):
         return web.json_response({"error": "Pick a quality."}, status=400)
     if not url:
         return web.json_response({"error": "Paste a valid link first."}, status=400)
-    try:
-        downloader.validate_public_url(url)
-    except DownloadError as e:
-        return web.json_response({"error": str(e)}, status=400)
+    if is_telegram(url):
+        return web.json_response({"error": "Telegram downloads are not on the website — use the @idoctorhub_bot Telegram bot for those."}, status=400)
+    if not parse_google(url):
+        try:
+            downloader.validate_public_url(url)
+        except DownloadError as e:
+            return web.json_response({"error": str(e)}, status=400)
     job_id = secrets.token_urlsafe(12)
     JOBS[job_id] = {"status": "running", "state": {"stage": "Queued", "pct": None},
                     "created": time.time()}
@@ -221,7 +362,7 @@ INDEX_HTML = r"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>iDoctor Downloader — YouTube, TikTok, Instagram, X & more</title>
-<meta name="description" content="Paste a link, pick quality, download. YouTube, TikTok, Instagram, X, Facebook, Reddit, Telegram and 1,000+ sites. Free, no sign-up.">
+<meta name="description" content="Paste a link, pick quality, download. YouTube, TikTok, Instagram, X, Facebook, Reddit, Google Drive, Google Docs and 1,000+ sites. Free, no sign-up.">
 <link rel="icon" href="/static/logo.jpg">
 <style>
 :root{--bg:#0b1220;--card:#131c30;--line:#22304d;--text:#eef3fb;--muted:#93a4bf;--accent:#14b8a6;--accent2:#0ea5e9}
@@ -262,7 +403,7 @@ footer{text-align:center;color:var(--muted);font-size:13.5px;margin-top:44px}foo
 <nav><a href="https://t.me/idoctorhub_bot">Telegram Bot</a><a href="https://t.me/iDoctorNews">News</a><a href="https://t.me/iDoctorhub_feedback">Feedback</a></nav></header>
 
 <h1>Paste a link.<br><em>Download anything.</em></h1>
-<p class="sub">YouTube, TikTok, Instagram, X, Facebook, Reddit, Telegram &amp; 1,000+ sites.<br>Free · No sign-up · MP4 up to 1080p · MP3 audio</p>
+<p class="sub">YouTube, TikTok, Instagram, X, Facebook, Reddit, Google Drive &amp; Docs, and 1,000+ sites.<br>Free · No sign-up · MP4 up to 1080p · MP3 audio</p>
 
 <div class="box">
   <div class="row">
@@ -287,7 +428,7 @@ footer{text-align:center;color:var(--muted);font-size:13.5px;margin-top:44px}foo
 
 <div class="chips">
   <span class="chip"><b>YouTube</b></span><span class="chip"><b>TikTok</b></span><span class="chip"><b>Instagram</b></span>
-  <span class="chip"><b>X</b></span><span class="chip"><b>Facebook</b></span><span class="chip"><b>Reddit</b></span><span class="chip"><b>Telegram</b></span>
+  <span class="chip"><b>X</b></span><span class="chip"><b>Facebook</b></span><span class="chip"><b>Reddit</b></span><span class="chip"><b>Google Drive</b></span><span class="chip"><b>Google Docs</b></span>
 </div>
 <div class="chips soon">
   <span class="chip">Soon · Vimeo</span><span class="chip">Soon · Twitch</span><span class="chip">Soon · Pinterest</span><span class="chip">Soon · SoundCloud</span>
@@ -295,8 +436,8 @@ footer{text-align:center;color:var(--muted);font-size:13.5px;margin-top:44px}foo
 </div>
 
 <div class="steps">
-  <div class="step"><span class="num">1</span><b>Copy the link</b><p>From YouTube, TikTok, Instagram or any supported site.</p></div>
-  <div class="step"><span class="num">2</span><b>Pick quality</b><p>Best, 1080p, 720p, 480p, 360p — or MP3 audio only.</p></div>
+  <div class="step"><span class="num">1</span><b>Copy the link</b><p>From YouTube, TikTok, Instagram, Google Drive/Docs or any supported site.</p></div>
+  <div class="step"><span class="num">2</span><b>Pick quality</b><p>Video quality or MP3 — Google Docs as PDF, DOCX, XLSX and more.</p></div>
   <div class="step"><span class="num">3</span><b>Save the file</b><p>Watch live progress, then save straight to your device.</p></div>
 </div>
 
@@ -322,7 +463,7 @@ async function fetchInfo(){
     currentUrl=d.url;$("platform").textContent=d.platform;$("title").textContent=d.title;
     $("meta").textContent=[d.uploader,fmtDur(d.duration)].filter(Boolean).join(" · ");
     $("thumb").src=d.thumbnail||"/static/logo.jpg";
-    const qs=[["best","Best"],["1080p","1080p"],["720p","720p"],["480p","480p"],["360p","360p"],["audio","🎧 MP3"]];
+    const qs=d.options?d.options.map(o=>[o.value,o.label]):[["best","Best"],["1080p","1080p"],["720p","720p"],["480p","480p"],["360p","360p"],["audio","🎧 MP3"]];
     $("qualities").innerHTML="";
     qs.forEach(([q,label])=>{const b=document.createElement("button");b.className="q";b.textContent=label;b.onclick=()=>startDownload(q);$("qualities").appendChild(b)});
     $("result").style.display="block";
