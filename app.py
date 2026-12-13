@@ -408,26 +408,34 @@ a{color:inherit}
  radial-gradient(760px 520px at 8% 24%,rgba(255,255,255,.10),transparent 60%),
  linear-gradient(180deg,#0a0a0a,#080807 55%,#070707)}
 .vignette{position:fixed;inset:0;z-index:-2;pointer-events:none;background:radial-gradient(ellipse at center,transparent 52%,rgba(0,0,0,.62) 100%)}
-/* cinematic loader */
-#loader{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;transition:opacity .8s ease,visibility .8s}
-#loader:before,#loader:after{content:"";position:absolute;left:0;width:100%;height:50.5%;background:#000000;transition:transform 1s cubic-bezier(.76,0,.24,1)}
-#loader:before{top:0}#loader:after{bottom:0}
+/* portfolio loader */
+#loader{position:fixed;inset:0;z-index:100;background:#000;color:#fff;overflow:hidden;
+ transition:opacity .7s ease,visibility .7s}
+#loader:before{content:"";position:absolute;inset:0;
+ background:linear-gradient(90deg,transparent calc(25% - 1px),rgba(255,255,255,.07) 25%,transparent calc(25% + 1px)),
+ linear-gradient(90deg,transparent calc(50% - 1px),rgba(255,255,255,.07) 50%,transparent calc(50% + 1px)),
+ linear-gradient(90deg,transparent calc(75% - 1px),rgba(255,255,255,.07) 75%,transparent calc(75% + 1px))}
 #loader.done{opacity:0;visibility:hidden;pointer-events:none}
-#loader.done:before{transform:translateY(-100%)}#loader.done:after{transform:translateY(100%)}
-.loader-in{position:relative;z-index:2;text-align:center;padding:24px}
-.logo-ring{position:relative;width:126px;height:126px;margin:0 auto 20px;animation:bob 2.4s ease-in-out infinite}
-.logo-ring img{width:100%;height:100%;border-radius:50%;object-fit:cover;box-shadow:0 30px 70px rgba(0,0,0,.65)}
-.logo-ring:before{content:"";position:absolute;inset:-12px;border-radius:50%;
- background:conic-gradient(from 0deg,var(--gold),transparent 34%,var(--gold2) 58%,transparent 82%);
- -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));
- mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));animation:spin 1.3s linear infinite}
-@keyframes spin{to{transform:rotate(360deg)}}
-@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
-.loader-in h2{font-family:"Helvetica Neue",system-ui,-apple-system,sans-serif;font-weight:500;letter-spacing:.34em;text-transform:uppercase;font-size:19px}
-.loader-in h2 em{font-style:normal;color:var(--gold)}
-.load-track{width:min(320px,74vw);height:1px;background:rgba(255,255,255,.16);margin:22px auto 12px;overflow:hidden}
-#loadbar{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),var(--gold2));transition:width .25s}
-#loadpct{color:var(--muted);font-size:12px;letter-spacing:.3em;font-variant-numeric:tabular-nums}
+#loader.done .loader-in{transform:translateY(-46px);opacity:0}
+.loader-in{position:relative;z-index:2;height:100%;display:flex;flex-direction:column;
+ justify-content:space-between;padding:34px clamp(22px,5vw,64px);transition:transform .7s ease,opacity .7s ease}
+.loader-top{display:flex;align-items:center;gap:14px;animation:rise .9s ease both}
+.loader-top img{width:46px;height:46px;border-radius:50%}
+.loader-top b{letter-spacing:.34em;text-transform:uppercase;font-size:14px}
+.loader-top span{margin-left:auto;color:#9c9c9c;font-size:12px;letter-spacing:.28em;text-transform:uppercase}
+.loader-mid{text-align:left;animation:rise 1s .15s ease both}
+.loader-mid .eyebrow{text-align:left;margin-bottom:10px}
+.loader-name{font-size:clamp(52px,11vw,132px);line-height:.98;font-weight:650;letter-spacing:-.02em}
+.loader-name .outline{color:transparent;-webkit-text-stroke:1.5px #fff}
+.loader-role{margin-top:18px;color:#9c9c9c;letter-spacing:.3em;text-transform:uppercase;font-size:12.5px}
+.loader-role b{color:#fff;font-weight:600}
+.loader-bottom{animation:rise 1s .3s ease both}
+.loader-row{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin-bottom:16px}
+#loadpct{font-size:clamp(44px,8vw,84px);line-height:1;font-weight:300;font-variant-numeric:tabular-nums}
+.loader-note{color:#9c9c9c;font-size:12px;letter-spacing:.28em;text-transform:uppercase;text-align:right}
+.load-track{height:2px;background:rgba(255,255,255,.16);overflow:hidden}
+#loadbar{display:block;height:100%;width:0;background:#fff;transition:width .25s}
+@keyframes rise{from{opacity:0;transform:translateY(34px)}to{opacity:1;transform:none}}
 .wrap{max-width:1080px;margin:0 auto;padding:26px 20px 70px}
 header{position:sticky;top:14px;z-index:50;display:flex;align-items:center;gap:13px;padding:11px 16px;border:1px solid var(--line);
  border-radius:999px;background:rgba(8,8,8,.62);backdrop-filter:blur(16px)}
@@ -515,12 +523,25 @@ footer a{color:var(--gold2);text-decoration:none}
 .card .icon svg{width:34px;height:34px;display:block}
 </style></head><body>
 <a class="skip" href="#download">Skip to downloader</a>
-<div id="loader" role="status" aria-label="Loading idoctorhub">
+<div id="loader" role="status" aria-label="Loading idoctorhub portfolio">
   <div class="loader-in">
-    <div class="logo-ring"><img src="/static/logo.svg" alt="idoctorhub logo"></div>
-    <h2>idoctor<em>hub</em></h2>
-    <div class="load-track"><i id="loadbar"></i></div>
-    <div id="loadpct">0%</div>
+    <div class="loader-top">
+      <img src="/static/logo.svg" alt="idoctorhub logo">
+      <b>idoctorhub</b>
+      <span>Portfolio — 2026</span>
+    </div>
+    <div class="loader-mid">
+      <p class="eyebrow">Digital Universe</p>
+      <div class="loader-name">idoctor<span class="outline">hub</span></div>
+      <p class="loader-role"><b>Downloader</b> · Bot · Portfolio</p>
+    </div>
+    <div class="loader-bottom">
+      <div class="loader-row">
+        <div id="loadpct">0%</div>
+        <div class="loader-note">Loading<br>experience</div>
+      </div>
+      <div class="load-track"><i id="loadbar"></i></div>
+    </div>
   </div>
 </div>
 <div class="fallback-bg" aria-hidden="true"></div>
