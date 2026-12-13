@@ -361,53 +361,119 @@ def main() -> None:
 INDEX_HTML = r"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>iDoctor Downloader — YouTube, TikTok, Instagram, X & more</title>
-<meta name="description" content="Paste a link, pick quality, download. YouTube, TikTok, Instagram, X, Facebook, Reddit, Google Drive, Google Docs and 1,000+ sites. Free, no sign-up.">
+<title>idoctorhub — iDoctor Downloader | YouTube, TikTok, Google Drive & more</title>
+<meta name="description" content="idoctorhub portfolio and downloader. Paste a link, pick quality, download. YouTube, TikTok, Instagram, X, Facebook, Reddit, Google Drive, Google Docs and 1,000+ sites. Free, no sign-up.">
 <link rel="icon" href="/static/logo.jpg">
 <style>
-:root{--bg:#0b1220;--card:#131c30;--line:#22304d;--text:#eef3fb;--muted:#93a4bf;--accent:#14b8a6;--accent2:#0ea5e9}
-*{box-sizing:border-box;margin:0}body{background:radial-gradient(900px 500px at 50% -10%,#123a4a,var(--bg));color:var(--text);font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:100vh}
-.wrap{max-width:820px;margin:0 auto;padding:28px 18px 60px}
-header{display:flex;align-items:center;gap:12px}header img{width:46px;height:46px;border-radius:50%;object-fit:cover;border:2px solid var(--accent)}
-header b{font-size:20px}header span{color:var(--muted);font-size:13px;display:block}
-header nav{margin-left:auto;display:flex;gap:14px}header nav a{color:var(--muted);text-decoration:none;font-size:14px}header nav a:hover{color:var(--text)}
-h1{text-align:center;font-size:clamp(30px,6vw,46px);line-height:1.15;margin:52px 0 10px}
-h1 em{font-style:normal;background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+:root{--bg:#070d1a;--card:rgba(19,28,48,.78);--line:#22304d;--text:#eef3fb;--muted:#93a4bf;--accent:#14b8a6;--accent2:#0ea5e9;--accent3:#a855f7}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--text);font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:100vh;overflow-x:hidden}
+/* animated 3D backdrop */
+.bg{position:fixed;inset:0;z-index:-2;background:radial-gradient(900px 520px at 50% -10%,#123a4a,var(--bg) 65%)}
+.orb{position:fixed;border-radius:50%;filter:blur(70px);opacity:.5;z-index:-1;animation:float 11s ease-in-out infinite}
+.orb.a{width:420px;height:420px;background:#0d9488;top:-120px;left:-100px}
+.orb.b{width:380px;height:380px;background:#0369a1;bottom:-140px;right:-80px;animation-delay:-4s}
+.orb.c{width:260px;height:260px;background:#7e22ce;top:42%;left:62%;opacity:.32;animation-delay:-7s}
+@keyframes float{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-42px) scale(1.07)}}
+.grid3d{position:fixed;inset:auto -20% -32% -20%;height:46vh;z-index:-1;pointer-events:none;
+ background:linear-gradient(transparent 95%,rgba(20,184,166,.35) 100%),linear-gradient(90deg,transparent 95%,rgba(14,165,233,.3) 100%);
+ background-size:56px 56px;transform:perspective(520px) rotateX(64deg);transform-origin:top;
+ -webkit-mask-image:linear-gradient(to bottom,transparent,#000 45%);mask-image:linear-gradient(to bottom,transparent,#000 45%)}
+/* loading animation */
+#loader{position:fixed;inset:0;z-index:99;background:radial-gradient(700px 420px at 50% 38%,#123a4a,#070d1a 70%);
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .55s,visibility .55s}
+#loader.done{opacity:0;visibility:hidden}
+.logo-ring{position:relative;width:132px;height:132px;animation:bob 2.2s ease-in-out infinite}
+.logo-ring img{width:100%;height:100%;border-radius:50%;object-fit:cover;border:3px solid var(--accent);box-shadow:0 24px 60px rgba(20,184,166,.45)}
+.logo-ring:before{content:"";position:absolute;inset:-13px;border-radius:50%;
+ background:conic-gradient(from 0deg,var(--accent),var(--accent2),var(--accent3),transparent 72%);
+ -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4px));
+ mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4px));
+ animation:spin 1.15s linear infinite}
+.logo-ring:after{content:"";position:absolute;inset:-26px;border-radius:50%;border:1px dashed rgba(147,164,191,.4);animation:spin 7s linear infinite reverse}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+#loader h2{font-size:26px;letter-spacing:.4px}
+#loader h2 em{font-style:normal;background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.load-track{width:min(300px,72vw);height:8px;background:#0d1626;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+#loadbar{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,var(--accent),var(--accent2),var(--accent3));transition:width .25s}
+#loadpct{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+.wrap{max-width:920px;margin:0 auto;padding:28px 18px 64px}
+header{display:flex;align-items:center;gap:13px}
+.logo{width:52px;height:52px;border-radius:50%;object-fit:cover;border:2px solid var(--accent);box-shadow:0 10px 28px rgba(20,184,166,.4)}
+header b{font-size:21px}header span{color:var(--muted);font-size:13px;display:block}
+header nav{margin-left:auto;display:flex;gap:16px}header nav a{color:var(--muted);text-decoration:none;font-size:14px}header nav a:hover{color:var(--text)}
+.hero{text-align:center;margin:54px 0 8px;transform-style:preserve-3d}
+.hero .logo-big{width:104px;height:104px;border-radius:50%;object-fit:cover;border:3px solid var(--accent);
+ box-shadow:0 30px 70px rgba(20,184,166,.45),0 6px 0 rgba(14,165,233,.35);animation:bob 4.5s ease-in-out infinite}
+h1{font-size:clamp(32px,6.4vw,52px);line-height:1.12;margin:22px 0 10px;text-shadow:0 14px 34px rgba(0,0,0,.55)}
+h1 em{font-style:normal;background:linear-gradient(90deg,var(--accent),var(--accent2),var(--accent3));-webkit-background-clip:text;background-clip:text;color:transparent}
 .sub{text-align:center;color:var(--muted);margin-bottom:30px}
-.box{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+.box{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px;backdrop-filter:blur(14px);
+ box-shadow:0 30px 70px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.07);transition:transform .25s ease;will-change:transform}
 .row{display:flex;gap:10px}input{flex:1;background:#0d1626;border:1px solid var(--line);border-radius:12px;color:var(--text);padding:15px 16px;font-size:16px;min-width:0}
 input:focus{outline:2px solid var(--accent);border-color:transparent}
-button{border:0;border-radius:12px;padding:15px 22px;font-size:16px;font-weight:650;cursor:pointer;background:linear-gradient(90deg,var(--accent),var(--accent2));color:#04202b}
-button:disabled{opacity:.55;cursor:wait}.ghost{background:#0d1626;color:var(--muted);border:1px solid var(--line);font-weight:550}
-.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:20px 0 6px}
-.chip{border:1px solid var(--line);background:rgba(19,28,48,.7);color:var(--muted);border-radius:999px;padding:6px 14px;font-size:13.5px}
+button{border:0;border-radius:12px;padding:15px 22px;font-size:16px;font-weight:650;cursor:pointer;background:linear-gradient(90deg,var(--accent),var(--accent2));color:#04202b;box-shadow:0 12px 26px rgba(14,165,233,.35)}
+button:active{transform:translateY(2px)}button:disabled{opacity:.55;cursor:wait}
+.ghost{background:#0d1626;color:var(--muted);border:1px solid var(--line);font-weight:550;box-shadow:none}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:20px 0 6px;perspective:700px}
+.chip{border:1px solid var(--line);background:rgba(19,28,48,.75);color:var(--muted);border-radius:999px;padding:6px 14px;font-size:13.5px;transition:transform .2s,border-color .2s}
+.chip:hover{transform:translateY(-3px) rotateX(14deg);border-color:var(--accent)}
 .chip b{color:var(--text);font-weight:600}.soon{opacity:.65}
 #msg{display:none;margin-top:14px;border-radius:12px;padding:13px 16px;background:#3a1620;border:1px solid #7f2d3f;color:#fecdd3;font-size:14.5px}
 #result{display:none;margin-top:18px}.media{display:flex;gap:16px}.media img{width:180px;aspect-ratio:16/9;object-fit:cover;border-radius:12px;background:#0d1626}
 .media h2{font-size:17px;line-height:1.35}.meta{color:var(--muted);font-size:13.5px;margin-top:6px}
 .badge{display:inline-block;background:rgba(20,184,166,.15);color:var(--accent);border-radius:999px;padding:2px 10px;font-size:12.5px;font-weight:650;margin-bottom:8px}
 .qualities{display:flex;flex-wrap:wrap;gap:9px;margin-top:16px}
-.q{background:#0d1626;border:1px solid var(--line);color:var(--text);font-weight:600;padding:12px 18px}
-.q:hover{border-color:var(--accent);color:var(--accent)}
+.q{background:#0d1626;border:1px solid var(--line);color:var(--text);font-weight:600;padding:12px 18px;box-shadow:none}
+.q:hover{border-color:var(--accent);color:var(--accent);transform:translateY(-2px)}
 #progress{display:none;margin-top:18px}.bar{height:12px;background:#0d1626;border-radius:999px;overflow:hidden}
 .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:999px;transition:width .4s}
 .pmeta{display:flex;justify-content:space-between;color:var(--muted);font-size:13.5px;margin:8px 2px 12px}
 #save{display:none;width:100%;text-align:center;text-decoration:none}
+h2.section{text-align:center;font-size:clamp(24px,4.5vw,34px);margin:56px 0 6px}
+.section-sub{text-align:center;color:var(--muted);margin-bottom:24px}
+.projects{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;perspective:1100px}
+.project{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;text-decoration:none;color:var(--text);
+ backdrop-filter:blur(12px);box-shadow:0 24px 50px rgba(0,0,0,.45);transition:transform .25s ease,border-color .25s;transform-style:preserve-3d;will-change:transform}
+.project:hover{border-color:var(--accent)}
+.project .icon{font-size:30px;display:block;margin-bottom:12px;transform:translateZ(38px)}
+.project b{font-size:17px;display:block;margin-bottom:6px;transform:translateZ(26px)}
+.project p{color:var(--muted);font-size:14px;transform:translateZ(16px)}
+.project .tag{display:inline-block;margin-top:14px;color:var(--accent);font-size:13px;font-weight:650}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-top:34px}
+.stat{background:rgba(19,28,48,.6);border:1px solid var(--line);border-radius:16px;padding:18px;text-align:center}
+.stat b{font-size:26px;display:block;background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.stat span{color:var(--muted);font-size:13px}
 .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:34px}
-.step{background:rgba(19,28,48,.6);border:1px solid var(--line);border-radius:16px;padding:18px}
+.step{background:rgba(19,28,48,.6);border:1px solid var(--line);border-radius:16px;padding:18px;transition:transform .25s}
+.step:hover{transform:translateY(-5px) rotateX(6deg)}
 .step b{display:block;margin-bottom:5px}.step p{color:var(--muted);font-size:14px}.num{color:var(--accent);font-weight:800}
-footer{text-align:center;color:var(--muted);font-size:13.5px;margin-top:44px}footer a{color:var(--accent);text-decoration:none}
+footer{text-align:center;color:var(--muted);font-size:13.5px;margin-top:48px}footer a{color:var(--accent);text-decoration:none}
+footer img{width:44px;height:44px;border-radius:50%;object-fit:cover;border:2px solid var(--accent);margin-bottom:10px}
 @media(max-width:640px){.row{flex-direction:column}.media{flex-direction:column}.media img{width:100%}.steps{grid-template-columns:1fr}header nav{display:none}}
-</style></head><body><div class="wrap">
-<header><img src="/static/logo.jpg" alt="iDoctor"><div><b>iDoctor</b><span>Downloader</span></div>
-<nav><a href="https://t.me/idoctorhub_bot">Telegram Bot</a><a href="https://t.me/iDoctorNews">News</a><a href="https://t.me/iDoctorhub_feedback">Feedback</a></nav></header>
+@media(prefers-reduced-motion:reduce){.orb,.logo-ring,.hero .logo-big{animation:none}}
+</style></head><body>
+<div id="loader" aria-label="Loading idoctorhub">
+  <div class="logo-ring"><img src="/static/logo.jpg" alt="idoctorhub logo"></div>
+  <h2>idoctor<em>hub</em></h2>
+  <div class="load-track"><i id="loadbar"></i></div>
+  <div id="loadpct">0%</div>
+</div>
+<div class="bg"></div><div class="orb a"></div><div class="orb b"></div><div class="orb c"></div><div class="grid3d"></div>
+<div class="wrap">
+<header><img class="logo" src="/static/logo.jpg" alt="idoctorhub logo"><div><b>idoctorhub</b><span>iDoctor Downloader</span></div>
+<nav><a href="#download">Downloader</a><a href="#projects">Projects</a><a href="https://t.me/idoctorhub_bot">Telegram Bot</a><a href="https://t.me/iDoctorNews">News</a></nav></header>
 
-<h1>Paste a link.<br><em>Download anything.</em></h1>
-<p class="sub">YouTube, TikTok, Instagram, X, Facebook, Reddit, Google Drive &amp; Docs, and 1,000+ sites.<br>Free · No sign-up · MP4 up to 1080p · MP3 audio</p>
+<div class="hero">
+  <img class="logo-big" src="/static/logo.jpg" alt="idoctorhub logo">
+  <h1>Paste a link.<br><em>Download anything.</em></h1>
+</div>
+<p class="sub">YouTube, TikTok, Instagram, X, Facebook, Reddit, Google Drive &amp; Docs, and 1,000+ sites.<br>Free · No sign-up · MP4 up to 1080p · MP3 audio · Google Docs as PDF/DOCX</p>
 
-<div class="box">
+<div class="box tilt" id="download">
   <div class="row">
-    <input id="url" type="url" placeholder="Paste video link here…" autocomplete="off">
+    <input id="url" type="url" placeholder="Paste video or Google Drive/Docs link here…" autocomplete="off">
     <button class="ghost" id="paste" type="button">Paste</button>
     <button id="fetch" type="button">Fetch</button>
   </div>
@@ -428,11 +494,36 @@ footer{text-align:center;color:var(--muted);font-size:13.5px;margin-top:44px}foo
 
 <div class="chips">
   <span class="chip"><b>YouTube</b></span><span class="chip"><b>TikTok</b></span><span class="chip"><b>Instagram</b></span>
-  <span class="chip"><b>X</b></span><span class="chip"><b>Facebook</b></span><span class="chip"><b>Reddit</b></span><span class="chip"><b>Google Drive</b></span><span class="chip"><b>Google Docs</b></span>
+  <span class="chip"><b>X</b></span><span class="chip"><b>Facebook</b></span><span class="chip"><b>Reddit</b></span>
+  <span class="chip"><b>Google Drive</b></span><span class="chip"><b>Google Docs</b></span>
 </div>
 <div class="chips soon">
   <span class="chip">Soon · Vimeo</span><span class="chip">Soon · Twitch</span><span class="chip">Soon · Pinterest</span><span class="chip">Soon · SoundCloud</span>
   <span class="chip">Soon · Threads</span><span class="chip">Soon · Snapchat</span><span class="chip">Soon · LinkedIn</span><span class="chip">Soon · Kick</span>
+</div>
+
+<h2 class="section" id="projects">idoctorhub <span style="color:var(--accent)">Projects</span></h2>
+<p class="section-sub">One hub for every downloader — bot, website and channels.</p>
+<div class="projects">
+  <a class="project tilt" href="https://t.me/idoctorhub_bot"><span class="icon">🤖</span><b>iDoctor Telegram Bot</b>
+    <p>Send any link in Telegram, pick quality, watch live progress. Social media, Drive and more.</p><span class="tag">Open @idoctorhub_bot →</span></a>
+  <a class="project tilt" href="#download"><span class="icon">🌐</span><b>iDoctor Downloader Website</b>
+    <p>This site — paste a link in your browser. Video, MP3, Google Drive files and Google Docs exports.</p><span class="tag">You are here ↓</span></a>
+  <a class="project tilt" href="https://t.me/iDoctorNews"><span class="icon">📰</span><b>iDoctor News</b>
+    <p>New downloaders, updates, milestones and launches — announced the moment they happen.</p><span class="tag">Join @iDoctorNews →</span></a>
+  <a class="project tilt" href="https://t.me/iDoctorhub_feedback"><span class="icon">💬</span><b>iDoctor Feedback</b>
+    <p>Tell us what to build next. Every message goes straight to the team.</p><span class="tag">Send feedback →</span></a>
+  <a class="project tilt" href="https://github.com/idoctorhub/idoctor-downloader"><span class="icon">💻</span><b>Open Source on GitHub</b>
+    <p>The downloader website code, public on GitHub under idoctorhub.</p><span class="tag">View repository →</span></a>
+  <a class="project tilt" href="https://t.me/idoctorhub_bot"><span class="icon">🔜</span><b>12 Upcoming Downloaders</b>
+    <p>Vimeo, Twitch, Pinterest, SoundCloud, Threads, Snapchat, LinkedIn, Kick and more — unlocking at 1,000 monthly users.</p><span class="tag">Help unlock them →</span></a>
+</div>
+
+<div class="stats">
+  <div class="stat"><b>1,000+</b><span>supported sites</span></div>
+  <div class="stat"><b>1080p</b><span>max video quality</span></div>
+  <div class="stat"><b>12</b><span>upcoming downloaders</span></div>
+  <div class="stat"><b>Free</b><span>no sign-up needed</span></div>
 </div>
 
 <div class="steps">
@@ -441,7 +532,9 @@ footer{text-align:center;color:var(--muted);font-size:13.5px;margin-top:44px}foo
   <div class="step"><span class="num">3</span><b>Save the file</b><p>Watch live progress, then save straight to your device.</p></div>
 </div>
 
-<footer>Prefer Telegram? Use <a href="https://t.me/idoctorhub_bot">@idoctorhub_bot</a> · <a href="https://t.me/iDoctorNews">News</a> · <a href="https://t.me/iDoctorhub_feedback">Feedback</a><br>
+<footer><img src="/static/logo.jpg" alt="idoctorhub logo"><br>
+<b style="color:var(--text)">idoctorhub</b><br>
+Prefer Telegram? Use <a href="https://t.me/idoctorhub_bot">@idoctorhub_bot</a> · <a href="https://t.me/iDoctorNews">News</a> · <a href="https://t.me/iDoctorhub_feedback">Feedback</a><br>
 Only download content you have the right to save. Files are deleted from the server within 1 hour.</footer>
 </div>
 <script>
@@ -492,6 +585,27 @@ async function poll(){
     document.querySelectorAll(".q").forEach(b=>b.disabled=false)}
 }
 $("cancel").onclick=()=>{if(jobId)fetch("/api/job/"+jobId+"/cancel",{method:"POST"})};
+</script>
+<script>
+// Loading animation: logo ring + progress, fades out when ready
+(function(){
+  var bar=document.getElementById('loadbar'), pct=document.getElementById('loadpct'), n=0;
+  var iv=setInterval(function(){ n=Math.min(92,n+Math.random()*16);
+    bar.style.width=n+'%'; pct.textContent=Math.floor(n)+'%'; },140);
+  function finish(){ clearInterval(iv); bar.style.width='100%'; pct.textContent='100%';
+    setTimeout(function(){ document.getElementById('loader').classList.add('done'); },260); }
+  if(document.readyState==='complete'){ setTimeout(finish,650); }
+  else{ window.addEventListener('load',function(){ setTimeout(finish,650); }); }
+  setTimeout(finish,3200); // failsafe: never trap the page behind the loader
+  // 3D tilt on cards
+  document.querySelectorAll('.tilt').forEach(function(el){
+    el.addEventListener('mousemove',function(e){
+      var r=el.getBoundingClientRect(), x=(e.clientX-r.left)/r.width-.5, y=(e.clientY-r.top)/r.height-.5;
+      el.style.transform='perspective(900px) rotateY('+(x*10)+'deg) rotateX('+(-y*10)+'deg) translateZ(0)';
+    });
+    el.addEventListener('mouseleave',function(){ el.style.transform='perspective(900px)'; });
+  });
+})();
 </script></body></html>"""
 
 if __name__ == "__main__":
