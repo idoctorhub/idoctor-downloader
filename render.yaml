@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: idoctor-downloader
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: MAX_FILE_MB
+        value: "300"
+      - key: MAX_DURATION_MIN
+        value: "60"
+      - key: CONCURRENT_DOWNLOADS
+        value: "2"
