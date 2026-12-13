@@ -577,7 +577,7 @@ section.door:after{content:attr(data-door);position:absolute;top:-13px;left:50%;
   <div><b>idoctorhub</b><span>Digital universe</span></div>
   <nav aria-label="Main">
     <a href="#download">Downloader</a><a href="#about">About</a><a href="#projects">Projects</a>
-    <a href="#experience">Experience</a><a href="#services">Services</a><a href="#contact">Contact</a>
+    <a href="#services">Services</a><a href="#contact">Contact</a>
   </nav>
 </header>
 
@@ -677,19 +677,7 @@ section.door:after{content:attr(data-door);position:absolute;top:-13px;left:50%;
   </div>
 </section>
 
-<section class="door" data-door="Door 05 · Experience" id="experience" aria-label="Experience">
-  <p class="eyebrow reveal">Experience</p>
-  <h2 class="title reveal">The <em>journey</em> so far.</h2>
-  <p class="sub reveal"></p>
-  <div class="timeline">
-    <div class="event reveal"><span>Chapter 01</span><b>The Bot</b><p>iDoctor launches on Telegram — quality picker, live progress, MP3 extraction, Drive downloads.</p></div>
-    <div class="event reveal"><span>Chapter 02</span><b>The Channels</b><p>News and Feedback channels open; every update, error and milestone is announced in the open.</p></div>
-    <div class="event reveal"><span>Chapter 03</span><b>The Website</b><p>The same engine arrives on the web — Google Drive &amp; Docs included, deployed free, open source.</p></div>
-    <div class="event reveal"><span>Chapter 04</span><b>What Next</b><p>Twelve more downloaders unlock at 1,000 monthly users. The corridor keeps going.</p></div>
-  </div>
-</section>
-
-<section class="door" data-door="Door 06 · Services" id="services" aria-label="Services">
+<section class="door" data-door="Door 05 · Services" id="services" aria-label="Services">
   <p class="eyebrow reveal">Services</p>
   <h2 class="title reveal">What the hub <em>does for you.</em></h2>
   <p class="sub reveal"></p>
@@ -700,7 +688,7 @@ section.door:after{content:attr(data-door);position:absolute;top:-13px;left:50%;
   </div>
 </section>
 
-<section class="door contact" data-door="Door 07 · Contact" id="contact" aria-label="Contact">
+<section class="door contact" data-door="Door 06 · Contact" id="contact" aria-label="Contact">
   <p class="eyebrow reveal">Contact</p>
   <h2 class="title reveal">Say <em>hello.</em></h2>
   <p class="sub reveal">Feedback, ideas and new downloader requests are welcome.</p>
