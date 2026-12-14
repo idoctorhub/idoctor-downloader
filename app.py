@@ -814,7 +814,7 @@ section.door:after{content:attr(data-door);position:absolute;top:-13px;left:50%;
 <section class="door" data-door="Door 01 · Downloader" id="download" aria-label="Downloader">
   <p class="eyebrow reveal">The Downloader</p>
   <h2 class="title reveal">One link. <em>Every format.</em></h2>
-  <p class="sub reveal">YouTube, TikTok, Instagram, X, Facebook, Reddit, Google Drive &amp; Docs — and 1,000+ sites. MP4 up to 1080p, MP3 audio, Docs as PDF/DOCX, Sheets as XLSX/CSV.</p>
+  <p class="sub reveal">YouTube, TikTok, Instagram, X, Facebook, Reddit, Google Drive &amp; Docs — and 1,000+ sites. Video up to 4K, MP3 audio, Google Drive folders as ZIP, Docs/Sheets/Slides in every format.</p>
   <div class="box tilt reveal">
     <div class="row">
       <input id="url" type="url" placeholder="Paste video or Google Drive/Docs link here…" autocomplete="off" aria-label="Link to download">
@@ -855,7 +855,7 @@ section.door:after{content:attr(data-door);position:absolute;top:-13px;left:50%;
   <p class="about reveal" style="margin-top:22px"><b>idoctorhub</b> began as a Telegram downloader bot and grew into a family of tools — bot, website, news and feedback channels — sharing one engine and one promise: paste a link, choose a format, save the file. No accounts, no noise, files deleted from the server within the hour.</p>
   <div class="stats">
     <div class="stat reveal"><b>1,000+</b><span>supported sites</span></div>
-    <div class="stat reveal"><b>1080p</b><span>max video quality</span></div>
+    <div class="stat reveal"><b>4K</b><span>max video quality</span></div>
     <div class="stat reveal"><b>12</b><span>upcoming downloaders</span></div>
     <div class="stat reveal"><b>Free</b><span>no sign-up needed</span></div>
   </div>
@@ -900,9 +900,9 @@ section.door:after{content:attr(data-door);position:absolute;top:-13px;left:50%;
   <h2 class="title reveal">What the hub <em>does for you.</em></h2>
   <p class="sub reveal"></p>
   <div class="grid">
-    <div class="card tilt reveal"><span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M7.5 5v14M16.5 5v14M3 9.5h4.5M3 14.5h4.5M16.5 9.5H21M16.5 14.5H21"/><path d="M10.8 9.8v4.4l3.8-2.2z" fill="currentColor" stroke="none"/></svg></span><b>Video Download</b><p>Best, 1080p, 720p, 480p or 360p from 1,000+ sites, with live speed and ETA.</p></div>
+    <div class="card tilt reveal"><span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M7.5 5v14M16.5 5v14M3 9.5h4.5M3 14.5h4.5M16.5 9.5H21M16.5 14.5H21"/><path d="M10.8 9.8v4.4l3.8-2.2z" fill="currentColor" stroke="none"/></svg></span><b>Video Download</b><p>Best, 4K, 2K, 1080p, 720p, 480p or 360p from 1,000+ sites — auto-fetch on paste, live speed and ETA, auto-save when done.</p></div>
     <div class="card tilt reveal"><span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16v-3.5a8 8 0 0 1 16 0V16"/><rect x="2.8" y="14.5" width="4.2" height="6.5" rx="2"/><rect x="17" y="14.5" width="4.2" height="6.5" rx="2"/><path d="M19 21a3 3 0 0 1-3 1.5h-2.5"/></svg></span><b>MP3 Extraction</b><p>Audio-only in 320 kbps with cover art and metadata.</p></div>
-    <div class="card tilt reveal"><span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 18.5h11a4.25 4.25 0 0 0 .6-8.45A6.25 6.25 0 0 0 6 8.2 4.75 4.75 0 0 0 6.5 18.5z"/><path d="M12 11.5V17M9.4 14.6 12 17.2l2.6-2.6"/></svg></span><b>Google Drive &amp; Docs</b><p>Drive originals; Docs to PDF/DOCX/TXT, Sheets to XLSX/CSV, Slides to PDF/PPTX — public or shared private files.</p></div>
+    <div class="card tilt reveal"><span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 18.5h11a4.25 4.25 0 0 0 .6-8.45A6.25 6.25 0 0 0 6 8.2 4.75 4.75 0 0 0 6.5 18.5z"/><path d="M12 11.5V17M9.4 14.6 12 17.2l2.6-2.6"/></svg></span><b>Google Drive &amp; Docs</b><p>Drive files and whole folders (ZIP), fast parallel downloads; Docs, Sheets, Slides and Drawings in every format — public or shared private files.</p></div>
   </div>
 </section>
 
