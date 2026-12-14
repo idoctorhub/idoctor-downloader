@@ -251,9 +251,19 @@ async def api_probe(request: web.Request) -> web.Response:
     if duration and duration > MAX_DURATION_SEC:
         return web.json_response(
             {"error": f"Too long — max {MAX_DURATION_SEC // 60} minutes."}, status=400)
-    heights = sorted({f["height"] for f in info.get("formats") or []
+    fmts = info.get("formats") or []
+    heights = sorted({f["height"] for f in fmts
                       if f.get("height") and f.get("vcodec") not in (None, "none")},
                      reverse=True)
+    audio_size = max((f.get("filesize") or f.get("filesize_approx") or 0
+                      for f in fmts if f.get("vcodec") in (None, "none")
+                      and f.get("acodec") not in (None, "none")), default=0)
+    sizes = {}
+    for h in heights:
+        v = max((f.get("filesize") or f.get("filesize_approx") or 0
+                 for f in fmts if f.get("height") == h), default=0)
+        if v:
+            sizes[str(h)] = v + audio_size
     return web.json_response({
         "url": url,
         "platform": platform_of(url),
@@ -261,7 +271,8 @@ async def api_probe(request: web.Request) -> web.Response:
         "uploader": info.get("uploader") or info.get("channel") or "",
         "duration": duration,
         "thumbnail": info.get("thumbnail"),
-        "heights": heights[:6],
+        "heights": heights[:8],
+        "sizes": sizes,
     })
 
 
@@ -308,7 +319,7 @@ async def api_download(request: web.Request) -> web.Response:
     data = await request.json()
     url = downloader.extract_url((data.get("url") or "").strip())
     quality = data.get("quality") or "best"
-    if quality not in ("best", "1080p", "720p", "480p", "360p", "audio",
+    if quality not in ("best", "2160p", "1440p", "1080p", "720p", "480p", "360p", "audio",
                        "gfile", "gpdf", "gdocx", "gtxt", "gxlsx", "gcsv", "gpptx"):
         return web.json_response({"error": "Pick a quality."}, status=400)
     if not url:
@@ -335,6 +346,7 @@ async def api_job(request: web.Request) -> web.Response:
     return web.json_response({
         "status": job["status"], "stage": s.get("stage"), "pct": s.get("pct"),
         "speed": s.get("speed"), "eta": s.get("eta"),
+        "downloaded": s.get("downloaded"), "total": s.get("total"),
         "error": job.get("error"), "filename": job.get("filename"),
         "size": job.get("size"),
     })
@@ -545,6 +557,7 @@ section.door:after{content:attr(data-door);position:absolute;top:-13px;left:50%;
  background:#0a0908;border:1px solid var(--line);color:var(--gold2);border-radius:999px;
  padding:4px 16px;font-size:11px;letter-spacing:.3em;text-transform:uppercase;white-space:nowrap}
 .hero{min-height:92vh}
+.q-best{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#171208;border-color:transparent;font-weight:750}
 </style></head><body>
 <a class="skip" href="#download">Skip to downloader</a>
 <div id="loader" role="status" aria-label="Loading idoctorhub portfolio">
@@ -600,6 +613,7 @@ section.door:after{content:attr(data-door);position:absolute;top:-13px;left:50%;
     <div class="row">
       <input id="url" type="url" placeholder="Paste video or Google Drive/Docs link here…" autocomplete="off" aria-label="Link to download">
       <button class="ghost" id="paste" type="button">Paste</button>
+      <button class="ghost" id="clear" type="button" aria-label="Clear link" style="display:none">✕</button>
       <button id="fetch" type="button">Fetch</button>
     </div>
     <div id="msg" role="alert"></div>
@@ -713,8 +727,19 @@ const fmtDur=s=>s?Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0"):
 const fmtSize=b=>b?(b/1048576).toFixed(1)+" MB":"";
 const fmtSpeed=b=>b?(b/1048576).toFixed(1)+" MB/s":"";
 function showMsg(t){$("msg").textContent=t;$("msg").style.display=t?"block":"none"}
-$("paste").onclick=async()=>{try{$("url").value=await navigator.clipboard.readText();fetchInfo()}catch(e){$("url").focus()}};
+$("paste").onclick=async()=>{try{$("url").value=await navigator.clipboard.readText();syncClear();fetchInfo()}catch(e){$("url").focus()}};
 $("url").addEventListener("keydown",e=>{if(e.key==="Enter")fetchInfo()});
+function syncClear(){$("clear").style.display=$("url").value?"block":"none"}
+$("clear").onclick=()=>{$("url").value="";syncClear();$("result").style.display="none";showMsg("");$("url").focus()};
+let autoTimer=null;
+$("url").addEventListener("input",()=>{syncClear();clearTimeout(autoTimer);
+  if(/https?:\/\/\S+\./.test($("url").value))autoTimer=setTimeout(fetchInfo,650)});
+$("url").addEventListener("paste",()=>setTimeout(()=>{syncClear();fetchInfo()},60));
+const box=document.querySelector(".box");
+["dragover","dragleave","drop"].forEach(ev=>box.addEventListener(ev,e=>{e.preventDefault();
+  box.style.borderColor=ev==="dragover"?"var(--gold)":"";
+  if(ev==="drop"){const t=e.dataTransfer.getData("text/plain")||e.dataTransfer.getData("text/uri-list");
+    if(t){$("url").value=t.trim();syncClear();fetchInfo()}}}));
 $("fetch").onclick=fetchInfo;
 async function fetchInfo(){
   const url=$("url").value.trim();if(!url)return showMsg("Paste a link first.");
@@ -726,9 +751,18 @@ async function fetchInfo(){
     currentUrl=d.url;$("platform").textContent=d.platform;$("title").textContent=d.title;
     $("meta").textContent=[d.uploader,fmtDur(d.duration)].filter(Boolean).join(" · ");
     $("thumb").src=d.thumbnail||"/static/logo.jpg";
-    const qs=d.options?d.options.map(o=>[o.value,o.label]):[["best","Best"],["1080p","1080p"],["720p","720p"],["480p","480p"],["360p","360p"],["audio","MP3 audio"]];
+    let qs;
+    if(d.options){qs=d.options.map(o=>[o.value,o.label])}
+    else{
+      const hs=(d.heights&&d.heights.length?d.heights:[1080,720,480,360])
+        .filter(h=>[2160,1440,1080,720,480,360].includes(h));
+      qs=[["best","⚡ Download Best"]];
+      hs.forEach(h=>{const sz=d.sizes&&d.sizes[h]?" · "+fmtSize(d.sizes[h]):"";
+        qs.push([h+"p",(h>=2160?"4K ":h>=1440?"2K ":"")+h+"p"+sz])});
+      qs.push(["audio","MP3 audio"]);
+    }
     $("qualities").innerHTML="";
-    qs.forEach(([q,label])=>{const b=document.createElement("button");b.className="q";b.textContent=label;b.onclick=()=>startDownload(q);$("qualities").appendChild(b)});
+    qs.forEach(([q,label],i)=>{const b=document.createElement("button");b.className="q"+(i===0?" q-best":"");b.textContent=label;b.onclick=()=>startDownload(q);$("qualities").appendChild(b)});
     $("result").style.display="block";
   }catch(e){showMsg(e.message)}
   $("fetch").disabled=false;$("fetch").textContent="Fetch";
@@ -746,9 +780,11 @@ async function poll(){
   const r=await fetch("/api/job/"+jobId);const d=await r.json();
   if(d.pct!=null)$("fill").style.width=Math.min(100,d.pct)+"%";
   $("stage").textContent=(d.stage||"Working")+(d.pct!=null?" · "+Math.floor(d.pct)+"%":"");
-  $("speed").textContent=[fmtSpeed(d.speed),d.eta?"ETA "+d.eta+"s":""].filter(Boolean).join(" · ");
+  $("speed").textContent=[d.downloaded?fmtSize(d.downloaded)+(d.total?" / "+fmtSize(d.total):""):"",
+    fmtSpeed(d.speed),d.eta?"ETA "+d.eta+"s":""].filter(Boolean).join(" · ");
   if(d.status==="done"){clearInterval(poller);$("fill").style.width="100%";$("stage").textContent="Done ✓ "+fmtSize(d.size);
     $("save").href="/api/file/"+jobId;$("save").style.display="block";$("cancel").style.display="none";
+    const a=document.createElement("a");a.href="/api/file/"+jobId;a.download="";document.body.appendChild(a);a.click();a.remove();
     document.querySelectorAll(".q").forEach(b=>b.disabled=false)}
   if(d.status==="error"||d.status==="cancelled"){clearInterval(poller);$("progress").style.display="none";
     showMsg(d.status==="cancelled"?"Cancelled.":(d.error||"Download failed."));

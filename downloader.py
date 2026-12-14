@@ -120,8 +120,10 @@ def cookies_status() -> str:
 def _ydl_opts(extra: dict | None = None) -> dict:
     opts = {
         "quiet": True, "no_warnings": True, "noplaylist": True, "noprogress": True,
-        "socket_timeout": 30, "retries": 3, "fragment_retries": 3,
-        "concurrent_fragment_downloads": 4,
+        "socket_timeout": 30, "retries": 10, "fragment_retries": 10,
+        "extractor_retries": 3, "file_access_retries": 5,
+        "concurrent_fragment_downloads": 8, "http_chunk_size": 10485760,
+        "continuedl": True,
         "http_headers": {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36"},
     }
     # Behind a TLS-inspecting proxy, SSL_CERT_FILE points at its CA bundle;
@@ -187,8 +189,8 @@ def format_selector(quality: str) -> str:
     if quality == "audio":
         return "ba/b"
     if quality == "best":
-        return ("bv*[ext=mp4][vcodec^=avc1]+ba[ext=m4a]/bv*+ba/"
-                "b[ext=mp4]/b")
+        return ("bv*[height<=1080][ext=mp4][vcodec^=avc1]+ba[ext=m4a]/"
+                "bv*+ba/b[ext=mp4]/b")
     h = quality.rstrip("p")
     return (f"bv*[height<={h}][ext=mp4][vcodec^=avc1]+ba[ext=m4a]/"
             f"bv*[height<={h}]+ba/b[height<={h}]/b")
