@@ -77,15 +77,25 @@ def platform_of(url: str) -> str:
 
 # --- Google Docs / Drive (public links only) ---
 GOOGLE_RE = re.compile(
-    r"https?://(docs|drive)\.google\.com/(document|spreadsheets|presentation|forms|file)/d/([\w-]{10,})"
-    r"|https?://drive\.google\.com/open\?id=([\w-]{10,})", re.I)
+    r"https?://(docs|drive)\.google\.com/(document|spreadsheets|presentation|forms|drawings|file)/d/([\w-]{10,})"
+    r"|https?://drive\.google\.com/(?:open|uc)\?(?:[^#]*&)?id=([\w-]{10,})"
+    r"|https?://drive\.google\.com/drive/(?:u/\d+/)?folders/([\w-]{10,})", re.I)
 
 GOOGLE_EXPORTS = {
-    "document": [("gpdf", "PDF", "pdf"), ("gdocx", "DOCX", "docx"), ("gtxt", "TXT", "txt")],
-    "spreadsheets": [("gxlsx", "XLSX", "xlsx"), ("gcsv", "CSV", "csv"), ("gpdf", "PDF", "pdf")],
-    "presentation": [("gpdf", "PDF", "pdf"), ("gpptx", "PPTX", "pptx")],
+    "document": [("gpdf", "PDF", "pdf"), ("gdocx", "DOCX", "docx"),
+                 ("gepub", "EPUB", "epub"), ("godt", "ODT", "odt"),
+                 ("grtf", "RTF", "rtf"), ("gtxt", "TXT", "txt"),
+                 ("ghtml", "HTML", "zip")],
+    "spreadsheets": [("gxlsx", "XLSX", "xlsx"), ("gods", "ODS", "ods"),
+                     ("gcsv", "CSV", "csv"), ("gtsv", "TSV", "tsv"),
+                     ("gpdf", "PDF", "pdf")],
+    "presentation": [("gpdf", "PDF", "pdf"), ("gpptx", "PPTX", "pptx"),
+                     ("godp", "ODP", "odp"), ("gtxt", "TXT", "txt")],
     "forms": [("gpdf", "PDF", "pdf")],
+    "drawings": [("gpdf", "PDF", "pdf"), ("gsvg", "SVG", "svg"),
+                 ("gpng", "PNG", "png"), ("gjpg", "JPG", "jpg")],
     "file": [("gfile", "Original file", None)],
+    "folder": [("gfolder", "Download all (ZIP)", "zip")],
 }
 
 
@@ -93,6 +103,8 @@ def parse_google(url: str):
     m = GOOGLE_RE.search(url or "")
     if not m:
         return None
+    if m.group(5):
+        return ("folder", m.group(5))
     if m.group(4):
         return ("file", m.group(4))
     return (m.group(2).lower(), m.group(3))
@@ -105,7 +117,8 @@ def is_telegram(url: str) -> bool:
 
 def _google_export_url(kind: str, file_id: str, fmt: str) -> str:
     base = {"document": "document", "spreadsheets": "spreadsheets",
-            "presentation": "presentation", "forms": "forms"}[kind]
+            "presentation": "presentation", "forms": "forms",
+            "drawings": "drawings"}[kind]
     return f"https://docs.google.com/{base}/d/{file_id}/export?format={fmt}"
 
 
@@ -153,23 +166,91 @@ def _google_headers() -> dict:
     return headers
 
 
+def _google_folder_files(folder_id: str) -> list[tuple[str, str]]:
+    """List public folder files via the embedded folder view."""
+    url = f"https://drive.google.com/embeddedfolderview?id={folder_id}#list"
+    req = urllib.request.Request(url, headers=_google_headers())
+    with urllib.request.urlopen(req, timeout=30) as r:
+        page = r.read().decode("utf-8", "ignore")
+    files, seen = [], set()
+    for fid, name in re.findall(
+            r'href="https://drive\.google\.com/file/d/([\w-]{10,})/view[^"]*"[^>]*>(?:<[^>]+>)*\s*([^<]{1,120})',
+            page):
+        if fid not in seen:
+            seen.add(fid)
+            files.append((fid, re.sub(r"[\\/:*?\"<>|]", "_", name.strip()) or fid))
+    if not files:  # fallback: bare ids
+        for fid in re.findall(r"/file/d/([\w-]{10,})", page):
+            if fid not in seen and fid != folder_id:
+                seen.add(fid)
+                files.append((fid, fid))
+    return files[:100]
+
+
+def _google_head(url: str) -> tuple[str, int]:
+    req = urllib.request.Request(url, method="HEAD", headers=_google_headers())
+    with urllib.request.urlopen(req, timeout=20) as r:
+        if "text/html" in (r.headers.get("Content-Type") or "").lower():
+            raise DownloadError("private")
+        return (_filename_from_headers(r.headers, ""),
+                int(r.headers.get("Content-Length") or 0))
+
+
 def google_probe(url: str) -> dict:
     kind, file_id = parse_google(url)
     exports = GOOGLE_EXPORTS[kind]
-    fmt = exports[0][2]
-    probe_url = _google_direct_url(file_id) if kind == "file" else _google_export_url(kind, file_id, fmt)
-    req = urllib.request.Request(probe_url, method="HEAD", headers=_google_headers())
-    try:
-        with urllib.request.urlopen(req, timeout=30) as r:
-            ctype = (r.headers.get("Content-Type") or "").lower()
-            if "text/html" in ctype:
-                raise DownloadError("That Google file is private. Share it with the idoctorhub Google account, or set sharing to 'Anyone with the link', then try again.")
-            name = _filename_from_headers(r.headers, "")
-    except DownloadError:
-        raise
-    except Exception:
-        name = ""
-    title = re.sub(r"\.(pdf|docx|txt|xlsx|csv|pptx)$", "", name, flags=re.I) or "Google file"
+    if kind == "folder":
+        try:
+            files = _google_folder_files(file_id)
+        except Exception:
+            files = []
+        if not files:
+            raise DownloadError("That Google Drive folder is private or empty. "
+                                "Set sharing to 'Anyone with the link', then try again.")
+        return {
+            "url": url, "platform": "Google Drive",
+            "title": f"Drive folder · {len(files)} files",
+            "uploader": "", "duration": None,
+            "thumbnail": f"https://drive.google.com/thumbnail?id={files[0][0]}&sz=w640",
+            "heights": [],
+            "options": [{"value": "gfolder",
+                         "label": f"⚡ Download all {len(files)} files (ZIP)"}],
+        }
+    # probe every format in parallel so buttons show real sizes
+    from concurrent.futures import ThreadPoolExecutor
+
+    def probe_one(item):
+        value, label, fmt = item
+        target = (_google_direct_url(file_id) if kind == "file"
+                  else _google_export_url(kind, file_id, fmt))
+        try:
+            name, size = _google_head(target)
+        except Exception:
+            return value, label, "", 0
+        return value, label, name, size
+
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        results = list(pool.map(probe_one, exports))
+    name = next((n for _, _, n, _ in results if n), "")
+    if not name and not any(size for *_, size in results):
+        # HEAD may be blocked while GET works; verify with first format
+        try:
+            name, _ = _google_head(
+                _google_direct_url(file_id) if kind == "file"
+                else _google_export_url(kind, file_id, exports[0][2]))
+        except DownloadError:
+            raise DownloadError("That Google file is private. Share it with the "
+                                "idoctorhub Google account, or set sharing to "
+                                "'Anyone with the link', then try again.")
+        except Exception:
+            pass
+    title = re.sub(r"\.(pdf|docx|txt|xlsx|csv|pptx|epub|odt|rtf|ods|tsv|odp|svg|png|jpg|zip)$",
+                   "", name, flags=re.I) or "Google file"
+    options = []
+    for i, (value, label, _, size) in enumerate(results):
+        size_label = f" · {size / 1048576:.1f} MB" if size else ""
+        prefix = "⚡ " if i == 0 else ""
+        options.append({"value": value, "label": f"{prefix}{label}{size_label}"})
     return {
         "url": url,
         "platform": "Google Drive" if kind == "file" else "Google Docs",
@@ -178,53 +259,177 @@ def google_probe(url: str) -> dict:
         "duration": None,
         "thumbnail": f"https://drive.google.com/thumbnail?id={file_id}&sz=w640",
         "heights": [],
-        "options": [{"value": v, "label": label} for v, label, _ in exports],
+        "options": options,
     }
+
+
+def _google_open(target: str, extra_headers: dict | None = None):
+    headers = _google_headers()
+    if extra_headers:
+        headers.update(extra_headers)
+    req = urllib.request.Request(target, headers=headers)
+    r = urllib.request.urlopen(req, timeout=60)
+    final_host = urllib.parse.urlparse(r.geturl()).hostname or ""
+    if not (final_host.endswith("google.com")
+            or final_host.endswith("googleusercontent.com")):
+        r.close()
+        raise DownloadError("Google redirected somewhere unexpected — download stopped.")
+    if "text/html" in (r.headers.get("Content-Type") or "").lower():
+        r.close()
+        raise DownloadError("That Google file is private. Share it with the "
+                            "idoctorhub Google account, or set sharing to "
+                            "'Anyone with the link', then try again.")
+    return r
+
+
+def _google_stream(target: str, path: Path, state: dict,
+                   total_hint: int = 0) -> int:
+    """Single-stream download with retry + resume."""
+    done = 0
+    started = time.time()
+    for attempt in range(4):
+        try:
+            extra = {"Range": f"bytes={done}-"} if done else None
+            with _google_open(target, extra) as r:
+                if done and r.status != 206:
+                    done = 0  # server ignored Range; restart cleanly
+                total = total_hint or (done + int(r.headers.get("Content-Length") or 0))
+                with open(path, "ab" if done else "wb") as f:
+                    while True:
+                        if state.get("cancelled"):
+                            raise DownloadCancelled()
+                        chunk = r.read(1024 * 1024)
+                        if not chunk:
+                            break
+                        f.write(chunk)
+                        done += len(chunk)
+                        if done > MAX_FILE_MB * 1024 * 1024:
+                            raise DownloadError(f"File is over {MAX_FILE_MB} MB.")
+                        elapsed = max(time.time() - started, 0.1)
+                        state.update(stage="Downloading", downloaded=done, total=total,
+                                     speed=done / elapsed,
+                                     eta=int((total - done) / (done / elapsed)) if total and done else None,
+                                     pct=(done / total * 100) if total else None)
+            return done
+        except (DownloadCancelled, DownloadError):
+            raise
+        except Exception:
+            if attempt == 3:
+                raise DownloadError("Google download failed — check the link and try again.")
+            state.update(stage=f"Retrying ({attempt + 1}/3)…")
+            time.sleep(1.5 * (attempt + 1))
+    return done
+
+
+def _google_parallel(target: str, path: Path, state: dict, total: int) -> bool:
+    """6-connection ranged download for large Drive files. False = use stream."""
+    from concurrent.futures import ThreadPoolExecutor
+    parts = 6
+    part_size = (total + parts - 1) // parts
+    done_counter = [0]
+    started = time.time()
+    with open(path, "wb") as f:
+        f.truncate(total)
+
+    def fetch_part(index: int) -> None:
+        start = index * part_size
+        end = min(total - 1, start + part_size - 1)
+        if start > end:
+            return
+        for attempt in range(4):
+            try:
+                with _google_open(target, {"Range": f"bytes={start}-{end}"}) as r:
+                    if r.status != 206:
+                        raise DownloadError("no-range")
+                    with open(path, "r+b") as f:
+                        f.seek(start)
+                        while True:
+                            if state.get("cancelled"):
+                                raise DownloadCancelled()
+                            chunk = r.read(1024 * 1024)
+                            if not chunk:
+                                break
+                            f.write(chunk)
+                            done_counter[0] += len(chunk)
+                            done = done_counter[0]
+                            elapsed = max(time.time() - started, 0.1)
+                            state.update(stage="Downloading (fast)", downloaded=done,
+                                         total=total, speed=done / elapsed,
+                                         eta=int((total - done) / (done / elapsed)) if done else None,
+                                         pct=done / total * 100)
+                return
+            except (DownloadCancelled, DownloadError):
+                raise
+            except Exception:
+                if attempt == 3:
+                    raise DownloadError("Google download failed — try again.")
+                time.sleep(1.5 * (attempt + 1))
+
+    try:
+        with ThreadPoolExecutor(max_workers=parts) as pool:
+            list(pool.map(fetch_part, range(parts)))
+    except DownloadError as e:
+        if str(e) == "no-range":
+            return False
+        raise
+    return True
 
 
 def google_download(url: str, quality: str, out_dir: Path, state: dict) -> Path:
     kind, file_id = parse_google(url)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    if kind == "folder":
+        files = _google_folder_files(file_id)
+        if not files:
+            raise DownloadError("That Google Drive folder is private or empty.")
+        import zipfile
+        zpath = out_dir / "google-drive-folder.zip"
+        total_done = 0
+        with zipfile.ZipFile(zpath, "w", zipfile.ZIP_DEFLATED) as z:
+            for i, (fid, name) in enumerate(files, 1):
+                if state.get("cancelled"):
+                    raise DownloadCancelled()
+                state.update(stage=f"File {i}/{len(files)}", pct=(i - 1) / len(files) * 100)
+                tmp = out_dir / f".part-{i}"
+                try:
+                    _google_stream(_google_direct_url(fid), tmp, state)
+                except DownloadError:
+                    continue  # skip files that are not public
+                total_done += tmp.stat().st_size
+                if total_done > MAX_FILE_MB * 1024 * 1024:
+                    raise DownloadError(f"Folder is over {MAX_FILE_MB} MB.")
+                z.write(tmp, name if "." in name else tmp.name)
+                tmp.unlink(missing_ok=True)
+        if not zpath.exists() or zpath.stat().st_size < 100:
+            raise DownloadError("No public files could be downloaded from that folder.")
+        state.update(stage="Done", pct=100)
+        return zpath
+
     exports = {v: (label, fmt) for v, label, fmt in GOOGLE_EXPORTS[kind]}
     if quality not in exports:
         quality = GOOGLE_EXPORTS[kind][0][0]
     label, fmt = exports[quality]
     target = _google_direct_url(file_id) if kind == "file" else _google_export_url(kind, file_id, fmt)
-    out_dir.mkdir(parents=True, exist_ok=True)
     state.update(stage="Downloading", pct=None)
-    req = urllib.request.Request(target, headers=_google_headers())
-    with urllib.request.urlopen(req, timeout=60) as r:
-        final_host = urllib.parse.urlparse(r.geturl()).hostname or ""
-        if not (final_host.endswith("google.com") or final_host.endswith("googleusercontent.com")):
-            raise DownloadError("Google redirected somewhere unexpected — download stopped.")
-        ctype = (r.headers.get("Content-Type") or "").lower()
-        if "text/html" in ctype:
-            raise DownloadError("That Google file is private. Share it with the idoctorhub Google account, or set sharing to 'Anyone with the link', then try again.")
-        fallback = f"google-file.{fmt}" if fmt else "google-file"
-        name = _filename_from_headers(r.headers, fallback)
-        if fmt and not name.lower().endswith("." + fmt):
-            name = f"{name}.{fmt}"
-        total = int(r.headers.get("Content-Length") or 0)
-        path = out_dir / name
-        done = 0
-        started = time.time()
-        with open(path, "wb") as f:
-            while True:
-                if state.get("cancelled"):
-                    raise DownloadCancelled()
-                chunk = r.read(256 * 1024)
-                if not chunk:
-                    break
-                f.write(chunk)
-                done += len(chunk)
-                if done > MAX_FILE_MB * 1024 * 1024:
-                    raise DownloadError(f"File is over {MAX_FILE_MB} MB.")
-                elapsed = max(time.time() - started, 0.1)
-                state.update(stage="Downloading", downloaded=done, total=total,
-                             speed=done / elapsed,
-                             eta=int((total - done) / (done / elapsed)) if total and done else None,
-                             pct=(done / total * 100) if total else None)
+    # learn filename + size first
+    name, total = "", 0
+    try:
+        name, total = _google_head(target)
+    except DownloadError:
+        raise DownloadError("That Google file is private. Share it with the "
+                            "idoctorhub Google account, or set sharing to "
+                            "'Anyone with the link', then try again.")
+    except Exception:
+        pass
+    fallback = f"google-file.{fmt}" if fmt else "google-file"
+    name = name or fallback
+    if fmt and not name.lower().endswith("." + fmt):
+        name = f"{name}.{fmt}"
+    path = out_dir / name
+    if total > 20 * 1024 * 1024 and _google_parallel(target, path, state, total):
+        return path
+    _google_stream(target, path, state, total_hint=total)
     return path
-
 
 async def api_probe(request: web.Request) -> web.Response:
     if rate_limited(request.remote or "?"):
@@ -320,7 +525,8 @@ async def api_download(request: web.Request) -> web.Response:
     url = downloader.extract_url((data.get("url") or "").strip())
     quality = data.get("quality") or "best"
     if quality not in ("best", "2160p", "1440p", "1080p", "720p", "480p", "360p", "audio",
-                       "gfile", "gpdf", "gdocx", "gtxt", "gxlsx", "gcsv", "gpptx"):
+                       "gfile", "gfolder", "gpdf", "gdocx", "gtxt", "gxlsx", "gcsv", "gpptx",
+                       "gepub", "godt", "grtf", "ghtml", "gods", "gtsv", "godp", "gsvg", "gpng", "gjpg"):
         return web.json_response({"error": "Pick a quality."}, status=400)
     if not url:
         return web.json_response({"error": "Paste a valid link first."}, status=400)
