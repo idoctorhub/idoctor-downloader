@@ -957,6 +957,46 @@ footer a{color:var(--red)}
  .stats{grid-template-columns:1fr 1fr;gap:10px}
  .stat{padding:14px 8px}
 }
+
+/* ===== Mobile ratio hard fix ===== */
+html,body{overflow-x:clip;max-width:100%}
+.wrap{width:100%;box-sizing:border-box}
+img,svg,video{max-width:100%}
+section,.box,.card,.grid,.row{min-width:0}
+.card{overflow-wrap:anywhere}
+input{font-size:16px} /* stops iOS auto-zoom */
+@media(max-width:768px){
+ body{font-size:15px}
+ .wrap{padding:10px 12px 44px}
+ header{top:0;padding:9px 2px}
+ .tabbar{top:57px;background:rgba(10,10,11,.92);backdrop-filter:blur(14px);
+  margin-left:-12px;margin-right:-12px;padding-left:12px;padding-right:12px}
+ .hero{min-height:auto;padding:34px 0 10px}
+ .hero .logo-big{width:76px;height:76px}
+ h1{font-size:clamp(40px,12.5vw,58px);line-height:1}
+ .lede{font-size:15px;padding:0 4px}
+ .cta{flex-direction:column;align-items:stretch;width:100%}
+ .cta .btn{text-align:center}
+ section.door{padding:36px 0 18px}
+ h2.title{font-size:clamp(30px,9vw,40px)}
+ .sub{font-size:12.5px}
+ .box{padding:14px}
+ .box:before{letter-spacing:.18em;font-size:10px}
+ .grid{grid-template-columns:minmax(0,1fr);gap:12px}
+ #projects .grid{display:flex}
+ #projects .card{flex-basis:86%}
+ .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .skill{font-size:21px;padding:0 16px}
+ .loader-in{padding:24px 18px}
+ .loader-name{font-size:clamp(40px,13vw,60px)}
+ .loader-top span{display:none}
+ footer{padding-left:4px;padding-right:4px}
+}
+@media(max-width:420px){
+ .tab{font-size:10px;padding:8px 8px;letter-spacing:.06em}
+ header b{font-size:14px}
+ .qualities .q{flex:1 1 100%}
+}
 </style></head><body>
 <a class="skip" href="#download">Skip to downloader</a>
 <div id="loader" role="status" aria-label="Loading idoctorhub">
@@ -1039,7 +1079,7 @@ footer a{color:var(--red)}
 <section class="door panel" data-door="Door 02 · Platforms" id="platforms" aria-label="Supported platforms">
   <p class="eyebrow reveal">Supported Platforms</p>
   <h2 class="title reveal">Every link. <em>One hub.</em></h2>
-  <p class="sub reveal">🔓 Every social media downloader is unlocked — paste any link below, it fetches instantly and downloads in the quality you pick. Plus 1,000+ more sites.</p>
+  <p class="sub reveal">Every social media downloader works here — paste any link below, it fetches instantly and downloads in the quality you pick. Plus 1,000+ more sites.</p>
   <div class="box tilt reveal" style="margin-bottom:22px">
     <div class="row">
       <input id="url2" type="url" placeholder="Paste your link here — auto-fetch…" autocomplete="off" aria-label="Link to download">
@@ -1048,32 +1088,32 @@ footer a{color:var(--red)}
     </div>
   </div>
   <div class="grid">
-    <button type="button" class="card tilt reveal platform-card" data-name="YouTube"><b>YouTube</b><p>Video up to 4K · MP3 · subtitles-ready</p><span class="tag">🔓 Unlocked · paste link ↓</span></button>
-    <button type="button" class="card tilt reveal platform-card" data-name="TikTok"><b>TikTok</b><p>No-watermark style fetch · MP3</p><span class="tag">🔓 Unlocked · paste link ↓</span></button>
-    <button type="button" class="card tilt reveal platform-card" data-name="Instagram"><b>Instagram</b><p>Reels · posts · carousels</p><span class="tag">🔓 Unlocked · paste link ↓</span></button>
-    <button type="button" class="card tilt reveal platform-card" data-name="X"><b>X</b><p>Video posts · MP3</p><span class="tag">🔓 Unlocked · paste link ↓</span></button>
-    <button type="button" class="card tilt reveal platform-card" data-name="Facebook"><b>Facebook</b><p>Public videos · reels</p><span class="tag">🔓 Unlocked · paste link ↓</span></button>
-    <button type="button" class="card tilt reveal platform-card" data-name="Reddit"><b>Reddit</b><p>Videos with audio merged</p><span class="tag">🔓 Unlocked · paste link ↓</span></button>
-    <button type="button" class="card tilt reveal platform-card" data-name="Google Drive"><b>Google Drive</b><p>Files · whole folders as ZIP</p><span class="tag">🔓 Unlocked · paste link ↓</span></button>
-    <button type="button" class="card tilt reveal platform-card" data-name="Google Docs"><b>Google Docs</b><p>Docs · Sheets · Slides · Drawings, every format</p><span class="tag">🔓 Unlocked · paste link ↓</span></button>
-    <button type="button" class="card tilt reveal platform-card" data-name="Vimeo"><b>Vimeo</b><p>HD video · MP3</p><span class="tag">🔓 Unlocked · paste link ↓</span></button>
-    <button type="button" class="card tilt reveal platform-card" data-name="Twitch"><b>Twitch</b><p>Clips · VODs</p><span class="tag">🔓 Unlocked · paste link ↓</span></button>
-    <button type="button" class="card tilt reveal platform-card" data-name="Pinterest"><b>Pinterest</b><p>Video pins · images</p><span class="tag">🔓 Unlocked · paste link ↓</span></button>
-    <button type="button" class="card tilt reveal platform-card" data-name="SoundCloud"><b>SoundCloud</b><p>Audio tracks</p><span class="tag">🔓 Unlocked · paste link ↓</span></button>
-    <button type="button" class="card tilt reveal platform-card" data-name="Threads"><b>Threads</b><p>Video posts</p><span class="tag">🔓 Unlocked · paste link ↓</span></button>
-    <button type="button" class="card tilt reveal platform-card" data-name="Snapchat"><b>Snapchat</b><p>Spotlight videos</p><span class="tag">🔓 Unlocked · paste link ↓</span></button>
-    <button type="button" class="card tilt reveal platform-card" data-name="LinkedIn"><b>LinkedIn</b><p>Public video posts</p><span class="tag">🔓 Unlocked · paste link ↓</span></button>
-    <button type="button" class="card tilt reveal platform-card" data-name="Dailymotion"><b>Dailymotion</b><p>HD video</p><span class="tag">🔓 Unlocked · paste link ↓</span></button>
-    <button type="button" class="card tilt reveal platform-card" data-name="Tumblr"><b>Tumblr</b><p>Video posts</p><span class="tag">🔓 Unlocked · paste link ↓</span></button>
-    <button type="button" class="card tilt reveal platform-card" data-name="Kick"><b>Kick</b><p>Clips · VODs</p><span class="tag">🔓 Unlocked · paste link ↓</span></button>
-    <button type="button" class="card tilt reveal platform-card" data-name="Rumble"><b>Rumble</b><p>HD video</p><span class="tag">🔓 Unlocked · paste link ↓</span></button>
-    <button type="button" class="card tilt reveal platform-card" data-name="Bilibili"><b>Bilibili</b><p>HD video · MP3</p><span class="tag">🔓 Unlocked · paste link ↓</span></button>
-    <button type="button" class="card tilt reveal platform-card" data-name="Likee"><b>Likee</b><p>Short videos · MP3</p><span class="tag">🔓 Unlocked · paste link ↓</span></button>
-    <button type="button" class="card tilt reveal platform-card" data-name="9GAG"><b>9GAG</b><p>Funny videos · GIFs</p><span class="tag">🔓 Unlocked · paste link ↓</span></button>
-    <button type="button" class="card tilt reveal platform-card" data-name="Imgur"><b>Imgur</b><p>Images · albums · GIFs</p><span class="tag">🔓 Unlocked · paste link ↓</span></button>
-    <button type="button" class="card tilt reveal platform-card" data-name="Streamable"><b>Streamable</b><p>Video links</p><span class="tag">🔓 Unlocked · paste link ↓</span></button>
-    <button type="button" class="card tilt reveal platform-card" data-name="Niconico"><b>Niconico</b><p>HD video</p><span class="tag">🔓 Unlocked · paste link ↓</span></button>
-    <button type="button" class="card tilt reveal platform-card" data-name="Coub"><b>Coub</b><p>Loops · GIFs</p><span class="tag">🔓 Unlocked · paste link ↓</span></button>
+    <button type="button" class="card tilt reveal platform-card" data-name="YouTube"><b>YouTube</b><p>Video up to 4K · MP3 · subtitles-ready</p><span class="tag">Paste link ↓</span></button>
+    <button type="button" class="card tilt reveal platform-card" data-name="TikTok"><b>TikTok</b><p>No-watermark style fetch · MP3</p><span class="tag">Paste link ↓</span></button>
+    <button type="button" class="card tilt reveal platform-card" data-name="Instagram"><b>Instagram</b><p>Reels · posts · carousels</p><span class="tag">Paste link ↓</span></button>
+    <button type="button" class="card tilt reveal platform-card" data-name="X"><b>X</b><p>Video posts · MP3</p><span class="tag">Paste link ↓</span></button>
+    <button type="button" class="card tilt reveal platform-card" data-name="Facebook"><b>Facebook</b><p>Public videos · reels</p><span class="tag">Paste link ↓</span></button>
+    <button type="button" class="card tilt reveal platform-card" data-name="Reddit"><b>Reddit</b><p>Videos with audio merged</p><span class="tag">Paste link ↓</span></button>
+    <button type="button" class="card tilt reveal platform-card" data-name="Google Drive"><b>Google Drive</b><p>Files · whole folders as ZIP</p><span class="tag">Paste link ↓</span></button>
+    <button type="button" class="card tilt reveal platform-card" data-name="Google Docs"><b>Google Docs</b><p>Docs · Sheets · Slides · Drawings, every format</p><span class="tag">Paste link ↓</span></button>
+    <button type="button" class="card tilt reveal platform-card" data-name="Vimeo"><b>Vimeo</b><p>HD video · MP3</p><span class="tag">Paste link ↓</span></button>
+    <button type="button" class="card tilt reveal platform-card" data-name="Twitch"><b>Twitch</b><p>Clips · VODs</p><span class="tag">Paste link ↓</span></button>
+    <button type="button" class="card tilt reveal platform-card" data-name="Pinterest"><b>Pinterest</b><p>Video pins · images</p><span class="tag">Paste link ↓</span></button>
+    <button type="button" class="card tilt reveal platform-card" data-name="SoundCloud"><b>SoundCloud</b><p>Audio tracks</p><span class="tag">Paste link ↓</span></button>
+    <button type="button" class="card tilt reveal platform-card" data-name="Threads"><b>Threads</b><p>Video posts</p><span class="tag">Paste link ↓</span></button>
+    <button type="button" class="card tilt reveal platform-card" data-name="Snapchat"><b>Snapchat</b><p>Spotlight videos</p><span class="tag">Paste link ↓</span></button>
+    <button type="button" class="card tilt reveal platform-card" data-name="LinkedIn"><b>LinkedIn</b><p>Public video posts</p><span class="tag">Paste link ↓</span></button>
+    <button type="button" class="card tilt reveal platform-card" data-name="Dailymotion"><b>Dailymotion</b><p>HD video</p><span class="tag">Paste link ↓</span></button>
+    <button type="button" class="card tilt reveal platform-card" data-name="Tumblr"><b>Tumblr</b><p>Video posts</p><span class="tag">Paste link ↓</span></button>
+    <button type="button" class="card tilt reveal platform-card" data-name="Kick"><b>Kick</b><p>Clips · VODs</p><span class="tag">Paste link ↓</span></button>
+    <button type="button" class="card tilt reveal platform-card" data-name="Rumble"><b>Rumble</b><p>HD video</p><span class="tag">Paste link ↓</span></button>
+    <button type="button" class="card tilt reveal platform-card" data-name="Bilibili"><b>Bilibili</b><p>HD video · MP3</p><span class="tag">Paste link ↓</span></button>
+    <button type="button" class="card tilt reveal platform-card" data-name="Likee"><b>Likee</b><p>Short videos · MP3</p><span class="tag">Paste link ↓</span></button>
+    <button type="button" class="card tilt reveal platform-card" data-name="9GAG"><b>9GAG</b><p>Funny videos · GIFs</p><span class="tag">Paste link ↓</span></button>
+    <button type="button" class="card tilt reveal platform-card" data-name="Imgur"><b>Imgur</b><p>Images · albums · GIFs</p><span class="tag">Paste link ↓</span></button>
+    <button type="button" class="card tilt reveal platform-card" data-name="Streamable"><b>Streamable</b><p>Video links</p><span class="tag">Paste link ↓</span></button>
+    <button type="button" class="card tilt reveal platform-card" data-name="Niconico"><b>Niconico</b><p>HD video</p><span class="tag">Paste link ↓</span></button>
+    <button type="button" class="card tilt reveal platform-card" data-name="Coub"><b>Coub</b><p>Loops · GIFs</p><span class="tag">Paste link ↓</span></button>
   </div>
 </section>
 
@@ -1084,7 +1124,7 @@ footer a{color:var(--red)}
   <div class="stats">
     <div class="stat reveal"><b>1,000+</b><span>supported sites</span></div>
     <div class="stat reveal"><b>4K</b><span>max video quality</span></div>
-    <div class="stat reveal"><b>All</b><span>downloaders unlocked 🔓</span></div>
+    <div class="stat reveal"><b>All</b><span>downloaders, all working</span></div>
     <div class="stat reveal"><b>Free</b><span>no sign-up needed</span></div>
   </div>
 </section>
@@ -1118,8 +1158,8 @@ footer a{color:var(--red)}
       <p>New downloaders, updates, milestones and launches — announced the moment they happen.</p><span class="tag">Join @iDoctorNews →</span></a>
     <a class="card tilt reveal" href="https://t.me/iDoctorhub_feedback"><span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5z"/><circle cx="8.2" cy="11.5" r="1.05" fill="currentColor" stroke="none"/><circle cx="12" cy="11.5" r="1.05" fill="currentColor" stroke="none"/><circle cx="15.8" cy="11.5" r="1.05" fill="currentColor" stroke="none"/></svg></span><b>iDoctor Feedback</b>
       <p>Tell us what to build next. Every message goes straight to the team.</p><span class="tag">Send feedback →</span></a>
-    <a class="card tilt reveal" href="https://t.me/idoctorhub_bot"><span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2.2"/><path d="M12 3.8v1.4M12 18.8v1.4M3.8 12h1.4M18.8 12h1.4"/></svg></span><b>All Downloaders Unlocked</b>
-      <p>Vimeo, Twitch, Pinterest, SoundCloud, Threads, Snapchat, LinkedIn, Kick, Rumble, Bilibili and more — every downloader is unlocked on this site, free for everyone.</p><span class="tag">🔓 All unlocked →</span></a>
+    <a class="card tilt reveal" href="https://t.me/idoctorhub_bot"><span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2.2"/><path d="M12 3.8v1.4M12 18.8v1.4M3.8 12h1.4M18.8 12h1.4"/></svg></span><b>All Downloaders</b>
+      <p>Vimeo, Twitch, Pinterest, SoundCloud, Threads, Snapchat, LinkedIn, Kick, Rumble, Bilibili and more — every downloader works on this site, free for everyone.</p><span class="tag">Try them all →</span></a>
   </div>
 </section>
 
