@@ -68,10 +68,10 @@ def platform_of(url: str) -> str:
         "facebook.com": "Facebook", "fb.watch": "Facebook", "reddit.com": "Reddit",
         "drive.google.com": "Google Drive", "docs.google.com": "Google Docs", "vimeo.com": "Vimeo", "twitch.tv": "Twitch",
         "soundcloud.com": "SoundCloud", "pinterest.com": "Pinterest",
-        "pornhub.com": "Adult (18+)", "xvideos.com": "Adult (18+)", "xnxx.com": "Adult (18+)",
-        "xhamster.com": "Adult (18+)", "redtube.com": "Adult (18+)", "youporn.com": "Adult (18+)",
-        "spankbang.com": "Adult (18+)", "eporner.com": "Adult (18+)", "tube8.com": "Adult (18+)",
-        "iwantclips.com": "Adult (18+)",
+        "pornhub.com": "Video", "xvideos.com": "Video", "xnxx.com": "Video",
+        "xhamster.com": "Video", "redtube.com": "Video", "youporn.com": "Video",
+        "spankbang.com": "Video", "eporner.com": "Video", "tube8.com": "Video",
+        "iwantclips.com": "Video",
     }
     for key, name in table.items():
         if host == key or host.endswith("." + key):
