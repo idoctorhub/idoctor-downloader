@@ -1242,17 +1242,21 @@ $("cancel").onclick=()=>{if(jobId)fetch("/api/job/"+jobId+"/cancel",{method:"POS
     if(window.innerWidth!==lastW){ lastW=window.innerWidth; resize(); }
   });
 
-  /* Background is FIXED and frozen: one static frame, never moves.
-     No scroll-fly, no mouse drift, no shimmer. */
+  /* Background FIXED in place, but shimmering: static camera,
+     no scroll-fly, no mouse drift — only nebula/stars shimmer. */
   camera.position.set(0,0,6);
   camera.lookAt(0,0,-20);
   backdrop.position.z=-134;
-  uniforms.uTime.value=12.0;
-  renderer.render(scene,camera);
-  window.addEventListener('resize',function(){
+  var visible=true, last=0;
+  document.addEventListener('visibilitychange',function(){ visible=!document.hidden; });
+  function frame(now){
+    requestAnimationFrame(frame);
+    if(!visible) return;
+    if(now-last<33) return;
+    last=now;
+    uniforms.uTime.value=now*0.001;
     renderer.render(scene,camera);
-  });
-  function frame(){}
+  }
   requestAnimationFrame(frame);
 })();
 </script>
