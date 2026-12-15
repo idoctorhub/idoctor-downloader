@@ -153,8 +153,63 @@ def _ydl_opts(extra: dict | None = None) -> dict:
     return opts
 
 
+def is_iwantclips(url: str) -> bool:
+    host = (urlparse(url).hostname or "").lower()
+    return host == "iwantclips.com" or host.endswith(".iwantclips.com")
+
+
+def _iwantclips_media(url: str) -> dict:
+    """iwantclips has no yt-dlp extractor; parse the clip page for its
+    public preview video (og:video / mp4 / m3u8 in page JSON). Full
+    purchased clips need the account session via cookies.txt."""
+    import html as _html
+    headers = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36",
+               "Referer": "https://iwantclips.com/"}
+    cookies = find_cookies()
+    if cookies:
+        pairs = []
+        for line in cookies.read_text(errors="ignore").splitlines():
+            parts = line.split("\t")
+            if len(parts) >= 7 and "iwantclips" in parts[0]:
+                pairs.append(f"{parts[5]}={parts[6]}")
+        if pairs:
+            headers["Cookie"] = "; ".join(pairs)
+    req = urllib.request.Request(url, headers=headers)
+    with urllib.request.urlopen(req, timeout=30) as r:
+        page = r.read().decode("utf-8", "ignore")
+    page = _html.unescape(page).replace("\\/", "/")
+    title_m = (re.search(r'property="og:title" content="([^"]+)"', page)
+               or re.search(r"<title>([^<]+)</title>", page))
+    thumb_m = re.search(r'property="og:image" content="([^"]+)"', page)
+    candidates = []
+    og = re.search(r'property="og:video(?::url)?" content="([^"]+)"', page)
+    if og:
+        candidates.append(og.group(1))
+    candidates += re.findall(r'https?://[^\s"\'<>]+?\.(?:mp4|m3u8)(?:\?[^\s"\'<>]*)?', page)
+    seen, media = set(), []
+    for c in candidates:
+        c = c.rstrip(").,")
+        if c not in seen:
+            seen.add(c)
+            media.append(c)
+    if not media:
+        raise DownloadError(
+            "No public preview video found on that iwantclips page. "
+            "Purchased/full clips need the account session (cookies).", kind="login")
+    def score(u: str) -> int:
+        return next((int(h) for h in ("2160", "1440", "1080", "720", "480", "360")
+                     if h in u), 0)
+    media.sort(key=score, reverse=True)
+    return {"title": (title_m.group(1).strip() if title_m else "iwantclips video"),
+            "duration": None,
+            "thumbnail": thumb_m.group(1) if thumb_m else None,
+            "_direct": media[0]}
+
+
 def probe(url: str) -> dict:
     """Metadata only — title, duration, thumbnail — for the quality card."""
+    if is_iwantclips(url):
+        return _iwantclips_media(url)
     if is_telegram_post(url):
         media = _telegram_media_url(url)
         if not media:
@@ -200,6 +255,8 @@ def download(url: str, quality: str, out_dir: Path, state: dict) -> Path:
     """Blocking download; call via asyncio.to_thread. `state` gets progress."""
     out_dir.mkdir(parents=True, exist_ok=True)
     direct = state.pop("_direct", None)
+    if is_iwantclips(url) and not direct:
+        direct = _iwantclips_media(url)["_direct"]
     if is_telegram_post(url) and not direct:
         direct = _telegram_media_url(url)
     target = direct or url
@@ -281,7 +338,8 @@ def compress_to_fit(path: Path, max_bytes: int, state: dict) -> Path:
 GALLERY_SITES = ("instagram.com", "tiktok.com", "twitter.com", "x.com",
                  "pinterest.", "reddit.com", "facebook.com",
                  "pornhub.com", "xvideos.com", "xnxx.com", "xhamster.com",
-                 "redtube.com", "youporn.com", "spankbang.com", "eporner.com")
+                 "redtube.com", "youporn.com", "spankbang.com", "eporner.com",
+                 "iwantclips.com")
 
 
 def gallery_candidate(url: str) -> bool:
