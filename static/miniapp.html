@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>iDoctor Mini App</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0A0A0B;color:#F2EFE9;font-family:Inter,system-ui,sans-serif;padding:20px 16px 40px}
+.logo{width:64px;height:64px;border-radius:16px;display:block;margin:8px auto 10px}
+h1{font-size:26px;text-align:center;letter-spacing:2px;text-transform:uppercase}
+.sub{text-align:center;color:#9a958c;font-size:13px;margin:6px 0 22px}
+.sub b{color:#FF3B30}
+input{width:100%;padding:15px;border-radius:14px;border:1px solid #2a2a2e;background:#141416;color:#F2EFE9;font-size:16px;outline:none}
+input:focus{border-color:#FF3B30}
+button{width:100%;padding:15px;border:0;border-radius:14px;background:#FF3B30;color:#fff;font-size:16px;font-weight:700;margin-top:12px;cursor:pointer}
+button:disabled{opacity:.5}
+.ghost{background:#1c1c1f;color:#F2EFE9}
+#card{display:none;background:#141416;border:1px solid #2a2a2e;border-radius:16px;padding:16px;margin-top:18px}
+#thumb{width:100%;border-radius:12px;display:none;margin-bottom:12px}
+#title{font-weight:700;font-size:15px;line-height:1.4}
+#meta{color:#9a958c;font-size:12px;margin-top:4px}
+.fmt{display:flex;justify-content:space-between;width:100%;padding:13px 14px;margin-top:10px;background:#1c1c1f;border:1px solid #2a2a2e;border-radius:12px;color:#F2EFE9;font-size:14px;cursor:pointer}
+.fmt b{color:#FF3B30}
+#barwrap{display:none;height:10px;background:#1c1c1f;border-radius:99px;margin-top:16px;overflow:hidden}
+#bar{height:100%;width:0;background:#FF3B30;transition:width .4s}
+#status{text-align:center;color:#9a958c;font-size:13px;margin-top:12px;min-height:18px}
+.plats{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:24px}
+.plats span{font-size:11px;color:#9a958c;border:1px solid #2a2a2e;padding:5px 10px;border-radius:99px}
+</style></head><body>
+<img class="logo" src="/static/logo.svg" alt="iDoctor">
+<h1>iDoctor</h1>
+<p class="sub">Downloader Mini App · <b>2 GB</b> support · free, no login</p>
+<input id="url" type="url" placeholder="Paste any link…" autocomplete="off">
+<button id="fetch">Fetch</button>
+<button class="ghost" id="paste">Paste from clipboard</button>
+<div id="card">
+  <img id="thumb" alt="">
+  <div id="title"></div><div id="meta"></div>
+  <div id="fmts"></div>
+  <div id="barwrap"><div id="bar"></div></div>
+  <div id="status"></div>
+</div>
+<div class="plats"><span>YouTube</span><span>TikTok</span><span>Instagram</span><span>X</span><span>Facebook</span><span>Reddit</span><span>Google Drive</span><span>Vimeo</span><span>Twitch</span><span>SoundCloud</span><span>+1000 sites</span></div>
+<script>
+const tg = window.Telegram && Telegram.WebApp;
+if (tg) { tg.ready(); tg.expand(); }
+const $ = id => document.getElementById(id);
+let currentUrl = "";
+$("paste").onclick = async () => {
+  try { $("url").value = await navigator.clipboard.readText(); fetchInfo(); }
+  catch(e) { $("status").textContent = "Clipboard blocked — paste manually."; $("card").style.display="block"; }
+};
+$("fetch").onclick = fetchInfo;
+$("url").addEventListener("keydown", e => { if (e.key === "Enter") fetchInfo(); });
+async function fetchInfo() {
+  const url = $("url").value.trim();
+  if (!url) return;
+  currentUrl = url;
+  $("fetch").disabled = true; $("fetch").textContent = "Fetching…";
+  $("card").style.display = "block"; $("fmts").innerHTML = "";
+  $("status").textContent = "Reading link…";
+  try {
+    const r = await fetch("/api/probe", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({url})});
+    const d = await r.json();
+    if (!r.ok || d.error) throw new Error(d.error || "Could not fetch that link.");
+    $("title").textContent = d.title || "Ready";
+    $("meta").textContent = [d.platform, d.duration].filter(Boolean).join(" · ");
+    if (d.thumbnail) { $("thumb").src = d.thumbnail; $("thumb").style.display = "block"; }
+    else $("thumb").style.display = "none";
+    const fmts = [{label:"✨ Best quality", q:"best"}];
+    (d.heights || []).forEach(h => fmts.push({label:h + "p", q:h + "p"}));
+    fmts.push({label:"🎧 MP3 audio", q:"audio"});
+    fmts.forEach(f => {
+      const b = document.createElement("button");
+      b.className = "fmt";
+      b.innerHTML = "<span>" + f.label + "</span><b>⬇</b>";
+      b.onclick = () => download(f.q);
+      $("fmts").appendChild(b);
+    });
+    $("status").textContent = "Pick a quality 👇";
+  } catch(e) { $("status").textContent = "😕 " + e.message; }
+  $("fetch").disabled = false; $("fetch").textContent = "Fetch";
+}
+async function download(format_id) {
+  $("barwrap").style.display = "block"; $("bar").style.width = "5%";
+  $("status").textContent = "Downloading…";
+  try {
+    const r = await fetch("/api/download", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({url:currentUrl, quality:format_id})});
+    const d = await r.json();
+    if (!r.ok || d.error) throw new Error(d.error || "Download failed.");
+    const job = d.job || d.job_id;
+    const poll = setInterval(async () => {
+      const jr = await fetch("/api/job/" + job);
+      const j = await jr.json();
+      const pct = Math.round(j.pct || j.progress || 0);
+      $("bar").style.width = Math.max(pct, 5) + "%";
+      $("status").textContent = (j.stage || "Downloading") + " · " + pct + "%";
+      if (j.done || j.status === "done" || j.file) {
+        clearInterval(poll); $("bar").style.width = "100%";
+        $("status").textContent = "✅ Done — opening file…";
+        location.href = "/api/file/" + job;
+      } else if (j.error || j.status === "error") {
+        clearInterval(poll); $("status").textContent = "😕 " + (j.error || "Download failed.");
+      }
+    }, 1200);
+  } catch(e) { $("status").textContent = "😕 " + e.message; }
+}
+</script></body></html>
