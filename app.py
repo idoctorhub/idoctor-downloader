@@ -614,6 +614,11 @@ INDEX_HTML = r"""<!DOCTYPE html>
 <title>idoctorhub — Downloader & Telegram Bot</title>
 <meta name="description" content="idoctorhub downloader and Telegram bot. YouTube, TikTok, Instagram, X, Facebook, Reddit, Google Drive and Google Docs — public or shared private files. Free, no sign-up.">
 <link rel="icon" type="image/svg+xml" href="/static/logo.svg">
+<meta property="og:title" content="idoctorhub — Downloader & Telegram Bot">
+<meta property="og:description" content="Paste a link. Download anything. Developed for Pakistan.">
+<meta property="og:image" content="/static/logo.svg">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="/static/logo.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
@@ -1007,6 +1012,30 @@ section.door{padding-top:30px;margin-top:18px;border-top:0}
  h2.title{margin-bottom:4px}
  .sub{margin-bottom:20px}
 }
+
+/* ===== Logo-native darkroom touches (logo file untouched) ===== */
+.loader-logo{width:118px;height:118px;border-radius:24px;display:block;margin:0 auto 26px;
+ animation:logoUp 1.1s cubic-bezier(.2,.7,.2,1) both;box-shadow:0 30px 80px rgba(0,0,0,.65)}
+@keyframes logoUp{from{opacity:0;transform:translateY(34px) scale(.94)}to{opacity:1;transform:none}}
+.loader-mid{text-align:center}
+.loader-mid .eyebrow{text-align:center}
+.loader-role{text-align:center}
+header .logo{transition:box-shadow .3s,transform .3s}
+header .logo:hover{box-shadow:0 0 0 1px rgba(255,59,48,.55),0 0 26px rgba(255,59,48,.45);transform:translateY(-1px)}
+.hero{position:relative;overflow:hidden}
+.hero-ghost{position:absolute;top:50%;left:50%;width:min(620px,92vw);aspect-ratio:1;
+ transform:translate(-50%,-54%);opacity:.07;pointer-events:none;filter:saturate(.4)}
+.hero>*:not(.hero-ghost){position:relative;z-index:1}
+/* oversized faint section numbers (background watermark, not labels) */
+section.door{overflow:hidden}
+section.door:before{display:block!important;content:attr(data-num);position:absolute;top:-34px;right:0;
+ font-family:var(--display);font-size:clamp(120px,20vw,210px);font-weight:600;line-height:1;
+ color:transparent;-webkit-text-stroke:1px rgba(242,239,233,.10);pointer-events:none;z-index:0}
+section.door>*{position:relative;z-index:1}
+footer .foot-brand{display:flex;align-items:center;justify-content:center;gap:12px}
+footer .foot-brand img{margin:0;width:40px;height:40px}
+@media(max-width:768px){.loader-logo{width:92px;height:92px}.hero-ghost{width:130vw}}
+@media(prefers-reduced-motion:reduce){.loader-logo{animation:none}}
 </style></head><body>
 <a class="skip" href="#download">Skip to downloader</a>
 <div id="loader" role="status" aria-label="Loading idoctorhub">
@@ -1016,7 +1045,7 @@ section.door{padding-top:30px;margin-top:18px;border-top:0}
       <b>idoctorhub</b>
       <span>Est. 2026 — Pakistan</span>
     </div>
-    <div class="loader-mid">
+    <div class="loader-mid"><img class="loader-logo" src="/static/logo.svg" alt="idoctorhub logo">
       <p class="eyebrow">Digital Universe</p>
       <div class="loader-name">idoctor<span class="outline">hub</span></div>
       <p class="loader-role"><b>Downloader</b> · Bot · Cinematic Darkroom</p>
@@ -1049,7 +1078,7 @@ section.door{padding-top:30px;margin-top:18px;border-top:0}
   <button type="button" class="tab" role="tab" data-tab="contact">Contact</button>
 </nav>
 
-<section class="hero panel" id="top">
+<section class="hero panel" id="top"><img class="hero-ghost" src="/static/logo.svg" alt="" aria-hidden="true">
   <img class="logo-big" src="/static/logo.svg" alt="idoctorhub logo">
   <h1>Paste a link.<br><em>Download anything.</em></h1>
   <p class="lede">The idoctorhub universe — a quiet, fast downloader for video, audio, Google Drive files and Google Docs, public or shared private. Free, no sign-up.</p>
@@ -1059,7 +1088,7 @@ section.door{padding-top:30px;margin-top:18px;border-top:0}
   </div>
 </section>
 
-<section class="door panel" data-door="Door 01 · Downloader" id="download" aria-label="Downloader">
+<section class="door panel" data-door="Door 01 · Downloader" id="download" data-num="01" aria-label="Downloader">
   <p class="eyebrow reveal">The Downloader</p>
   <h2 class="title reveal">One link. <em>Every format.</em></h2>
   <p class="sub reveal">YouTube, TikTok, Instagram, X, Facebook, Reddit, Google Drive &amp; Docs — and 1,000+ sites. Video up to 4K, MP3 audio, Google Drive folders as ZIP, Docs/Sheets/Slides in every format.</p>
@@ -1086,7 +1115,7 @@ section.door{padding-top:30px;margin-top:18px;border-top:0}
   </div>
 </section>
 
-<section class="door panel" data-door="Door 02 · Platforms" id="platforms" aria-label="Supported platforms">
+<section class="door panel" data-door="Door 02 · Platforms" id="platforms" data-num="02" aria-label="Supported platforms">
   <p class="eyebrow reveal">Supported Platforms</p>
   <h2 class="title reveal">Every link. <em>One hub.</em></h2>
   <p class="sub reveal">Every social media downloader works here — paste any link below, it fetches instantly and downloads in the quality you pick. Plus 1,000+ more sites.</p>
@@ -1127,7 +1156,7 @@ section.door{padding-top:30px;margin-top:18px;border-top:0}
   </div>
 </section>
 
-<section class="door panel" data-door="Door 03 · About" id="about" aria-label="About">
+<section class="door panel" data-door="Door 03 · About" id="about" data-num="03" aria-label="About">
   <p class="eyebrow reveal">About</p>
   <h2 class="title reveal">A small hub, <em>built with intent.</em></h2>
   <p class="about reveal" style="margin-top:22px"><b>idoctorhub</b> began as a Telegram downloader bot and grew into a family of tools — bot, website, news and feedback channels — sharing one engine and one promise: paste a link, choose a format, save the file. No accounts, no noise, files deleted from the server within the hour.</p>
@@ -1139,7 +1168,7 @@ section.door{padding-top:30px;margin-top:18px;border-top:0}
   </div>
 </section>
 
-<section class="door panel" data-door="Door 04 · Skills" id="skills" aria-label="Skills">
+<section class="door panel" data-door="Door 04 · Skills" id="skills" data-num="04" aria-label="Skills">
   <p class="eyebrow reveal">Skills</p>
   <h2 class="title reveal">Crafted in <em>code.</em></h2>
   <p class="sub reveal">The stack behind the hub.</p>
@@ -1155,7 +1184,7 @@ section.door{padding-top:30px;margin-top:18px;border-top:0}
   </div>
 </section>
 
-<section class="door panel" data-door="Door 05 · Projects" id="projects" aria-label="Projects">
+<section class="door panel" data-door="Door 05 · Projects" id="projects" data-num="05" aria-label="Projects">
   <p class="eyebrow reveal">Projects</p>
   <h2 class="title reveal">idoctorhub <em>Projects</em></h2>
   <p class="sub reveal">One hub for every downloader — bot, website and channels.</p>
@@ -1173,7 +1202,7 @@ section.door{padding-top:30px;margin-top:18px;border-top:0}
   </div>
 </section>
 
-<section class="door panel" data-door="Door 06 · Services" id="services" aria-label="Services">
+<section class="door panel" data-door="Door 06 · Services" id="services" data-num="06" aria-label="Services">
   <p class="eyebrow reveal">Services</p>
   <h2 class="title reveal">What the hub <em>does for you.</em></h2>
   <p class="sub reveal"></p>
@@ -1184,7 +1213,7 @@ section.door{padding-top:30px;margin-top:18px;border-top:0}
   </div>
 </section>
 
-<section class="door panel contact" data-door="Door 07 · Contact" id="contact" aria-label="Contact">
+<section class="door panel contact" data-door="Door 07 · Contact" id="contact" data-num="07" aria-label="Contact">
   <p class="eyebrow reveal">Contact</p>
   <h2 class="title reveal">Say <em>hello.</em></h2>
   <p class="sub reveal">Feedback, ideas and new downloader requests are welcome.</p>
@@ -1194,8 +1223,8 @@ section.door{padding-top:30px;margin-top:18px;border-top:0}
 </section>
 
 <footer>
-  <img src="/static/logo.svg" alt="idoctorhub logo"><br>
-  <b style="color:var(--text);font-family:"Helvetica Neue",system-ui,-apple-system,sans-serif;letter-spacing:.18em">IDOCTORHUB</b>
+  <div class="foot-brand"><img src="/static/logo.svg" alt="idoctorhub logo">
+  <b style="color:var(--text);font-family:var(--display);letter-spacing:.22em;font-size:18px">IDOCTORHUB</b></div>
   <div class="clock" id="clock" aria-label="Current time in Islamabad, Pakistan">--:--:-- PKT</div>
   <div>Prefer Telegram? <a href="https://t.me/idoctorhub_bot">@idoctorhub_bot</a> · <a href="https://t.me/iDoctorNews">News</a> · <a href="https://t.me/iDoctorhub_feedback">Feedback</a></div>
   <div style="margin-top:8px">Only download content you have the right to save. Files are deleted from the server within 1 hour.</div>
@@ -1411,28 +1440,45 @@ $("cancel").onclick=()=>{if(jobId)fetch("/api/job/"+jobId+"/cancel",{method:"POS
   backdrop.position.z=-22;
   scene.add(backdrop);
 
-  /* wireframe film reel: rim, hub, spokes, film holes */
+  /* 3D logo object: the idoctorhub robot mark as minimal line geometry,
+     two extruded layers, slow rotation, cursor-follow tilt */
   var reel=new THREE.Group();
-  var lineMat=new THREE.LineBasicMaterial({color:0xF2EFE9,transparent:true,opacity:0.34});
-  var redMat=new THREE.LineBasicMaterial({color:0xFF3B30,transparent:true,opacity:0.85});
-  function circle(r,mat,seg){
-    var pts=[]; seg=seg||96;
-    for(var i=0;i<=seg;i++){ var a=i/seg*Math.PI*2; pts.push(new THREE.Vector3(Math.cos(a)*r,Math.sin(a)*r,0)); }
-    return new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),mat);
+  var lineMat=new THREE.LineBasicMaterial({color:0xF2EFE9,transparent:true,opacity:0.5});
+  var redMat=new THREE.LineBasicMaterial({color:0xFF3B30,transparent:true,opacity:0.95});
+  function seg(pts,mat,z){
+    var v=pts.map(function(p){ return new THREE.Vector3(p[0],p[1],z||0); });
+    return new THREE.Line(new THREE.BufferGeometry().setFromPoints(v),mat);
   }
-  reel.add(circle(4.6,lineMat)); reel.add(circle(4.25,lineMat));
-  reel.add(circle(1.05,redMat)); reel.add(circle(0.32,lineMat));
-  for(var k=0;k<5;k++){
-    var a0=k/5*Math.PI*2;
-    var spoke=new THREE.Line(new THREE.BufferGeometry().setFromPoints([
-      new THREE.Vector3(Math.cos(a0)*1.05,Math.sin(a0)*1.05,0),
-      new THREE.Vector3(Math.cos(a0)*4.25,Math.sin(a0)*4.25,0)]),lineMat);
-    reel.add(spoke);
-    var hole=circle(0.78,lineMat,48);
-    hole.position.set(Math.cos(a0+0.63)*2.65,Math.sin(a0+0.63)*2.65,0);
-    reel.add(hole);
+  function circleAt(cx,cy,r,mat,z,segN){
+    var pts=[]; segN=segN||48;
+    for(var i=0;i<=segN;i++){ var a=i/segN*Math.PI*2; pts.push([cx+Math.cos(a)*r,cy+Math.sin(a)*r]); }
+    return seg(pts,mat,z);
   }
-  reel.position.set(4.6,0.4,-2);
+  function roundedRect(cx,cy,w,h,r,mat,z){
+    var pts=[],corners=[[cx+w/2-r,cy+h/2-r,0],[cx-w/2+r,cy+h/2-r,Math.PI/2],
+      [cx-w/2+r,cy-h/2+r,Math.PI],[cx+w/2-r,cy-h/2+r,Math.PI*1.5]];
+    corners.forEach(function(c){
+      for(var i=0;i<=8;i++){ var a=c[2]+i/8*Math.PI/2;
+        pts.push([c[0]+Math.cos(a)*r,c[1]+Math.sin(a)*r]); }
+    });
+    pts.push(pts[0]);
+    return seg(pts,mat,z);
+  }
+  [0,-0.55].forEach(function(z,layer){
+    var m=layer? new THREE.LineBasicMaterial({color:0xF2EFE9,transparent:true,opacity:0.16}) : lineMat;
+    var r=layer? new THREE.LineBasicMaterial({color:0xFF3B30,transparent:true,opacity:0.3}) : redMat;
+    reel.add(roundedRect(0,0.85,4.5,3.35,0.95,m,z));            /* robot head */
+    reel.add(seg([[0,2.85],[0,3.55]],m,z));                      /* antenna */
+    reel.add(circleAt(0,3.85,0.34,r,z));                         /* red dot */
+    reel.add(seg([[-2.25,0.85],[-2.95,0.85]],m,z));              /* ears */
+    reel.add(seg([[2.25,0.85],[2.95,0.85]],m,z));
+    reel.add(circleAt(-1.0,1.05,0.3,m,z));                       /* eyes */
+    reel.add(circleAt(1.0,1.05,0.3,m,z));
+    reel.add(seg([[-0.75,0.05],[0.75,0.05]],m,z));               /* mouth */
+    reel.add(seg([[0,-1.15],[0,-2.45],[-0.8,-1.75],[0,-2.45],[0.8,-1.75]],r,z)); /* arrow */
+    reel.add(seg([[-1.35,-3.05],[1.35,-3.05]],m,z));             /* base line */
+  });
+  reel.position.set(4.6,0.2,-2);
   scene.add(reel);
 
   function resize(){
@@ -1462,9 +1508,8 @@ $("cancel").onclick=()=>{if(jobId)fetch("/api/job/"+jobId+"/cancel",{method:"POS
     if(now-last<15) return; /* 60fps ceiling */
     last=now;
     uniforms.uTime.value=now*0.001;
-    reel.rotation.z=now*0.00007;               /* slow reel turn */
+    reel.rotation.y=Math.sin(now*0.00022)*0.5+tx*0.55; /* slow turn + cursor */
     tx+=(mx-tx)*0.045; ty+=(my-ty)*0.045;      /* cursor-reactive tilt */
-    reel.rotation.y=tx*0.55;
     reel.rotation.x=-ty*0.4;
     renderer.render(scene,camera);
   }
