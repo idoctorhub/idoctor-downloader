@@ -624,12 +624,12 @@ a{color:inherit}
 :focus-visible{outline:2px solid var(--gold);outline-offset:3px;border-radius:4px}
 .skip{position:absolute;left:-999px;top:0;background:var(--gold);color:#000000;padding:10px 16px;z-index:200}
 .skip:focus{left:12px;top:12px}
-#gl{position:fixed;inset:0;z-index:-3;width:100%;height:100%;display:block}
-.fallback-bg{position:fixed;inset:0;z-index:-4;background:
+#gl{position:fixed;top:0;left:0;z-index:-3;width:100vw;height:100vh;height:100dvh;display:block;pointer-events:none}
+.fallback-bg{position:fixed;top:0;left:0;width:100vw;height:100vh;height:100dvh;z-index:-4;pointer-events:none;background:
  radial-gradient(900px 560px at 72% -10%,rgba(255,255,255,.16),transparent 62%),
  radial-gradient(760px 520px at 8% 24%,rgba(255,255,255,.10),transparent 60%),
  linear-gradient(180deg,#0a0a0a,#080807 55%,#070707)}
-.vignette{position:fixed;inset:0;z-index:-2;pointer-events:none;background:radial-gradient(ellipse at center,transparent 52%,rgba(0,0,0,.62) 100%)}
+.vignette{position:fixed;top:0;left:0;width:100vw;height:100vh;height:100dvh;z-index:-2;pointer-events:none;background:radial-gradient(ellipse at center,transparent 52%,rgba(0,0,0,.62) 100%)}
 /* portfolio loader */
 #loader{position:fixed;inset:0;z-index:100;background:#000;color:#fff;overflow:hidden;
  transition:opacity .7s ease,visibility .7s}
@@ -1236,43 +1236,25 @@ $("cancel").onclick=()=>{if(jobId)fetch("/api/job/"+jobId+"/cancel",{method:"POS
     camera.updateProjectionMatrix();
     uniforms.uRes.value.set(canvas.width,canvas.height);
   }
-  resize(); window.addEventListener('resize',resize);
+  resize();
+  var lastW=window.innerWidth;
+  window.addEventListener('resize',function(){
+    if(window.innerWidth!==lastW){ lastW=window.innerWidth; resize(); }
+  });
 
-  var mouseX=0, mouseY=0;
-  window.addEventListener('pointermove',function(e){
-    mouseX=e.clientX/window.innerWidth-0.5;
-    mouseY=e.clientY/window.innerHeight-0.5;
-    uniforms.uMouse.value.set(e.clientX/window.innerWidth,1-e.clientY/window.innerHeight);
-  },{passive:true});
-
-  function scrollProgress(){
-    var max=document.documentElement.scrollHeight-window.innerHeight;
-    return max>0 ? Math.min(1,Math.max(0,window.scrollY/max)) : 0;
-  }
-  var visible=true, last=0, camZ=6, camX=0, camY=0;
+  /* Background is FIXED: static camera, no scroll-fly, no mouse drift.
+     Only the nebula/stars shimmer very gently in place. */
+  camera.position.set(0,0,6);
+  camera.lookAt(0,0,-20);
+  backdrop.position.z=-134;
+  var visible=true, last=0;
   document.addEventListener('visibilitychange',function(){ visible=!document.hidden; });
   function frame(now){
     requestAnimationFrame(frame);
     if(!visible) return;
-    if(now-last<15) return; /* ~60fps ceiling */
+    if(now-last<33) return; /* gentle ~30fps shimmer, background stays put */
     last=now;
     uniforms.uTime.value=now*0.001;
-    /* scroll = fly forward through the corridor, door to door */
-    var targetZ=6-scrollProgress()*(FRAME_COUNT*GAP-30);
-    camZ+=(targetZ-camZ)*0.045;
-    camX+=(mouseX*1.1-camX)*0.04;
-    camY+=(-mouseY*0.7-camY)*0.04;
-    camera.position.set(camX,camY+Math.sin(now*0.0004)*0.05,camZ);
-    camera.lookAt(camX*0.4,camY*0.4,camZ-20);
-    backdrop.position.z=camZ-140;
-    /* recycle frames behind the camera to the far end (endless corridor) */
-    frames.forEach(function(g){
-      if(g.position.z>camZ+4) g.position.z-=FRAME_COUNT*GAP;
-      if(g.position.z<camZ-FRAME_COUNT*GAP) g.position.z+=FRAME_COUNT*GAP;
-      var d=Math.abs(g.position.z-camZ);
-      g.children[0].material.opacity=Math.max(0.08,0.62-d*0.006);
-    });
-    points.position.y=Math.sin(now*0.00015)*0.08;
     renderer.render(scene,camera);
   }
   requestAnimationFrame(frame);
