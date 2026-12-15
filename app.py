@@ -1068,7 +1068,7 @@ $("cancel").onclick=()=>{if(jobId)fetch("/api/job/"+jobId+"/cancel",{method:"POS
   /* Live clock (Pakistan) */
   var clock=document.getElementById('clock');
   function tick(){ try{
-    clock.textContent=new Date().toLocaleTimeString('en-GB',{timeZone:'Asia/Karachi',hour12:false})+' PKT · Karachi';
+    clock.textContent=new Date().toLocaleTimeString('en-US',{timeZone:'Asia/Karachi',hour12:true})+' PKT · Karachi';
   }catch(e){ clock.textContent=new Date().toLocaleTimeString(); } }
   tick(); setInterval(tick,1000);
 
