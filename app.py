@@ -768,6 +768,7 @@ section.door:after{content:attr(data-door);position:absolute;top:-13px;left:50%;
  padding:4px 16px;font-size:11px;letter-spacing:.3em;text-transform:uppercase;white-space:nowrap}
 .hero{min-height:92vh}
 .q-best{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#171208;border-color:transparent;font-weight:750}
+button.platform-card{font:inherit;text-align:left;cursor:pointer;width:100%}
 </style></head><body>
 <a class="skip" href="#download">Skip to downloader</a>
 <div id="loader" role="status" aria-label="Loading idoctorhub portfolio">
@@ -799,7 +800,7 @@ section.door:after{content:attr(data-door);position:absolute;top:-13px;left:50%;
   <img class="logo" src="/static/logo.svg" alt="idoctorhub logo">
   <div><b>idoctorhub</b><span>Digital universe</span></div>
   <nav aria-label="Main">
-    <a href="#download">Downloader</a><a href="#about">About</a><a href="#projects">Projects</a>
+    <a href="#download">Downloader</a><a href="#platforms">Platforms</a><a href="#about">About</a><a href="#projects">Projects</a>
     <a href="#services">Services</a><a href="#contact">Contact</a>
   </nav>
 </header>
@@ -818,7 +819,7 @@ section.door:after{content:attr(data-door);position:absolute;top:-13px;left:50%;
 <section class="door" data-door="Door 01 · Downloader" id="download" aria-label="Downloader">
   <p class="eyebrow reveal">The Downloader</p>
   <h2 class="title reveal">One link. <em>Every format.</em></h2>
-  <p class="sub reveal">YouTube, TikTok, Instagram, X, Facebook, Reddit, Google Drive &amp; Docs, adult sites (18+) — and 1,000+ sites. Video up to 4K, MP3 audio, Google Drive folders as ZIP, Docs/Sheets/Slides in every format.</p>
+  <p class="sub reveal">YouTube, TikTok, Instagram, X, Facebook, Reddit, Google Drive &amp; Docs — and 1,000+ sites. Video up to 4K, MP3 audio, Google Drive folders as ZIP, Docs/Sheets/Slides in every format.</p>
   <div class="box tilt reveal">
     <div class="row">
       <input id="url" type="url" placeholder="Paste video or Google Drive/Docs link here…" autocomplete="off" aria-label="Link to download">
@@ -840,21 +841,44 @@ section.door:after{content:attr(data-door);position:absolute;top:-13px;left:50%;
       <a id="save"><button type="button" style="width:100%">Save file</button></a>
     </div>
   </div>
-  <p id="platform-hint" class="platform-hint" aria-live="polite"></p>
-  <div class="chips reveal" aria-label="Supported platforms">
-    <button type="button" class="chip platform" data-name="YouTube" data-domain="youtube.com or youtu.be" data-example="https://www.youtube.com/watch?v=jNQXAC9IVRw" aria-pressed="false"><b>YouTube</b></button><button type="button" class="chip platform" data-name="TikTok" data-domain="tiktok.com" data-example="https://www.tiktok.com/@tiktok/video/7106594312292453675" aria-pressed="false"><b>TikTok</b></button><button type="button" class="chip platform" data-name="Instagram" data-domain="instagram.com" data-example="https://www.instagram.com/reel/" aria-pressed="false"><b>Instagram</b></button>
-    <button type="button" class="chip platform" data-name="X" data-domain="x.com or twitter.com" data-example="https://x.com/" aria-pressed="false"><b>X</b></button><button type="button" class="chip platform" data-name="Facebook" data-domain="facebook.com" data-example="https://www.facebook.com/watch/" aria-pressed="false"><b>Facebook</b></button><button type="button" class="chip platform" data-name="Reddit" data-domain="reddit.com" data-example="https://www.reddit.com/r/" aria-pressed="false"><b>Reddit</b></button>
-    <button type="button" class="chip platform" data-name="Google Drive" data-domain="drive.google.com" data-example="https://drive.google.com/file/d/" aria-pressed="false"><b>Google Drive</b></button><button type="button" class="chip platform" data-name="Google Docs" data-domain="docs.google.com" data-example="https://docs.google.com/document/d/" aria-pressed="false"><b>Google Docs</b></button>
-    <button type="button" class="chip platform" data-name="Adult site (18+)" data-domain="pornhub.com or xvideos.com or xnxx.com or xhamster.com or redtube.com or youporn.com or spankbang.com or eporner.com or iwantclips.com" data-example="https://" aria-pressed="false"><b>18+ Adult</b></button>
+</section>
+
+<section class="door" data-door="Door 02 · Platforms" id="platforms" aria-label="Supported platforms">
+  <p class="eyebrow reveal">Supported Platforms</p>
+  <h2 class="title reveal">Every link. <em>One hub.</em></h2>
+  <p class="sub reveal">Paste any supported link below — it fetches instantly and downloads in the quality you pick. Plus 1,000+ more sites.</p>
+  <div class="box tilt reveal" style="margin-bottom:22px">
+    <div class="row">
+      <input id="url2" type="url" placeholder="Paste your link here — auto-fetch…" autocomplete="off" aria-label="Link to download">
+      <button class="ghost" id="paste2" type="button">Paste</button>
+      <button id="fetch2" type="button">Fetch</button>
+    </div>
   </div>
-  <div class="chips soon reveal" aria-label="Coming soon">
-    <span class="chip">Soon · Vimeo</span><span class="chip">Soon · Twitch</span><span class="chip">Soon · Pinterest</span>
-    <span class="chip">Soon · SoundCloud</span><span class="chip">Soon · Threads</span><span class="chip">Soon · Snapchat</span>
-    <span class="chip">Soon · LinkedIn</span><span class="chip">Soon · Kick</span>
+  <div class="grid">
+    <button type="button" class="card tilt reveal platform-card" data-name="YouTube"><b>YouTube</b><p>Video up to 4K · MP3 · subtitles-ready</p><span class="tag">Paste link below ↓</span></button>
+    <button type="button" class="card tilt reveal platform-card" data-name="TikTok"><b>TikTok</b><p>No-watermark style fetch · MP3</p><span class="tag">Paste link below ↓</span></button>
+    <button type="button" class="card tilt reveal platform-card" data-name="Instagram"><b>Instagram</b><p>Reels · posts · carousels</p><span class="tag">Paste link below ↓</span></button>
+    <button type="button" class="card tilt reveal platform-card" data-name="X"><b>X</b><p>Video posts · MP3</p><span class="tag">Paste link below ↓</span></button>
+    <button type="button" class="card tilt reveal platform-card" data-name="Facebook"><b>Facebook</b><p>Public videos · reels</p><span class="tag">Paste link below ↓</span></button>
+    <button type="button" class="card tilt reveal platform-card" data-name="Reddit"><b>Reddit</b><p>Videos with audio merged</p><span class="tag">Paste link below ↓</span></button>
+    <button type="button" class="card tilt reveal platform-card" data-name="Google Drive"><b>Google Drive</b><p>Files · whole folders as ZIP</p><span class="tag">Paste link below ↓</span></button>
+    <button type="button" class="card tilt reveal platform-card" data-name="Google Docs"><b>Google Docs</b><p>Docs · Sheets · Slides · Drawings, every format</p><span class="tag">Paste link below ↓</span></button>
+    <button type="button" class="card tilt reveal platform-card" data-name="Vimeo"><b>Vimeo</b><p>HD video · MP3</p><span class="tag">Paste link below ↓</span></button>
+    <button type="button" class="card tilt reveal platform-card" data-name="Twitch"><b>Twitch</b><p>Clips · VODs</p><span class="tag">Paste link below ↓</span></button>
+    <button type="button" class="card tilt reveal platform-card" data-name="Pinterest"><b>Pinterest</b><p>Video pins · images</p><span class="tag">Paste link below ↓</span></button>
+    <button type="button" class="card tilt reveal platform-card" data-name="SoundCloud"><b>SoundCloud</b><p>Audio tracks</p><span class="tag">Paste link below ↓</span></button>
+    <button type="button" class="card tilt reveal platform-card" data-name="Threads"><b>Threads</b><p>Video posts</p><span class="tag">Paste link below ↓</span></button>
+    <button type="button" class="card tilt reveal platform-card" data-name="Snapchat"><b>Snapchat</b><p>Spotlight videos</p><span class="tag">Paste link below ↓</span></button>
+    <button type="button" class="card tilt reveal platform-card" data-name="LinkedIn"><b>LinkedIn</b><p>Public video posts</p><span class="tag">Paste link below ↓</span></button>
+    <button type="button" class="card tilt reveal platform-card" data-name="Dailymotion"><b>Dailymotion</b><p>HD video</p><span class="tag">Paste link below ↓</span></button>
+    <button type="button" class="card tilt reveal platform-card" data-name="Tumblr"><b>Tumblr</b><p>Video posts</p><span class="tag">Paste link below ↓</span></button>
+    <button type="button" class="card tilt reveal platform-card" data-name="Kick"><b>Kick</b><p>Clips · VODs</p><span class="tag">Paste link below ↓</span></button>
+    <button type="button" class="card tilt reveal platform-card" data-name="Rumble"><b>Rumble</b><p>HD video</p><span class="tag">Paste link below ↓</span></button>
+    <button type="button" class="card tilt reveal platform-card" data-name="Bilibili"><b>Bilibili</b><p>HD video · MP3</p><span class="tag">Paste link below ↓</span></button>
   </div>
 </section>
 
-<section class="door" data-door="Door 02 · About" id="about" aria-label="About">
+<section class="door" data-door="Door 03 · About" id="about" aria-label="About">
   <p class="eyebrow reveal">About</p>
   <h2 class="title reveal">A small hub, <em>built with intent.</em></h2>
   <p class="about reveal" style="margin-top:22px"><b>idoctorhub</b> began as a Telegram downloader bot and grew into a family of tools — bot, website, news and feedback channels — sharing one engine and one promise: paste a link, choose a format, save the file. No accounts, no noise, files deleted from the server within the hour.</p>
@@ -866,7 +890,7 @@ section.door:after{content:attr(data-door);position:absolute;top:-13px;left:50%;
   </div>
 </section>
 
-<section class="door" data-door="Door 03 · Skills" id="skills" aria-label="Skills">
+<section class="door" data-door="Door 04 · Skills" id="skills" aria-label="Skills">
   <p class="eyebrow reveal">Skills</p>
   <h2 class="title reveal">Crafted in <em>code.</em></h2>
   <p class="sub reveal">The stack behind the hub.</p>
@@ -882,7 +906,7 @@ section.door:after{content:attr(data-door);position:absolute;top:-13px;left:50%;
   </div>
 </section>
 
-<section class="door" data-door="Door 04 · Projects" id="projects" aria-label="Projects">
+<section class="door" data-door="Door 05 · Projects" id="projects" aria-label="Projects">
   <p class="eyebrow reveal">Projects</p>
   <h2 class="title reveal">idoctorhub <em>Projects</em></h2>
   <p class="sub reveal">One hub for every downloader — bot, website and channels.</p>
@@ -900,7 +924,7 @@ section.door:after{content:attr(data-door);position:absolute;top:-13px;left:50%;
   </div>
 </section>
 
-<section class="door" data-door="Door 05 · Services" id="services" aria-label="Services">
+<section class="door" data-door="Door 06 · Services" id="services" aria-label="Services">
   <p class="eyebrow reveal">Services</p>
   <h2 class="title reveal">What the hub <em>does for you.</em></h2>
   <p class="sub reveal"></p>
@@ -911,7 +935,7 @@ section.door:after{content:attr(data-door);position:absolute;top:-13px;left:50%;
   </div>
 </section>
 
-<section class="door contact" data-door="Door 06 · Contact" id="contact" aria-label="Contact">
+<section class="door contact" data-door="Door 07 · Contact" id="contact" aria-label="Contact">
   <p class="eyebrow reveal">Contact</p>
   <h2 class="title reveal">Say <em>hello.</em></h2>
   <p class="sub reveal">Feedback, ideas and new downloader requests are welcome.</p>
@@ -1064,36 +1088,33 @@ $("cancel").onclick=()=>{if(jobId)fetch("/api/job/"+jobId+"/cancel",{method:"POS
   }
 
 
-  /* Platform chips: show that platform in the search bar */
-  var input=document.getElementById('url'), hint=document.getElementById('platform-hint');
-  document.querySelectorAll('.chip.platform').forEach(function(chip){
-    chip.addEventListener('click',function(){
-      document.querySelectorAll('.chip.platform').forEach(function(c){
-        c.classList.remove('active'); c.setAttribute('aria-pressed','false'); });
-      chip.classList.add('active'); chip.setAttribute('aria-pressed','true');
-      var name=chip.dataset.name;
-      input.placeholder='Paste '+name+' link here… ('+chip.dataset.domain+')';
-      input.focus();
-      hint.innerHTML='<b>'+name+'</b> selected — paste a '+chip.dataset.domain+' link above, then Fetch. '+
-        '<button type="button" id="use-example">Use example</button>';
-      hint.classList.add('show');
-      document.getElementById('use-example').addEventListener('click',function(){
-        input.value=chip.dataset.example; input.focus();
-        input.setSelectionRange(input.value.length,input.value.length);
+
+  /* Supported Platforms tab: paste there -> fetch + download in Door 01 */
+  var input=document.getElementById('url'), input2=document.getElementById('url2');
+  function useSecondBar(){
+    var v=input2.value.trim(); if(!v) return;
+    input.value=v; syncClear();
+    document.getElementById('download').scrollIntoView({behavior:reduced?'auto':'smooth',block:'center'});
+    fetchInfo();
+  }
+  if(input2){
+    var t2=null;
+    input2.addEventListener('input',function(){ clearTimeout(t2);
+      if(/https?:\/\/\S+\./.test(input2.value)) t2=setTimeout(useSecondBar,650); });
+    input2.addEventListener('paste',function(){ setTimeout(useSecondBar,60); });
+    input2.addEventListener('keydown',function(e){ if(e.key==='Enter') useSecondBar(); });
+    document.getElementById('fetch2').addEventListener('click',useSecondBar);
+    document.getElementById('paste2').addEventListener('click',async function(){
+      try{ input2.value=await navigator.clipboard.readText(); useSecondBar(); }
+      catch(e){ input2.focus(); } });
+    document.querySelectorAll('.platform-card').forEach(function(card){
+      card.addEventListener('click',function(){
+        input2.placeholder='Paste '+card.dataset.name+' link here — auto-fetch…';
+        input2.focus();
+        input2.scrollIntoView({behavior:reduced?'auto':'smooth',block:'center'});
       });
-      document.getElementById('download').scrollIntoView({behavior:reduced?'auto':'smooth',block:'center'});
     });
-  });
-  /* Auto-highlight the platform of a pasted link */
-  input.addEventListener('input',function(){
-    var v=input.value.toLowerCase();
-    document.querySelectorAll('.chip.platform').forEach(function(chip){
-      var domains=chip.dataset.domain.split(' or ');
-      var match=domains.some(function(d){ return v.indexOf(d.replace(' link',''))>-1; });
-      chip.classList.toggle('active',match);
-      chip.setAttribute('aria-pressed',match?'true':'false');
-    });
-  });
+  }
 
   /* Three.js corridor: camera flies forward through glowing doorways on scroll.
      GLSL nebula backdrop + gold door frames + particles. WebGL fallback: CSS. */
