@@ -595,7 +595,7 @@ def main() -> None:
     app = web.Application(client_max_size=1024 * 1024)
     app.on_startup.append(on_startup)
     app.router.add_get("/health", lambda r: web.json_response({"ok": True, "service": "iDoctor Downloader"}))
-    app.router.add_get("/", lambda r: web.Response(text=INDEX_HTML, content_type="text/html"))
+    app.router.add_get("/", lambda r: web.Response(text=INDEX_HTML, content_type="text/html", headers={"Cache-Control": "no-cache"}))
     app.router.add_get("/static/logo.jpg", lambda r: web.FileResponse(BASE / "logo.jpg"))
     app.router.add_get("/static/logo.svg", lambda r: web.FileResponse(BASE / "logo.svg"))
     if (BASE / "static").exists():
@@ -1086,7 +1086,7 @@ $("cancel").onclick=()=>{if(jobId)fetch("/api/job/"+jobId+"/cancel",{method:"POS
   /* Tabs: every thing on its own tab — no long scrolling */
   var tabIds=['top','download','platforms','about','skills','projects','services','contact'];
   window.showTab=function(id){
-    if(tabIds.indexOf(id)<0) id='download';
+    if(tabIds.indexOf(id)<0) id='top';
     tabIds.forEach(function(t){
       var el=document.getElementById(t);
       if(el) el.classList.toggle('active', t===id);
@@ -1110,9 +1110,9 @@ $("cancel").onclick=()=>{if(jobId)fetch("/api/job/"+jobId+"/cancel",{method:"POS
     });
   });
   window.addEventListener('hashchange',function(){
-    showTab(location.hash.slice(1)||'download');
+    showTab(location.hash.slice(1)||'top');
   });
-  showTab(location.hash.slice(1)||'download');
+  showTab(location.hash.slice(1)||'top');
 
   /* Supported Platforms tab: paste there -> fetch + download in Door 01 */
   var input=document.getElementById('url'), input2=document.getElementById('url2');
@@ -1242,21 +1242,17 @@ $("cancel").onclick=()=>{if(jobId)fetch("/api/job/"+jobId+"/cancel",{method:"POS
     if(window.innerWidth!==lastW){ lastW=window.innerWidth; resize(); }
   });
 
-  /* Background is FIXED: static camera, no scroll-fly, no mouse drift.
-     Only the nebula/stars shimmer very gently in place. */
+  /* Background is FIXED and frozen: one static frame, never moves.
+     No scroll-fly, no mouse drift, no shimmer. */
   camera.position.set(0,0,6);
   camera.lookAt(0,0,-20);
   backdrop.position.z=-134;
-  var visible=true, last=0;
-  document.addEventListener('visibilitychange',function(){ visible=!document.hidden; });
-  function frame(now){
-    requestAnimationFrame(frame);
-    if(!visible) return;
-    if(now-last<33) return; /* gentle ~30fps shimmer, background stays put */
-    last=now;
-    uniforms.uTime.value=now*0.001;
+  uniforms.uTime.value=12.0;
+  renderer.render(scene,camera);
+  window.addEventListener('resize',function(){
     renderer.render(scene,camera);
-  }
+  });
+  function frame(){}
   requestAnimationFrame(frame);
 })();
 </script>
