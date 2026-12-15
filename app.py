@@ -603,6 +603,7 @@ def main() -> None:
     app = web.Application(client_max_size=1024 * 1024)
     app.on_startup.append(on_startup)
     app.router.add_get("/health", lambda r: web.json_response({"ok": True, "service": "iDoctor Downloader"}))
+    app.router.add_get("/app", lambda r: web.FileResponse(BASE / "static" / "miniapp.html", headers={"Cache-Control": "no-cache"}))
     app.router.add_get("/", lambda r: web.Response(text=INDEX_HTML, content_type="text/html", headers={"Cache-Control": "no-cache"}))
     app.router.add_get("/static/logo.jpg", lambda r: web.FileResponse(BASE / "logo.jpg"))
     app.router.add_get("/static/logo.svg", lambda r: web.FileResponse(BASE / "logo.svg"))
