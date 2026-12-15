@@ -32,6 +32,14 @@ DOWNLOADS.mkdir(exist_ok=True)
 # Optional logged-in session for sites that bot-block cloud IPs (YouTube).
 # Set COOKIES_TXT as a secret env var (Netscape cookies.txt contents);
 # it is written to a private file at boot and never served or logged.
+# PO-token provider (no-login YouTube): local token server, localhost only.
+try:
+    import shutil as _sh, subprocess as _sp
+    _pot = "/opt/bgutil/server/build/main.js"
+    if _sh.which("node") and os.path.exists(_pot):
+        _sp.Popen(["node", _pot], stdout=_sp.DEVNULL, stderr=_sp.DEVNULL)
+except Exception:
+    pass
 _cookies_txt = os.getenv("COOKIES_TXT", "").strip()
 if _cookies_txt:
     _cookie_path = BASE / "cookies.txt"

@@ -131,6 +131,9 @@ def _ydl_opts(extra: dict | None = None) -> dict:
     ca = os.getenv("SSL_CERT_FILE", "").strip()
     if ca and Path(ca).exists():
         opts["compat_opts"] = {"no-certifi"}
+    import shutil as _sh
+    if _sh.which("node"):
+        opts["js_runtimes"] = {"node": {}}
     ffmpeg = media_tools.ffmpeg_path()
     if ffmpeg:
         opts["ffmpeg_location"] = ffmpeg
@@ -282,7 +285,9 @@ def _friendly(err: str) -> tuple[str, str]:
     if any(k in low for k in ("private", "login", "sign in", "log in",
                               "age-restricted", "age restricted", "confirm your age",
                               "cookies", "authentication", "403", "forbidden")):
-        return ("This one is private or age-restricted, so the site itself blocks it. Public videos download here with no login.", "login")
+        if "private" in low or "age" in low:
+            return ("This one is private or age-restricted, so the site itself blocks it.", "login")
+        return ("The site is blocking this server right now. Try again in a minute — no login is needed for public videos.", "login")
     if "requested format" in low or "no video formats" in low:
         return ("That site didn't offer a downloadable format from here. Try again in a minute, or try another link.", "generic")
     if "unsupported url" in low:
