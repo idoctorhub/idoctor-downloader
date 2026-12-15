@@ -969,7 +969,7 @@ footer{margin-top:44px}
 <footer>
   <img src="/static/logo.svg" alt="idoctorhub logo"><br>
   <b style="color:var(--text);font-family:"Helvetica Neue",system-ui,-apple-system,sans-serif;letter-spacing:.18em">IDOCTORHUB</b>
-  <div class="clock" id="clock" aria-label="Current time in Pakistan">--:--:-- PKT</div>
+  <div class="clock" id="clock" aria-label="Current time in Islamabad, Pakistan">--:--:-- PKT</div>
   <div>Prefer Telegram? <a href="https://t.me/idoctorhub_bot">@idoctorhub_bot</a> · <a href="https://t.me/iDoctorNews">News</a> · <a href="https://t.me/iDoctorhub_feedback">Feedback</a></div>
   <div style="margin-top:8px">Only download content you have the right to save. Files are deleted from the server within 1 hour.</div>
 </footer>
@@ -1068,7 +1068,7 @@ $("cancel").onclick=()=>{if(jobId)fetch("/api/job/"+jobId+"/cancel",{method:"POS
   /* Live clock (Pakistan) */
   var clock=document.getElementById('clock');
   function tick(){ try{
-    clock.textContent=new Date().toLocaleTimeString('en-US',{timeZone:'Asia/Karachi',hour12:true})+' PKT · Karachi';
+    clock.textContent=new Date().toLocaleTimeString('en-US',{timeZone:'Asia/Karachi',hour12:true})+' PKT · Islamabad';
   }catch(e){ clock.textContent=new Date().toLocaleTimeString(); } }
   tick(); setInterval(tick,1000);
 
