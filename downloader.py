@@ -177,7 +177,7 @@ def _friendly(err: str) -> tuple[str, str]:
     if any(k in low for k in ("private", "login", "sign in", "log in",
                               "age-restricted", "age restricted", "confirm your age",
                               "cookies", "authentication", "403", "forbidden")):
-        return ("This needs a logged-in session (Instagram / private / age-restricted).", "login")
+        return ("This needs a logged-in / age-verified session (private or age-restricted content).", "login")
     if "unsupported url" in low:
         return ("That site isn't supported yet. YouTube, TikTok, Instagram, X, Reddit and 1,000+ others work.", "unsupported")
     if "unavailable" in low or "removed" in low or "deleted" in low:
@@ -279,7 +279,9 @@ def compress_to_fit(path: Path, max_bytes: int, state: dict) -> Path:
 
 
 GALLERY_SITES = ("instagram.com", "tiktok.com", "twitter.com", "x.com",
-                 "pinterest.", "reddit.com", "facebook.com")
+                 "pinterest.", "reddit.com", "facebook.com",
+                 "pornhub.com", "xvideos.com", "xnxx.com", "xhamster.com",
+                 "redtube.com", "youporn.com", "spankbang.com", "eporner.com")
 
 
 def gallery_candidate(url: str) -> bool:

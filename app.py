@@ -68,6 +68,9 @@ def platform_of(url: str) -> str:
         "facebook.com": "Facebook", "fb.watch": "Facebook", "reddit.com": "Reddit",
         "drive.google.com": "Google Drive", "docs.google.com": "Google Docs", "vimeo.com": "Vimeo", "twitch.tv": "Twitch",
         "soundcloud.com": "SoundCloud", "pinterest.com": "Pinterest",
+        "pornhub.com": "Adult (18+)", "xvideos.com": "Adult (18+)", "xnxx.com": "Adult (18+)",
+        "xhamster.com": "Adult (18+)", "redtube.com": "Adult (18+)", "youporn.com": "Adult (18+)",
+        "spankbang.com": "Adult (18+)", "eporner.com": "Adult (18+)", "tube8.com": "Adult (18+)",
     }
     for key, name in table.items():
         if host == key or host.endswith("." + key):
@@ -814,7 +817,7 @@ section.door:after{content:attr(data-door);position:absolute;top:-13px;left:50%;
 <section class="door" data-door="Door 01 · Downloader" id="download" aria-label="Downloader">
   <p class="eyebrow reveal">The Downloader</p>
   <h2 class="title reveal">One link. <em>Every format.</em></h2>
-  <p class="sub reveal">YouTube, TikTok, Instagram, X, Facebook, Reddit, Google Drive &amp; Docs — and 1,000+ sites. Video up to 4K, MP3 audio, Google Drive folders as ZIP, Docs/Sheets/Slides in every format.</p>
+  <p class="sub reveal">YouTube, TikTok, Instagram, X, Facebook, Reddit, Google Drive &amp; Docs, adult sites (18+) — and 1,000+ sites. Video up to 4K, MP3 audio, Google Drive folders as ZIP, Docs/Sheets/Slides in every format.</p>
   <div class="box tilt reveal">
     <div class="row">
       <input id="url" type="url" placeholder="Paste video or Google Drive/Docs link here…" autocomplete="off" aria-label="Link to download">
@@ -841,6 +844,7 @@ section.door:after{content:attr(data-door);position:absolute;top:-13px;left:50%;
     <button type="button" class="chip platform" data-name="YouTube" data-domain="youtube.com or youtu.be" data-example="https://www.youtube.com/watch?v=jNQXAC9IVRw" aria-pressed="false"><b>YouTube</b></button><button type="button" class="chip platform" data-name="TikTok" data-domain="tiktok.com" data-example="https://www.tiktok.com/@tiktok/video/7106594312292453675" aria-pressed="false"><b>TikTok</b></button><button type="button" class="chip platform" data-name="Instagram" data-domain="instagram.com" data-example="https://www.instagram.com/reel/" aria-pressed="false"><b>Instagram</b></button>
     <button type="button" class="chip platform" data-name="X" data-domain="x.com or twitter.com" data-example="https://x.com/" aria-pressed="false"><b>X</b></button><button type="button" class="chip platform" data-name="Facebook" data-domain="facebook.com" data-example="https://www.facebook.com/watch/" aria-pressed="false"><b>Facebook</b></button><button type="button" class="chip platform" data-name="Reddit" data-domain="reddit.com" data-example="https://www.reddit.com/r/" aria-pressed="false"><b>Reddit</b></button>
     <button type="button" class="chip platform" data-name="Google Drive" data-domain="drive.google.com" data-example="https://drive.google.com/file/d/" aria-pressed="false"><b>Google Drive</b></button><button type="button" class="chip platform" data-name="Google Docs" data-domain="docs.google.com" data-example="https://docs.google.com/document/d/" aria-pressed="false"><b>Google Docs</b></button>
+    <button type="button" class="chip platform" data-name="Adult site (18+)" data-domain="pornhub.com or xvideos.com or xnxx.com or xhamster.com or redtube.com or youporn.com or spankbang.com or eporner.com" data-example="https://" aria-pressed="false"><b>18+ Adult</b></button>
   </div>
   <div class="chips soon reveal" aria-label="Coming soon">
     <span class="chip">Soon · Vimeo</span><span class="chip">Soon · Twitch</span><span class="chip">Soon · Pinterest</span>
