@@ -179,10 +179,14 @@ def _no_login_variants(extra: dict) -> list[dict]:
 
 
 def _is_login_wall(err: str) -> bool:
+    """Retryable with another anonymous client: sign-in/bot walls AND
+    'Requested format is not available' (some clients return no usable
+    formats from cloud IPs). Only stop early for gone/unsupported."""
     low = err.lower()
-    return any(k in low for k in ("sign in", "log in", "login", "cookies",
-        "confirm you're not a bot", "confirm you’re not a bot", "403",
-        "forbidden", "age-restricted", "age restricted", "private"))
+    if any(k in low for k in ("unsupported url", "video unavailable",
+                              "has been removed", "account associated")):
+        return False
+    return True
 
 
 def is_iwantclips(url: str) -> bool:
@@ -248,13 +252,19 @@ def probe(url: str) -> dict:
             raise DownloadError("No public video found in that Telegram post (private channels can't be fetched).")
         return {"title": "Telegram video", "duration": None, "thumbnail": None, "_direct": media}
     extra = {"skip_download": True, "socket_timeout": 15, "retries": 1,
-             "extractor_retries": 1}
+             "extractor_retries": 1, "format": "bv*+ba/b/best"}
     attempts = [_ydl_opts(extra)] + _no_login_variants(extra)
     info, last_err = None, None
     for i, opts in enumerate(attempts):
         try:
             with yt_dlp.YoutubeDL(opts) as ydl:
                 info = ydl.extract_info(url, download=False)
+            fmts = info.get("formats") or []
+            usable = [f for f in fmts if f.get("vcodec") not in (None, "none")
+                      or f.get("acodec") not in (None, "none")]
+            if fmts and not usable and i < len(attempts) - 1:
+                info = None
+                continue
             break
         except yt_dlp.utils.DownloadError as e:
             last_err = e
@@ -273,11 +283,14 @@ def _friendly(err: str) -> tuple[str, str]:
                               "age-restricted", "age restricted", "confirm your age",
                               "cookies", "authentication", "403", "forbidden")):
         return ("This one is private or age-restricted, so the site itself blocks it. Public videos download here with no login.", "login")
+    if "requested format" in low or "no video formats" in low:
+        return ("That site didn't offer a downloadable format from here. Try again in a minute, or try another link.", "generic")
     if "unsupported url" in low:
         return ("That site isn't supported yet. YouTube, TikTok, Instagram, X, Reddit and 1,000+ others work.", "unsupported")
     if "unavailable" in low or "removed" in low or "deleted" in low:
         return ("That video is unavailable or was removed.", "gone")
-    return ((err.splitlines()[-1][:220] if err else "Download failed."), "generic")
+    msg = err.splitlines()[-1][:220] if err else "Download failed."
+    return ((msg[7:] if msg.startswith("ERROR: ") else msg), "generic")
 
 
 def format_selector(quality: str) -> str:
@@ -326,7 +339,13 @@ def download(url: str, quality: str, out_dir: Path, state: dict) -> Path:
             {"key": "EmbedThumbnail"},
             {"key": "FFmpegMetadata"},
         ]
-    attempts = [_ydl_opts(extra)] + _no_login_variants(extra)
+    base_attempts = [_ydl_opts(extra)] + _no_login_variants(extra)
+    attempts = []
+    for o in base_attempts:
+        attempts.append(o)
+        for fmt in ("bv*+ba/b", "b/best"):
+            if o.get("format") != fmt:
+                o2 = dict(o); o2["format"] = fmt; attempts.append(o2)
     path, last_err = None, None
     for i, opts in enumerate(attempts):
         try:
@@ -342,7 +361,7 @@ def download(url: str, quality: str, out_dir: Path, state: dict) -> Path:
             last_err = e
             if not _is_login_wall(str(e)) or i == len(attempts) - 1:
                 break
-            state.update(stage="Retrying without login", pct=None)
+            state.update(stage="Retrying (no login)", pct=None)
     if path is None:
         raise DownloadError(*_friendly(str(last_err))) from last_err
 
