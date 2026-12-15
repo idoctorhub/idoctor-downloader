@@ -611,8 +611,8 @@ def main() -> None:
 INDEX_HTML = r"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>idoctorhub — Digital Universe | Downloader, Bot & Portfolio</title>
-<meta name="description" content="idoctorhub immersive portfolio and downloader. YouTube, TikTok, Instagram, X, Facebook, Reddit, Google Drive and Google Docs — public or shared private files. Free, no sign-up.">
+<title>idoctorhub — Downloader & Telegram Bot</title>
+<meta name="description" content="idoctorhub downloader and Telegram bot. YouTube, TikTok, Instagram, X, Facebook, Reddit, Google Drive and Google Docs — public or shared private files. Free, no sign-up.">
 <link rel="icon" type="image/svg+xml" href="/static/logo.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -910,19 +910,20 @@ footer a{color:var(--red)}
 @media(hover:hover) and (pointer:fine){#cursor{display:block}}
 @media(max-width:680px){h1{font-size:56px}.tabbar{top:70px}section.door{padding-top:44px}}
 @media(prefers-reduced-motion:reduce){.skills-track{animation:none}section.panel.active{animation:none}#cursor{display:none}}
+.logo,.logo-big,footer img,.loader-top img{border-radius:14%!important;border:1px solid var(--line)}
 </style></head><body>
 <a class="skip" href="#download">Skip to downloader</a>
-<div id="loader" role="status" aria-label="Loading idoctorhub portfolio">
+<div id="loader" role="status" aria-label="Loading idoctorhub">
   <div class="loader-in">
     <div class="loader-top">
       <img src="/static/logo.svg" alt="idoctorhub logo">
       <b>idoctorhub</b>
-      <span>Portfolio — 2026</span>
+      <span>Est. 2026 — Pakistan</span>
     </div>
     <div class="loader-mid">
       <p class="eyebrow">Digital Universe</p>
       <div class="loader-name">idoctor<span class="outline">hub</span></div>
-      <p class="loader-role"><b>Downloader</b> · Bot · Portfolio</p>
+      <p class="loader-role"><b>Downloader</b> · Bot · Cinematic Darkroom</p>
     </div>
     <div class="loader-bottom">
       <div class="loader-row">
@@ -1096,6 +1097,8 @@ footer a{color:var(--red)}
   <div class="clock" id="clock" aria-label="Current time in Islamabad, Pakistan">--:--:-- PKT</div>
   <div>Prefer Telegram? <a href="https://t.me/idoctorhub_bot">@idoctorhub_bot</a> · <a href="https://t.me/iDoctorNews">News</a> · <a href="https://t.me/iDoctorhub_feedback">Feedback</a></div>
   <div style="margin-top:8px">Only download content you have the right to save. Files are deleted from the server within 1 hour.</div>
+  <div style="margin-top:18px;letter-spacing:.14em">© 2026 IDOCTORHUB. ALL RIGHTS RESERVED.</div>
+  <div style="margin-top:8px;letter-spacing:.22em">DEVELOPED FOR PAKISTAN&nbsp;&nbsp;<svg width="26" height="18" viewBox="0 0 30 20" role="img" aria-label="Flag of Pakistan" style="vertical-align:-3px;border:1px solid rgba(242,239,233,.25)"><rect width="30" height="20" fill="#01411C"/><rect width="7.5" height="20" fill="#F2EFE9"/><circle cx="19.5" cy="10" r="4.6" fill="#F2EFE9"/><circle cx="21.3" cy="9" r="3.9" fill="#01411C"/><path d="M23.6 5.2l.7 1.9 2 .1-1.6 1.2.5 1.9-1.6-1.1-1.6 1.1.5-1.9-1.6-1.2 2-.1z" fill="#F2EFE9"/></svg></div>
 </footer>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"></script>
