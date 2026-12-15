@@ -153,6 +153,38 @@ def _ydl_opts(extra: dict | None = None) -> dict:
     return opts
 
 
+def _no_login_variants(extra: dict) -> list[dict]:
+    """Fallback option sets that need no login/session.
+
+    Public videos should never require an account: if the first attempt
+    (with any configured cookies) hits a sign-in/bot wall, retry as
+    anonymous TV/mobile/web clients, which YouTube serves without login,
+    and retry other sites without cookies + browser impersonation.
+    """
+    variants = []
+    yt_clients = [
+        ["tv", "android_vr", "ios"],
+        ["mweb", "web_safari", "android"],
+        ["tv_embedded", "web_embedded"],
+    ]
+    for clients in yt_clients:
+        o = _ydl_opts(dict(extra))
+        o.pop("cookiefile", None); o.pop("cookiesfrombrowser", None)
+        o["extractor_args"] = {"youtube": {"player_client": clients}}
+        variants.append(o)
+    o = _ydl_opts(dict(extra))
+    o.pop("cookiefile", None); o.pop("cookiesfrombrowser", None)
+    variants.append(o)
+    return variants
+
+
+def _is_login_wall(err: str) -> bool:
+    low = err.lower()
+    return any(k in low for k in ("sign in", "log in", "login", "cookies",
+        "confirm you're not a bot", "confirm you’re not a bot", "403",
+        "forbidden", "age-restricted", "age restricted", "private"))
+
+
 def is_iwantclips(url: str) -> bool:
     host = (urlparse(url).hostname or "").lower()
     return host == "iwantclips.com" or host.endswith(".iwantclips.com")
@@ -215,13 +247,21 @@ def probe(url: str) -> dict:
         if not media:
             raise DownloadError("No public video found in that Telegram post (private channels can't be fetched).")
         return {"title": "Telegram video", "duration": None, "thumbnail": None, "_direct": media}
-    try:
-        with yt_dlp.YoutubeDL(_ydl_opts({"skip_download": True,
-                                        "socket_timeout": 15, "retries": 1,
-                                        "extractor_retries": 1})) as ydl:
-            info = ydl.extract_info(url, download=False)
-    except yt_dlp.utils.DownloadError as e:
-        raise DownloadError(*_friendly(str(e))) from e
+    extra = {"skip_download": True, "socket_timeout": 15, "retries": 1,
+             "extractor_retries": 1}
+    attempts = [_ydl_opts(extra)] + _no_login_variants(extra)
+    info, last_err = None, None
+    for i, opts in enumerate(attempts):
+        try:
+            with yt_dlp.YoutubeDL(opts) as ydl:
+                info = ydl.extract_info(url, download=False)
+            break
+        except yt_dlp.utils.DownloadError as e:
+            last_err = e
+            if not _is_login_wall(str(e)) or i == len(attempts) - 1:
+                break
+    if info is None:
+        raise DownloadError(*_friendly(str(last_err))) from last_err
     if info.get("_type") == "playlist" and info.get("entries"):
         info = next((e for e in info["entries"] if e), info)
     return info
@@ -232,7 +272,7 @@ def _friendly(err: str) -> tuple[str, str]:
     if any(k in low for k in ("private", "login", "sign in", "log in",
                               "age-restricted", "age restricted", "confirm your age",
                               "cookies", "authentication", "403", "forbidden")):
-        return ("This needs a logged-in / age-verified session (private or age-restricted content).", "login")
+        return ("This one is private or age-restricted, so the site itself blocks it. Public videos download here with no login.", "login")
     if "unsupported url" in low:
         return ("That site isn't supported yet. YouTube, TikTok, Instagram, X, Reddit and 1,000+ others work.", "unsupported")
     if "unavailable" in low or "removed" in low or "deleted" in low:
@@ -273,29 +313,38 @@ def download(url: str, quality: str, out_dir: Path, state: dict) -> Path:
         elif d.get("status") == "finished":
             state.update(stage="Converting", pct=None)
 
-    opts = _ydl_opts({
+    extra = {
         "format": format_selector(quality),
         "outtmpl": str(out_dir / "%(id)s.%(ext)s"),
         "progress_hooks": [hook],
         "merge_output_format": "mp4",
         "writethumbnail": quality == "audio",
-    })
+    }
     if quality == "audio":
-        opts["postprocessors"] = [
+        extra["postprocessors"] = [
             {"key": "FFmpegExtractAudio", "preferredcodec": "mp3", "preferredquality": "320"},
             {"key": "EmbedThumbnail"},
             {"key": "FFmpegMetadata"},
         ]
-    try:
-        with yt_dlp.YoutubeDL(opts) as ydl:
-            info = ydl.extract_info(target, download=True)
-            path = Path(ydl.prepare_filename(info))
-    except DownloadCancelled:
-        raise
-    except yt_dlp.utils.DownloadError as e:
-        if state.get("cancelled"):
-            raise DownloadCancelled() from e
-        raise DownloadError(*_friendly(str(e))) from e
+    attempts = [_ydl_opts(extra)] + _no_login_variants(extra)
+    path, last_err = None, None
+    for i, opts in enumerate(attempts):
+        try:
+            with yt_dlp.YoutubeDL(opts) as ydl:
+                info = ydl.extract_info(target, download=True)
+                path = Path(ydl.prepare_filename(info))
+            break
+        except DownloadCancelled:
+            raise
+        except yt_dlp.utils.DownloadError as e:
+            if state.get("cancelled"):
+                raise DownloadCancelled() from e
+            last_err = e
+            if not _is_login_wall(str(e)) or i == len(attempts) - 1:
+                break
+            state.update(stage="Retrying without login", pct=None)
+    if path is None:
+        raise DownloadError(*_friendly(str(last_err))) from last_err
 
     if quality == "audio":
         path = path.with_suffix(".mp3")

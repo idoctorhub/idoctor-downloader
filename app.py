@@ -612,7 +612,7 @@ INDEX_HTML = r"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>idoctorhub — Downloader & Telegram Bot</title>
-<meta name="description" content="idoctorhub downloader and Telegram bot. YouTube, TikTok, Instagram, X, Facebook, Reddit, Google Drive and Google Docs — public or shared private files. Free, no sign-up.">
+<meta name="description" content="idoctorhub downloader and Telegram bot. YouTube, TikTok, Instagram, X, Facebook, Reddit, Google Drive and Google Docs — public or shared private files. Free, no login needed.">
 <link rel="icon" type="image/svg+xml" href="/static/logo.svg">
 <meta property="og:title" content="idoctorhub — Downloader & Telegram Bot">
 <meta property="og:description" content="Paste a link. Download anything. Developed for Pakistan.">
@@ -1091,7 +1091,7 @@ header span{color:var(--muted)}
 <section class="hero panel" id="top"><img class="hero-ghost" src="/static/logo.svg" alt="" aria-hidden="true">
   <img class="logo-big" src="/static/logo.svg" alt="idoctorhub logo">
   <h1>Paste a link.<br><em>Download anything.</em></h1>
-  <p class="lede">The idoctorhub universe — a quiet, fast downloader for video, audio, Google Drive files and Google Docs, public or shared private. Free, no sign-up.</p>
+  <p class="lede">The idoctorhub universe — a quiet, fast downloader for video, audio, Google Drive files and Google Docs, public or shared private. Free — no login needed.</p>
   <div class="cta">
     <a class="btn gold" href="#download">Start downloading</a>
     <a class="btn line" href="https://t.me/idoctorhub_bot">Open Telegram bot</a>
@@ -1174,7 +1174,7 @@ header span{color:var(--muted)}
     <div class="stat reveal"><b>1,000+</b><span>supported sites</span></div>
     <div class="stat reveal"><b>4K</b><span>max video quality</span></div>
     <div class="stat reveal"><b>All</b><span>downloaders, all working</span></div>
-    <div class="stat reveal"><b>Free</b><span>no sign-up needed</span></div>
+    <div class="stat reveal"><b>Free</b><span>no login needed</span></div>
   </div>
 </section>
 
