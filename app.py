@@ -769,6 +769,23 @@ section.door:after{content:attr(data-door);position:absolute;top:-13px;left:50%;
 .hero{min-height:92vh}
 .q-best{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#171208;border-color:transparent;font-weight:750}
 button.platform-card{font:inherit;text-align:left;cursor:pointer;width:100%}
+
+/* ===== Tabs: one thing at a time, no long scroll ===== */
+.tabbar{position:sticky;top:92px;z-index:49;display:flex;gap:8px;overflow-x:auto;
+ padding:10px 4px;margin-top:14px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.tabbar::-webkit-scrollbar{display:none}
+.tab{flex:0 0 auto;border:1px solid var(--line);background:rgba(10,9,8,.72);color:var(--muted);
+ border-radius:999px;padding:11px 20px;font-size:14.5px;font-weight:600;cursor:pointer;
+ backdrop-filter:blur(14px);transition:all .2s}
+.tab:hover{color:var(--text);border-color:var(--gold)}
+.tab.active{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#171208;border-color:transparent}
+section.panel{display:none}
+section.panel.active{display:block;animation:rise .45s ease both}
+section.hero.panel{min-height:68vh}
+section.door{margin-top:26px}
+.panel.active .reveal{opacity:1;transform:none;transition:opacity .6s ease,transform .6s ease}
+footer{margin-top:44px}
+@media(max-width:680px){.tabbar{top:86px}.tab{padding:10px 16px;font-size:13.5px}}
 </style></head><body>
 <a class="skip" href="#download">Skip to downloader</a>
 <div id="loader" role="status" aria-label="Loading idoctorhub portfolio">
@@ -799,13 +816,19 @@ button.platform-card{font:inherit;text-align:left;cursor:pointer;width:100%}
 <header>
   <img class="logo" src="/static/logo.svg" alt="idoctorhub logo">
   <div><b>idoctorhub</b><span>Digital universe</span></div>
-  <nav aria-label="Main">
-    <a href="#download">Downloader</a><a href="#platforms">Platforms</a><a href="#about">About</a><a href="#projects">Projects</a>
-    <a href="#services">Services</a><a href="#contact">Contact</a>
-  </nav>
 </header>
+<nav class="tabbar" aria-label="Tabs" role="tablist">
+  <button type="button" class="tab" role="tab" data-tab="top">Home</button>
+  <button type="button" class="tab" role="tab" data-tab="download">Downloader</button>
+  <button type="button" class="tab" role="tab" data-tab="platforms">Platforms</button>
+  <button type="button" class="tab" role="tab" data-tab="about">About</button>
+  <button type="button" class="tab" role="tab" data-tab="skills">Skills</button>
+  <button type="button" class="tab" role="tab" data-tab="projects">Projects</button>
+  <button type="button" class="tab" role="tab" data-tab="services">Services</button>
+  <button type="button" class="tab" role="tab" data-tab="contact">Contact</button>
+</nav>
 
-<section class="hero" id="top">
+<section class="hero panel" id="top">
   <img class="logo-big" src="/static/logo.svg" alt="idoctorhub logo">
   <h1>Paste a link.<br><em>Download anything.</em></h1>
   <p class="lede">The idoctorhub universe — a quiet, fast downloader for video, audio, Google Drive files and Google Docs, public or shared private. Free, no sign-up.</p>
@@ -813,10 +836,9 @@ button.platform-card{font:inherit;text-align:left;cursor:pointer;width:100%}
     <a class="btn gold" href="#download">Start downloading</a>
     <a class="btn line" href="https://t.me/idoctorhub_bot">Open Telegram bot</a>
   </div>
-  <div class="scroll-hint" aria-hidden="true">Scroll</div>
 </section>
 
-<section class="door" data-door="Door 01 · Downloader" id="download" aria-label="Downloader">
+<section class="door panel" data-door="Door 01 · Downloader" id="download" aria-label="Downloader">
   <p class="eyebrow reveal">The Downloader</p>
   <h2 class="title reveal">One link. <em>Every format.</em></h2>
   <p class="sub reveal">YouTube, TikTok, Instagram, X, Facebook, Reddit, Google Drive &amp; Docs — and 1,000+ sites. Video up to 4K, MP3 audio, Google Drive folders as ZIP, Docs/Sheets/Slides in every format.</p>
@@ -843,7 +865,7 @@ button.platform-card{font:inherit;text-align:left;cursor:pointer;width:100%}
   </div>
 </section>
 
-<section class="door" data-door="Door 02 · Platforms" id="platforms" aria-label="Supported platforms">
+<section class="door panel" data-door="Door 02 · Platforms" id="platforms" aria-label="Supported platforms">
   <p class="eyebrow reveal">Supported Platforms</p>
   <h2 class="title reveal">Every link. <em>One hub.</em></h2>
   <p class="sub reveal">Paste any supported link below — it fetches instantly and downloads in the quality you pick. Plus 1,000+ more sites.</p>
@@ -878,7 +900,7 @@ button.platform-card{font:inherit;text-align:left;cursor:pointer;width:100%}
   </div>
 </section>
 
-<section class="door" data-door="Door 03 · About" id="about" aria-label="About">
+<section class="door panel" data-door="Door 03 · About" id="about" aria-label="About">
   <p class="eyebrow reveal">About</p>
   <h2 class="title reveal">A small hub, <em>built with intent.</em></h2>
   <p class="about reveal" style="margin-top:22px"><b>idoctorhub</b> began as a Telegram downloader bot and grew into a family of tools — bot, website, news and feedback channels — sharing one engine and one promise: paste a link, choose a format, save the file. No accounts, no noise, files deleted from the server within the hour.</p>
@@ -890,7 +912,7 @@ button.platform-card{font:inherit;text-align:left;cursor:pointer;width:100%}
   </div>
 </section>
 
-<section class="door" data-door="Door 04 · Skills" id="skills" aria-label="Skills">
+<section class="door panel" data-door="Door 04 · Skills" id="skills" aria-label="Skills">
   <p class="eyebrow reveal">Skills</p>
   <h2 class="title reveal">Crafted in <em>code.</em></h2>
   <p class="sub reveal">The stack behind the hub.</p>
@@ -906,7 +928,7 @@ button.platform-card{font:inherit;text-align:left;cursor:pointer;width:100%}
   </div>
 </section>
 
-<section class="door" data-door="Door 05 · Projects" id="projects" aria-label="Projects">
+<section class="door panel" data-door="Door 05 · Projects" id="projects" aria-label="Projects">
   <p class="eyebrow reveal">Projects</p>
   <h2 class="title reveal">idoctorhub <em>Projects</em></h2>
   <p class="sub reveal">One hub for every downloader — bot, website and channels.</p>
@@ -924,7 +946,7 @@ button.platform-card{font:inherit;text-align:left;cursor:pointer;width:100%}
   </div>
 </section>
 
-<section class="door" data-door="Door 06 · Services" id="services" aria-label="Services">
+<section class="door panel" data-door="Door 06 · Services" id="services" aria-label="Services">
   <p class="eyebrow reveal">Services</p>
   <h2 class="title reveal">What the hub <em>does for you.</em></h2>
   <p class="sub reveal"></p>
@@ -935,7 +957,7 @@ button.platform-card{font:inherit;text-align:left;cursor:pointer;width:100%}
   </div>
 </section>
 
-<section class="door contact" data-door="Door 07 · Contact" id="contact" aria-label="Contact">
+<section class="door panel contact" data-door="Door 07 · Contact" id="contact" aria-label="Contact">
   <p class="eyebrow reveal">Contact</p>
   <h2 class="title reveal">Say <em>hello.</em></h2>
   <p class="sub reveal">Feedback, ideas and new downloader requests are welcome.</p>
@@ -1061,40 +1083,43 @@ $("cancel").onclick=()=>{if(jobId)fetch("/api/job/"+jobId+"/cancel",{method:"POS
     });
   }
 
-  /* Lenis smooth scroll + GSAP ScrollTrigger reveals */
-  var lenis=null;
-  if(!reduced && typeof Lenis!=='undefined'){
-    lenis=new Lenis({duration:1.15,smoothWheel:true});
-    function raf(t){ lenis.raf(t); requestAnimationFrame(raf); }
-    requestAnimationFrame(raf);
-    document.querySelectorAll('a[href^="#"]').forEach(function(a){
-      a.addEventListener('click',function(e){
-        var target=document.querySelector(a.getAttribute('href'));
-        if(target){ e.preventDefault(); lenis.scrollTo(target,{offset:-70}); }
-      });
+  /* Tabs: every thing on its own tab — no long scrolling */
+  var tabIds=['top','download','platforms','about','skills','projects','services','contact'];
+  window.showTab=function(id){
+    if(tabIds.indexOf(id)<0) id='download';
+    tabIds.forEach(function(t){
+      var el=document.getElementById(t);
+      if(el) el.classList.toggle('active', t===id);
     });
-  }
-  if(!reduced && typeof gsap!=='undefined' && typeof ScrollTrigger!=='undefined'){
-    gsap.registerPlugin(ScrollTrigger);
-    if(lenis){ lenis.on('scroll',ScrollTrigger.update); }
-    gsap.utils.toArray('.reveal').forEach(function(el){
-      gsap.to(el,{opacity:1,y:0,duration:1,ease:'power3.out',
-        scrollTrigger:{trigger:el,start:'top 88%'}});
+    document.querySelectorAll('.tab').forEach(function(b){
+      var on=b.dataset.tab===id;
+      b.classList.toggle('active',on);
+      b.setAttribute('aria-selected',on?'true':'false');
+      if(on) b.scrollIntoView({block:'nearest',inline:'center',behavior:reduced?'auto':'smooth'});
     });
-    gsap.to('.hero .logo-big',{y:-14,rotate:4,ease:'none',
-      scrollTrigger:{trigger:'.hero',start:'top top',end:'bottom top',scrub:true}});
-  }else{
-    document.documentElement.classList.add('no-anim');
-  }
-
-
+    if(location.hash!=='#'+id) history.replaceState(null,'','#'+id);
+    window.scrollTo({top:0,behavior:reduced?'auto':'smooth'});
+  };
+  document.querySelectorAll('.tab').forEach(function(b){
+    b.addEventListener('click',function(){ showTab(b.dataset.tab); });
+  });
+  document.querySelectorAll('a[href^="#"]').forEach(function(a){
+    a.addEventListener('click',function(e){
+      var id=a.getAttribute('href').slice(1);
+      if(tabIds.indexOf(id)>=0){ e.preventDefault(); showTab(id); }
+    });
+  });
+  window.addEventListener('hashchange',function(){
+    showTab(location.hash.slice(1)||'download');
+  });
+  showTab(location.hash.slice(1)||'download');
 
   /* Supported Platforms tab: paste there -> fetch + download in Door 01 */
   var input=document.getElementById('url'), input2=document.getElementById('url2');
   function useSecondBar(){
     var v=input2.value.trim(); if(!v) return;
     input.value=v; syncClear();
-    document.getElementById('download').scrollIntoView({behavior:reduced?'auto':'smooth',block:'center'});
+    showTab('download');
     fetchInfo();
   }
   if(input2){
