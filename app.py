@@ -911,6 +911,52 @@ footer a{color:var(--red)}
 @media(max-width:680px){h1{font-size:56px}.tabbar{top:70px}section.door{padding-top:44px}}
 @media(prefers-reduced-motion:reduce){.skills-track{animation:none}section.panel.active{animation:none}#cursor{display:none}}
 .logo,.logo-big,footer img,.loader-top img{border-radius:14%!important;border:1px solid var(--line)}
+
+/* ===== Mobile & tablet fixes ===== */
+@media(max-width:1024px){ /* tablet */
+ .wrap{max-width:920px;padding:18px 18px 56px}
+ h1{font-size:clamp(52px,9vw,84px)}
+ h2.title{font-size:clamp(36px,6vw,54px)}
+ .grid{grid-template-columns:repeat(2,1fr)}
+ #projects .card{flex-basis:min(320px,72vw)}
+ .hero{min-height:62vh}
+}
+@media(max-width:768px){
+ .wrap{padding:12px 14px 48px}
+ header{padding:10px 2px;gap:10px}
+ header .logo{width:38px;height:38px}
+ header b{font-size:15px}
+ header span{font-size:9.5px}
+ .tabbar{top:60px;margin-top:10px;padding-bottom:8px;gap:2px}
+ .tab{padding:9px 11px;font-size:11px;letter-spacing:.1em}
+ section.door{padding:40px 0 22px;margin-top:24px}
+ .hero{min-height:58vh;padding-top:30px}
+ .hero .logo-big{width:84px;height:84px}
+ h1{font-size:clamp(44px,13vw,64px);margin:22px 0 12px}
+ h2.title{font-size:clamp(32px,9vw,44px)}
+ .lede{font-size:15.5px}
+ .cta{gap:10px}.btn{padding:13px 20px}
+ .box{padding:16px}
+ .row{flex-direction:column}
+ .row input{width:100%}
+ .row button{width:100%;padding:14px}
+ .media{flex-direction:column}
+ .media img{width:100%}
+ .qualities .q{flex:1 1 42%;padding:13px 10px}
+ .grid{grid-template-columns:1fr}
+ #projects .card{flex-basis:84vw}
+ .card{padding:30px 20px}
+ .stats{grid-template-columns:repeat(2,1fr)}
+ .skill{font-size:24px;padding:0 20px}
+ .loader-name{font-size:clamp(44px,14vw,72px)}
+ footer{font-size:11.5px;padding-top:26px}
+}
+@media(max-width:420px){
+ .tab{padding:8px 9px;font-size:10.5px}
+ h1{font-size:42px}
+ .stats{grid-template-columns:1fr 1fr;gap:10px}
+ .stat{padding:14px 8px}
+}
 </style></head><body>
 <a class="skip" href="#download">Skip to downloader</a>
 <div id="loader" role="status" aria-label="Loading idoctorhub">
@@ -1097,8 +1143,8 @@ footer a{color:var(--red)}
   <div class="clock" id="clock" aria-label="Current time in Islamabad, Pakistan">--:--:-- PKT</div>
   <div>Prefer Telegram? <a href="https://t.me/idoctorhub_bot">@idoctorhub_bot</a> · <a href="https://t.me/iDoctorNews">News</a> · <a href="https://t.me/iDoctorhub_feedback">Feedback</a></div>
   <div style="margin-top:8px">Only download content you have the right to save. Files are deleted from the server within 1 hour.</div>
-  <div style="margin-top:18px;letter-spacing:.14em">© 2026 IDOCTORHUB. ALL RIGHTS RESERVED.</div>
-  <div style="margin-top:8px;letter-spacing:.22em">DEVELOPED FOR PAKISTAN&nbsp;&nbsp;<svg width="26" height="18" viewBox="0 0 30 20" role="img" aria-label="Flag of Pakistan" style="vertical-align:-3px;border:1px solid rgba(242,239,233,.25)"><rect width="30" height="20" fill="#01411C"/><rect width="7.5" height="20" fill="#F2EFE9"/><circle cx="19.5" cy="10" r="4.6" fill="#F2EFE9"/><circle cx="21.3" cy="9" r="3.9" fill="#01411C"/><path d="M23.6 5.2l.7 1.9 2 .1-1.6 1.2.5 1.9-1.6-1.1-1.6 1.1.5-1.9-1.6-1.2 2-.1z" fill="#F2EFE9"/></svg></div>
+  <div style="margin-top:18px;font-size:14px">© 2026 idoctorhub. All rights reserved.</div>
+  <div style="margin-top:10px;font-size:16px;font-family:var(--sans);color:var(--text)">Developed for 🇵🇰 with ❤️ by 🌍</div>
 </footer>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"></script>
