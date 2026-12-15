@@ -1036,17 +1036,27 @@ footer .foot-brand{display:flex;align-items:center;justify-content:center;gap:12
 footer .foot-brand img{margin:0;width:40px;height:40px}
 @media(max-width:768px){.loader-logo{width:92px;height:92px}.hero-ghost{width:130vw}}
 @media(prefers-reduced-motion:reduce){.loader-logo{animation:none}}
+
+/* loader logo draw-in reveal + navbar logo polish */
+.loader-logo{animation:logoDraw 1.25s cubic-bezier(.7,0,.2,1) both}
+@keyframes logoDraw{
+ from{opacity:0;clip-path:inset(100% 0 0 0);transform:translateY(26px) scale(.96)}
+ 55%{opacity:1}
+ to{opacity:1;clip-path:inset(0 0 0 0);transform:none}}
+header .logo{width:42px;height:42px;border-radius:11px!important}
+header b{font-family:var(--display);font-size:19px;letter-spacing:.2em}
+header span{color:var(--muted)}
+@media(prefers-reduced-motion:reduce){.loader-logo{animation:none}}
 </style></head><body>
 <a class="skip" href="#download">Skip to downloader</a>
 <div id="loader" role="status" aria-label="Loading idoctorhub">
   <div class="loader-in">
     <div class="loader-top">
-      <img src="/static/logo.svg" alt="idoctorhub logo">
       <b>idoctorhub</b>
       <span>Est. 2026 — Pakistan</span>
     </div>
     <div class="loader-mid"><img class="loader-logo" src="/static/logo.svg" alt="idoctorhub logo">
-      <p class="eyebrow">Digital Universe</p>
+      <p class="eyebrow">Cinematic Darkroom</p>
       <div class="loader-name">idoctor<span class="outline">hub</span></div>
       <p class="loader-role"><b>Downloader</b> · Bot · Cinematic Darkroom</p>
     </div>
@@ -1065,7 +1075,7 @@ footer .foot-brand img{margin:0;width:40px;height:40px}
 <div class="wrap">
 <header>
   <img class="logo" src="/static/logo.svg" alt="idoctorhub logo">
-  <div><b>idoctorhub</b><span>Digital universe</span></div>
+  <div><b>idoctorhub</b><span>Downloader · Bot</span></div>
 </header>
 <nav class="tabbar" aria-label="Tabs" role="tablist">
   <button type="button" class="tab" role="tab" data-tab="top">Home</button>
