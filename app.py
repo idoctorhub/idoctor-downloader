@@ -997,6 +997,16 @@ input{font-size:16px} /* stops iOS auto-zoom */
  header b{font-size:14px}
  .qualities .q{flex:1 1 100%}
 }
+
+/* door labels removed; downloader fully visible */
+section.door:after{display:none!important;content:none!important}
+section.door{padding-top:30px;margin-top:18px;border-top:0}
+@media(max-width:768px){
+ section.door{padding-top:22px;margin-top:10px}
+ .eyebrow{margin-bottom:10px}
+ h2.title{margin-bottom:4px}
+ .sub{margin-bottom:20px}
+}
 </style></head><body>
 <a class="skip" href="#download">Skip to downloader</a>
 <div id="loader" role="status" aria-label="Loading idoctorhub">
