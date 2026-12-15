@@ -12,6 +12,7 @@ RUN ln -s /usr/local/lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY app.py downloader.py media_tools.py logo.jpg logo.svg ./
+COPY static/miniapp.html static/
 RUN mkdir -p downloads static
 ENV PORT=8080
 EXPOSE 8080
