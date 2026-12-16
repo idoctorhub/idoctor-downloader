@@ -1308,14 +1308,16 @@ async function startDownload(quality){
   const r=await fetch("/api/download",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url:currentUrl,quality})});
   const d=await r.json();
   if(!r.ok){showMsg(d.error||"Download failed.");$("progress").style.display="none";document.querySelectorAll(".q").forEach(b=>b.disabled=false);return}
-  jobId=d.job;clearInterval(poller);poller=setInterval(poll,400);poll();
+  jobId=d.job;window._dlStart=Date.now();clearInterval(poller);poller=setInterval(poll,400);poll();
 }
 async function poll(){
   const r=await fetch("/api/job/"+jobId);const d=await r.json();
   if(d.pct!=null){$("fill").style.width=Math.min(100,d.pct)+"%";$("pct").textContent=Math.floor(Math.min(100,d.pct))+"%"}
   $("stage").textContent=d.stage||"Working";
+  const el=Math.floor((Date.now()-(window._dlStart||Date.now()))/1000);
+  const mmss=v=>Math.floor(v/60)+":"+String(Math.floor(v%60)).padStart(2,"0");
   $("speed").textContent=[d.downloaded?fmtSize(d.downloaded)+(d.total?" / "+fmtSize(d.total):""):"",
-    fmtSpeed(d.speed),d.eta?"ETA "+d.eta+"s":""].filter(Boolean).join(" · ");
+    fmtSpeed(d.speed),d.eta?"ETA "+mmss(d.eta):"","⏱ "+mmss(el)].filter(Boolean).join(" · ");
   if(d.status==="done"){clearInterval(poller);$("fill").style.width="100%";$("pct").textContent="100%";$("stage").textContent="Done ✓ "+fmtSize(d.size);
     $("save").href="/api/file/"+jobId;$("save").style.display="block";$("cancel").style.display="none";
     const a=document.createElement("a");a.href="/api/file/"+jobId;a.download="";document.body.appendChild(a);a.click();a.remove();
