@@ -157,7 +157,7 @@ def _ydl_opts(extra: dict | None = None) -> dict:
 
 
 def _no_login_variants(extra: dict) -> list[dict]:
-    """Fallback option sets that need no login/session.
+    """Fallback anonymous option sets.
 
     Public videos should never require an account: if the first attempt
     (with any configured cookies) hits a sign-in/bot wall, retry as
@@ -287,7 +287,7 @@ def _friendly(err: str) -> tuple[str, str]:
                               "cookies", "authentication", "403", "forbidden")):
         if "private" in low or "age" in low:
             return ("This one is private or age-restricted, so the site itself blocks it.", "login")
-        return ("The site is blocking this server right now. Try again in a minute — no login is needed for public videos.", "login")
+        return ("The site is blocking this server right now. Try again in a minute.", "login")
     if "requested format" in low or "no video formats" in low:
         return ("That site didn't offer a downloadable format from here. Try again in a minute, or try another link.", "generic")
     if "unsupported url" in low:
@@ -366,7 +366,7 @@ def download(url: str, quality: str, out_dir: Path, state: dict) -> Path:
             last_err = e
             if not _is_login_wall(str(e)) or i == len(attempts) - 1:
                 break
-            state.update(stage="Retrying (no login)", pct=None)
+            state.update(stage="Retrying…", pct=None)
     if path is None:
         raise DownloadError(*_friendly(str(last_err))) from last_err
 
