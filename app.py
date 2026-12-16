@@ -606,7 +606,7 @@ async def api_feedback(request: web.Request) -> web.Response:
     now = time.time()
     if now - FEEDBACK_LAST.get(ip, 0) < 300:
         wait = int(300 - (now - FEEDBACK_LAST[ip]))
-        return web.json_response({"error": f"One feedback every 5 minutes — try again in {wait // 60}:{wait % 60:02d}."}, status=429)
+        return web.json_response({"error": f"One feedback every 5 minutes — try again in {wait // 60}:{wait % 60:02d}.", "retry_after": wait}, status=429)
     try:
         data = await request.json()
     except Exception:
@@ -1659,10 +1659,15 @@ if(msg.length<3){st.textContent='Write a little more first.';return;}
 fbBtn.disabled=true;fbBtn.textContent='Sending…';st.textContent='';
 try{var r=await fetch('/api/feedback',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:document.getElementById('fbName').value.trim(),message:msg})});
 var d=await r.json();
+var wait=d.retry_after||0;
 if(r.ok){st.textContent='✅ Feedback sent. Thank you!';document.getElementById('fbMsg').value='';}
-else st.textContent=d.error||'Could not send. Try again.';}
-catch(e){st.textContent='Could not send. Try again.';}
-fbBtn.disabled=false;fbBtn.textContent='Send feedback';};
+else st.textContent=d.error||'Could not send. Try again.';
+if(wait>0){var end=Date.now()+wait*1000;fbBtn.disabled=true;
+var iv=setInterval(function(){var left=Math.ceil((end-Date.now())/1000);
+if(left<=0){clearInterval(iv);fbBtn.disabled=false;fbBtn.textContent='Send feedback';st.textContent='';}
+else fbBtn.textContent='⏳ Next feedback in '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0');},250);}
+else{fbBtn.disabled=false;fbBtn.textContent='Send feedback';}}
+catch(e){st.textContent='Could not send. Try again.';fbBtn.disabled=false;fbBtn.textContent='Send feedback';}};
 if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(function(){});}
 var _installPrompt=null;
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();_installPrompt=e;var b=document.getElementById('installApp');if(b)b.style.display='';});
