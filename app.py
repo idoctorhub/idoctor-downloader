@@ -596,6 +596,8 @@ async def cleanup_loop() -> None:
 
 
 FEEDBACK_LAST: dict[str, float] = {}
+FEEDBACK_QUEUE: list[dict] = []
+_FEEDBACK_SECRET_HASH = "b9c25c52b0da895997b83fbe89320f42ba5b997ce5133c39fd8d2a8153f8ac8b"
 
 async def api_feedback(request: web.Request) -> web.Response:
     """Website feedback -> iDoctor Feedback group via the bot.
@@ -613,25 +615,32 @@ async def api_feedback(request: web.Request) -> web.Response:
     msg = str(data.get("message", "")).strip()[:2000]
     if len(msg) < 3:
         return web.json_response({"error": "Write a little more first."}, status=400)
-    token = os.getenv("BOT_TOKEN", "").strip()
-    chat = os.getenv("FEEDBACK_CHAT_ID", "").strip()
-    if not token or not chat:
-        return web.json_response({"error": "Feedback is not connected yet. Try the Telegram bot."}, status=503)
-    text = "🌐 Website feedback\n" + (f"👤 {name}\n" if name else "") + f"💬 {msg}"
-    def _send() -> bool:
-        body = urllib.parse.urlencode({"chat_id": chat, "text": text}).encode()
-        req = urllib.request.Request(f"https://api.telegram.org/bot{token}/sendMessage", data=body)
-        with urllib.request.urlopen(req, timeout=15) as r:
-            return r.status == 200
-    try:
-        ok = await asyncio.to_thread(_send)
-    except Exception:
-        ok = False
-    if not ok:
-        return web.json_response({"error": "Could not send right now. Try again in a minute."}, status=502)
+    FEEDBACK_QUEUE.append({"id": secrets.token_hex(8), "name": name, "message": msg, "time": now})
+    del FEEDBACK_QUEUE[:-100]
     FEEDBACK_LAST[ip] = now
     return web.json_response({"ok": True})
 
+
+
+def _feedback_authorized(request: web.Request) -> bool:
+    import hashlib as _hl
+    given = request.headers.get("X-Feedback-Secret", "")
+    return bool(given) and _hl.sha256(given.encode()).hexdigest() == _FEEDBACK_SECRET_HASH
+
+async def api_feedback_queue(request: web.Request) -> web.Response:
+    if not _feedback_authorized(request):
+        return web.json_response({"error": "unauthorized"}, status=401)
+    return web.json_response({"items": FEEDBACK_QUEUE})
+
+async def api_feedback_ack(request: web.Request) -> web.Response:
+    if not _feedback_authorized(request):
+        return web.json_response({"error": "unauthorized"}, status=401)
+    try:
+        ids = set((await request.json()).get("ids", []))
+    except Exception:
+        ids = set()
+    FEEDBACK_QUEUE[:] = [i for i in FEEDBACK_QUEUE if i["id"] not in ids]
+    return web.json_response({"ok": True, "left": len(FEEDBACK_QUEUE)})
 
 async def on_startup(app: web.Application) -> None:
     asyncio.create_task(cleanup_loop())
@@ -667,6 +676,8 @@ def main() -> None:
         app.router.add_static("/static", BASE / "static")
     app.router.add_post("/api/probe", api_probe)
     app.router.add_post("/api/feedback", api_feedback)
+    app.router.add_get("/api/feedback/queue", api_feedback_queue)
+    app.router.add_post("/api/feedback/ack", api_feedback_ack)
     app.router.add_post("/api/download", api_download)
     app.router.add_get("/api/job/{job}", api_job)
     app.router.add_post("/api/job/{job}/cancel", api_cancel)
