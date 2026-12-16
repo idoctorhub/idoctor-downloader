@@ -1,0 +1,34 @@
+name: Build IPA
+on:
+  workflow_dispatch:
+  push:
+    paths: ["ios/**", ".github/workflows/build-ipa.yml"]
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate project
+        working-directory: ios
+        run: xcodegen generate
+      - name: Build unsigned app
+        working-directory: ios
+        run: |
+          xcodebuild -project idoctorhub.xcodeproj -scheme idoctorhub \
+            -configuration Release -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            build
+      - name: Package IPA
+        working-directory: ios
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/idoctorhub.app Payload/
+          zip -qr idoctorhub.ipa Payload
+          ls -lh idoctorhub.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: idoctorhub-ipa
+          path: ios/idoctorhub.ipa
