@@ -1131,6 +1131,26 @@ header .logo{width:42px;height:42px;border-radius:11px!important}
 header b{font-family:var(--display);font-size:19px;letter-spacing:.2em}
 header span{color:var(--muted)}
 @media(prefers-reduced-motion:reduce){.loader-logo{animation:none}}
+
+/* App mode (installed PWA / APK): native app vibe */
+#appbar,#appnav{display:none}
+body.app-mode header,body.app-mode .tabbar,body.app-mode footer,body.app-mode .hero{display:none!important}
+body.app-mode{padding-top:64px;padding-bottom:86px}
+body.app-mode #appbar{display:flex;position:fixed;top:0;left:0;right:0;z-index:60;align-items:center;gap:10px;
+ padding:12px 16px;padding-top:calc(12px + env(safe-area-inset-top));background:rgba(10,10,11,.94);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+#appbar img{width:34px;height:34px;border-radius:9px}
+#appbar b{font-family:var(--display);letter-spacing:.18em;font-size:16px}
+#appbar span{color:var(--muted);font-size:12px;display:block;letter-spacing:.08em}
+body.app-mode #appnav{display:flex;position:fixed;bottom:0;left:0;right:0;z-index:60;background:rgba(10,10,11,.96);
+ backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:8px 6px calc(8px + env(safe-area-inset-bottom))}
+#appnav button{flex:1;background:none;border:0;color:var(--muted);font:inherit;font-size:11px;letter-spacing:.06em;
+ display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;border-radius:12px;cursor:pointer}
+#appnav button svg{width:22px;height:22px}
+#appnav button.on{color:#FF3B30}
+#appnav button:active{transform:scale(.94)}
+body.app-mode section.door{padding-top:26px}
+body.app-mode .title{font-size:42px}
+body.app-mode .box{border-radius:20px}
 </style></head><body>
 <a class="skip" href="#download">Skip to downloader</a>
 <div id="loader" role="status" aria-label="Loading idoctorhub">
@@ -1170,6 +1190,13 @@ header span{color:var(--muted)}
   <button type="button" class="tab" role="tab" data-tab="projects">Projects</button>
   <button type="button" class="tab" role="tab" data-tab="services">Services</button>
   <button type="button" class="tab" role="tab" data-tab="contact">Contact</button>
+</nav>
+<div id="appbar"><img src="/static/logo.svg" alt=""><div><b>IDOCTORHUB</b><span>Downloader</span></div></div>
+<nav id="appnav" aria-label="App">
+ <button type="button" data-app-tab="download" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M4 20h16"/></svg>Download</button>
+ <button type="button" data-app-tab="platforms"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Platforms</button>
+ <button type="button" data-app-tab="projects"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.5l5 2.5-5 2.5z" fill="currentColor" stroke="none"/></svg>Projects</button>
+ <button type="button" data-app-tab="contact"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5z"/></svg>Feedback</button>
 </nav>
 
 <section class="hero panel" id="top"><img class="hero-ghost" src="/static/logo.svg" alt="" aria-hidden="true">
@@ -1668,6 +1695,25 @@ if(left<=0){clearInterval(iv);fbBtn.disabled=false;fbBtn.textContent='Send feedb
 else fbBtn.textContent='⏳ Next feedback in '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0');},250);}
 else{fbBtn.disabled=false;fbBtn.textContent='Send feedback';}}
 catch(e){st.textContent='Could not send. Try again.';fbBtn.disabled=false;fbBtn.textContent='Send feedback';}};
+
+(function(){
+ var appMode = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone ||
+   new URLSearchParams(location.search).get('app')==='1' || localStorage.getItem('idoctor-app')==='1';
+ if(new URLSearchParams(location.search).get('app')==='1') localStorage.setItem('idoctor-app','1');
+ if(!appMode) return;
+ document.body.classList.add('app-mode');
+ function go(tab){
+   var btn=document.querySelector('.tab[data-tab="'+tab+'"]');
+   if(btn) btn.click();
+   document.querySelectorAll('#appnav button').forEach(function(b){b.classList.toggle('on',b.dataset.appTab===tab);});
+   window.scrollTo({top:0});
+ }
+ document.querySelectorAll('#appnav button').forEach(function(b){
+   b.addEventListener('click',function(){go(b.dataset.appTab);});
+ });
+ setTimeout(function(){go('download');},350);
+})();
+
 if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(function(){});}
 var _installPrompt=null;
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();_installPrompt=e;var b=document.getElementById('installApp');if(b)b.style.display='';});
