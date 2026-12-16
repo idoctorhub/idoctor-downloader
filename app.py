@@ -1346,9 +1346,14 @@ $("cancel").onclick=()=>{if(jobId)fetch("/api/job/"+jobId+"/cancel",{method:"POS
   /* Live clock (Pakistan) */
   var clock=document.getElementById('clock');
   function tick(){ try{
-    clock.textContent=new Date().toLocaleTimeString('en-US',{timeZone:'Asia/Karachi',hour12:true,hour:'numeric',minute:'2-digit'})+' PKT · Islamabad';
+    var now=new Date(), sec=now.getSeconds();
+    var parts=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Karachi',hour12:true,hour:'numeric',minute:'2-digit'}).formatToParts(now);
+    var h='',m='',ap='';
+    parts.forEach(function(x){ if(x.type==='hour')h=x.value; if(x.type==='minute')m=x.value; if(x.type==='dayPeriod')ap=x.value; });
+    var colon='<span style="opacity:'+(sec%2?0:1)+'">:</span>';
+    clock.innerHTML=h+colon+m+' '+ap+' PKT · Islamabad';
   }catch(e){ clock.textContent=new Date().toLocaleTimeString(); } }
-  tick(); setInterval(tick,1000);
+  tick(); setInterval(tick,500);
 
   /* 3D tilt cards */
   if(!reduced && window.matchMedia('(hover:hover)').matches){
