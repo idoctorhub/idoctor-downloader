@@ -1244,7 +1244,7 @@ header span{color:var(--muted)}
 <footer>
   <div class="foot-brand"><img src="/static/logo.svg" alt="idoctorhub logo">
   <b style="color:var(--text);font-family:var(--display);letter-spacing:.22em;font-size:18px">IDOCTORHUB</b></div>
-  <div class="clock" id="clock" aria-label="Current time in Islamabad, Pakistan">--:--:-- PKT</div>
+  <div class="clock" id="clock" aria-label="Current time in Islamabad, Pakistan">--:-- PKT</div>
   <div>Prefer Telegram? <a href="https://t.me/idoctorhub_bot">@idoctorhub_bot</a> · <a href="https://t.me/iDoctorNews">News</a> · <a href="https://t.me/iDoctorhub_feedback">Feedback</a></div>
   <div style="margin-top:8px">Only download content you have the right to save. Files are deleted from the server within 1 hour.</div>
   <div style="margin-top:18px;font-size:14px">© 2026 idoctorhub. All rights reserved.</div>
@@ -1314,10 +1314,9 @@ async function poll(){
   const r=await fetch("/api/job/"+jobId);const d=await r.json();
   if(d.pct!=null){$("fill").style.width=Math.min(100,d.pct)+"%";$("pct").textContent=Math.floor(Math.min(100,d.pct))+"%"}
   $("stage").textContent=d.stage||"Working";
-  const el=Math.floor((Date.now()-(window._dlStart||Date.now()))/1000);
   const mmss=v=>Math.floor(v/60)+":"+String(Math.floor(v%60)).padStart(2,"0");
   $("speed").textContent=[d.downloaded?fmtSize(d.downloaded)+(d.total?" / "+fmtSize(d.total):""):"",
-    fmtSpeed(d.speed),d.eta?"ETA "+mmss(d.eta):"","⏱ "+mmss(el)].filter(Boolean).join(" · ");
+    fmtSpeed(d.speed),d.eta?"ETA "+mmss(d.eta):""].filter(Boolean).join(" · ");
   if(d.status==="done"){clearInterval(poller);$("fill").style.width="100%";$("pct").textContent="100%";$("stage").textContent="Done ✓ "+fmtSize(d.size);
     $("save").href="/api/file/"+jobId;$("save").style.display="block";$("cancel").style.display="none";
     const a=document.createElement("a");a.href="/api/file/"+jobId;a.download="";document.body.appendChild(a);a.click();a.remove();
@@ -1347,7 +1346,7 @@ $("cancel").onclick=()=>{if(jobId)fetch("/api/job/"+jobId+"/cancel",{method:"POS
   /* Live clock (Pakistan) */
   var clock=document.getElementById('clock');
   function tick(){ try{
-    clock.textContent=new Date().toLocaleTimeString('en-US',{timeZone:'Asia/Karachi',hour12:true})+' PKT · Islamabad';
+    clock.textContent=new Date().toLocaleTimeString('en-US',{timeZone:'Asia/Karachi',hour12:true,hour:'numeric',minute:'2-digit'})+' PKT · Islamabad';
   }catch(e){ clock.textContent=new Date().toLocaleTimeString(); } }
   tick(); setInterval(tick,1000);
 
