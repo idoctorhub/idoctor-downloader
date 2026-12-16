@@ -621,7 +621,7 @@ INDEX_HTML = r"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>idoctorhub — Downloader & Telegram Bot</title>
-<meta name="description" content="idoctorhub downloader and Telegram bot. YouTube, TikTok, Instagram, X, Facebook, Reddit, Google Drive and Google Docs — public or shared private files. Free, no login needed.">
+<meta name="description" content="idoctorhub downloader and Telegram bot. YouTube, TikTok, Instagram, X, Facebook, Reddit, Google Drive and Google Docs — public or shared private files. Free for everyone.">
 <link rel="icon" type="image/svg+xml" href="/static/logo.svg">
 <meta property="og:title" content="idoctorhub — Downloader & Telegram Bot">
 <meta property="og:description" content="Paste a link. Download anything. Developed for Pakistan.">
@@ -1100,7 +1100,7 @@ header span{color:var(--muted)}
 <section class="hero panel" id="top"><img class="hero-ghost" src="/static/logo.svg" alt="" aria-hidden="true">
   <img class="logo-big" src="/static/logo.svg" alt="idoctorhub logo">
   <h1>Paste a link.<br><em>Download anything.</em></h1>
-  <p class="lede">The idoctorhub universe — a quiet, fast downloader for video, audio, Google Drive files and Google Docs, public or shared private. Free — no login needed.</p>
+  <p class="lede">The idoctorhub universe — a quiet, fast downloader for video, audio, Google Drive files and Google Docs, public or shared private. Free for everyone.</p>
   <div class="cta">
     <a class="btn gold" href="#download">Start downloading</a>
     <a class="btn line" href="https://t.me/idoctorhub_bot">Open Telegram bot</a>
@@ -1118,17 +1118,17 @@ header span{color:var(--muted)}
       <button class="ghost" id="clear" type="button" aria-label="Clear link" style="display:none">✕</button>
       <button id="fetch" type="button">Fetch</button>
     </div>
+    <div id="progress">
+      <div class="pmeta" style="margin:0 0 6px"><span id="stage">Queued…</span><b id="pct" style="font-family:'IBM Plex Mono',monospace;font-size:20px;color:#FF3B30">0%</b></div>
+      <div class="bar"><i id="fill"></i></div>
+      <div class="pmeta"><span id="speed"></span><button class="ghost" id="cancel" type="button">Cancel</button></div>
+    </div>
     <div id="msg" role="alert"></div>
     <div id="result">
       <div class="media"><img id="thumb" alt=""><div>
         <span class="badge" id="platform"></span><h3 id="title"></h3><div class="meta" id="meta"></div>
       </div></div>
       <div class="qualities" id="qualities"></div>
-      <div id="progress">
-        <div class="bar"><i id="fill"></i></div>
-        <div class="pmeta"><span id="stage">Queued…</span><span id="speed"></span></div>
-        <button class="ghost" id="cancel" type="button">Cancel</button>
-      </div>
       <a id="save"><button type="button" style="width:100%">Save file</button></a>
     </div>
   </div>
@@ -1183,7 +1183,7 @@ header span{color:var(--muted)}
     <div class="stat reveal"><b>1,000+</b><span>supported sites</span></div>
     <div class="stat reveal"><b>4K</b><span>max video quality</span></div>
     <div class="stat reveal"><b>All</b><span>downloaders, all working</span></div>
-    <div class="stat reveal"><b>Free</b><span>no login needed</span></div>
+    <div class="stat reveal"><b>Free</b><span>for everyone</span></div>
   </div>
 </section>
 
@@ -1303,20 +1303,20 @@ async function fetchInfo(){
 }
 async function startDownload(quality){
   showMsg("");$("save").style.display="none";$("progress").style.display="block";
-  $("fill").style.width="0";$("stage").textContent="Queued…";$("speed").textContent="";
+  $("fill").style.width="0";$("pct").textContent="0%";$("cancel").style.display="";$("stage").textContent="Queued…";$("speed").textContent="";
   document.querySelectorAll(".q").forEach(b=>b.disabled=true);
   const r=await fetch("/api/download",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url:currentUrl,quality})});
   const d=await r.json();
   if(!r.ok){showMsg(d.error||"Download failed.");$("progress").style.display="none";document.querySelectorAll(".q").forEach(b=>b.disabled=false);return}
-  jobId=d.job;clearInterval(poller);poller=setInterval(poll,800);poll();
+  jobId=d.job;clearInterval(poller);poller=setInterval(poll,400);poll();
 }
 async function poll(){
   const r=await fetch("/api/job/"+jobId);const d=await r.json();
-  if(d.pct!=null)$("fill").style.width=Math.min(100,d.pct)+"%";
-  $("stage").textContent=(d.stage||"Working")+(d.pct!=null?" · "+Math.floor(d.pct)+"%":"");
+  if(d.pct!=null){$("fill").style.width=Math.min(100,d.pct)+"%";$("pct").textContent=Math.floor(Math.min(100,d.pct))+"%"}
+  $("stage").textContent=d.stage||"Working";
   $("speed").textContent=[d.downloaded?fmtSize(d.downloaded)+(d.total?" / "+fmtSize(d.total):""):"",
     fmtSpeed(d.speed),d.eta?"ETA "+d.eta+"s":""].filter(Boolean).join(" · ");
-  if(d.status==="done"){clearInterval(poller);$("fill").style.width="100%";$("stage").textContent="Done ✓ "+fmtSize(d.size);
+  if(d.status==="done"){clearInterval(poller);$("fill").style.width="100%";$("pct").textContent="100%";$("stage").textContent="Done ✓ "+fmtSize(d.size);
     $("save").href="/api/file/"+jobId;$("save").style.display="block";$("cancel").style.display="none";
     const a=document.createElement("a");a.href="/api/file/"+jobId;a.download="";document.body.appendChild(a);a.click();a.remove();
     document.querySelectorAll(".q").forEach(b=>b.disabled=false)}
