@@ -595,6 +595,44 @@ async def cleanup_loop() -> None:
                 JOBS.pop(job_id, None)
 
 
+FEEDBACK_LAST: dict[str, float] = {}
+
+async def api_feedback(request: web.Request) -> web.Response:
+    """Website feedback -> iDoctor Feedback group via the bot.
+    Needs BOT_TOKEN + FEEDBACK_CHAT_ID secrets in Railway env."""
+    ip = request.remote or "?"
+    now = time.time()
+    if now - FEEDBACK_LAST.get(ip, 0) < 300:
+        wait = int(300 - (now - FEEDBACK_LAST[ip]))
+        return web.json_response({"error": f"One feedback every 5 minutes — try again in {wait // 60}:{wait % 60:02d}."}, status=429)
+    try:
+        data = await request.json()
+    except Exception:
+        data = {}
+    name = str(data.get("name", "")).strip()[:80]
+    msg = str(data.get("message", "")).strip()[:2000]
+    if len(msg) < 3:
+        return web.json_response({"error": "Write a little more first."}, status=400)
+    token = os.getenv("BOT_TOKEN", "").strip()
+    chat = os.getenv("FEEDBACK_CHAT_ID", "").strip()
+    if not token or not chat:
+        return web.json_response({"error": "Feedback is not connected yet. Try the Telegram bot."}, status=503)
+    text = "🌐 Website feedback\n" + (f"👤 {name}\n" if name else "") + f"💬 {msg}"
+    def _send() -> bool:
+        body = urllib.parse.urlencode({"chat_id": chat, "text": text}).encode()
+        req = urllib.request.Request(f"https://api.telegram.org/bot{token}/sendMessage", data=body)
+        with urllib.request.urlopen(req, timeout=15) as r:
+            return r.status == 200
+    try:
+        ok = await asyncio.to_thread(_send)
+    except Exception:
+        ok = False
+    if not ok:
+        return web.json_response({"error": "Could not send right now. Try again in a minute."}, status=502)
+    FEEDBACK_LAST[ip] = now
+    return web.json_response({"ok": True})
+
+
 async def on_startup(app: web.Application) -> None:
     asyncio.create_task(cleanup_loop())
 
@@ -628,6 +666,7 @@ def main() -> None:
     if (BASE / "static").exists():
         app.router.add_static("/static", BASE / "static")
     app.router.add_post("/api/probe", api_probe)
+    app.router.add_post("/api/feedback", api_feedback)
     app.router.add_post("/api/download", api_download)
     app.router.add_get("/api/job/{job}", api_job)
     app.router.add_post("/api/job/{job}/cancel", api_cancel)
@@ -1240,7 +1279,7 @@ header span{color:var(--muted)}
       <p>This site — video, MP3, Google Drive files and Google Docs exports, public or shared private.</p><span class="tag">You are here ↓</span></a>
     <a class="card tilt reveal" href="https://t.me/iDoctorNews"><span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H17v15H6a2 2 0 0 1-2-2z"/><path d="M17 8h2.5A1.5 1.5 0 0 1 21 9.5V17a2 2 0 0 1-2 2"/><rect x="7" y="7" width="4" height="4" rx=".8"/><path d="M13.5 8h2M13.5 10.5h2M7 14h8.5M7 16.8h5.5"/></svg></span><b>iDoctor News</b>
       <p>New downloaders, updates, milestones and launches — announced the moment they happen.</p><span class="tag">Join @iDoctorNews →</span></a>
-    <a class="card tilt reveal" href="https://t.me/iDoctorhub_feedback"><span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5z"/><circle cx="8.2" cy="11.5" r="1.05" fill="currentColor" stroke="none"/><circle cx="12" cy="11.5" r="1.05" fill="currentColor" stroke="none"/><circle cx="15.8" cy="11.5" r="1.05" fill="currentColor" stroke="none"/></svg></span><b>iDoctor Feedback</b>
+    <a class="card tilt reveal" href="#contact"><span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5z"/><circle cx="8.2" cy="11.5" r="1.05" fill="currentColor" stroke="none"/><circle cx="12" cy="11.5" r="1.05" fill="currentColor" stroke="none"/><circle cx="15.8" cy="11.5" r="1.05" fill="currentColor" stroke="none"/></svg></span><b>iDoctor Feedback</b>
       <p>Tell us what to build next. Every message goes straight to the team.</p><span class="tag">Send feedback →</span></a>
     <a class="card tilt reveal" href="https://t.me/idoctorhub_bot"><span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2.2"/><path d="M12 3.8v1.4M12 18.8v1.4M3.8 12h1.4M18.8 12h1.4"/></svg></span><b>All Downloaders</b>
       <p>Vimeo, Twitch, Pinterest, SoundCloud, Threads, Snapchat, LinkedIn, Kick, Rumble, Bilibili and more — every downloader works on this site, free for everyone.</p><span class="tag">Try them all →</span></a>
@@ -1262,8 +1301,11 @@ header span{color:var(--muted)}
   <p class="eyebrow reveal">Contact</p>
   <h2 class="title reveal">Say <em>hello.</em></h2>
   <p class="sub reveal">Feedback, ideas and new downloader requests are welcome.</p>
-  <div class="cta reveal">
-    <a class="btn gold" href="https://t.me/iDoctorhub_feedback">Send feedback</a>
+  <div class="box tilt reveal" style="max-width:640px;margin:0 auto;text-align:left">
+    <input id="fbName" type="text" placeholder="Your name (optional)" maxlength="80" style="width:100%;margin-bottom:10px">
+    <textarea id="fbMsg" rows="4" maxlength="2000" placeholder="Write your feedback, idea or downloader request…" style="width:100%;background:rgba(8,8,7,.8);color:var(--text);border:1px solid var(--line,#333);border-radius:12px;padding:14px;font:inherit;resize:vertical"></textarea>
+    <button id="fbSend" type="button" style="width:100%;margin-top:12px">Send feedback</button>
+    <div id="fbStatus" role="alert" style="margin-top:10px;font-family:var(--mono);font-size:13px"></div>
   </div>
 </section>
 
@@ -1600,6 +1642,16 @@ $("cancel").onclick=()=>{if(jobId)fetch("/api/job/"+jobId+"/cancel",{method:"POS
 })();
 </script>
 <script>
+var fbBtn=document.getElementById('fbSend');
+if(fbBtn)fbBtn.onclick=async function(){var st=document.getElementById('fbStatus');var msg=document.getElementById('fbMsg').value.trim();
+if(msg.length<3){st.textContent='Write a little more first.';return;}
+fbBtn.disabled=true;fbBtn.textContent='Sending…';st.textContent='';
+try{var r=await fetch('/api/feedback',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:document.getElementById('fbName').value.trim(),message:msg})});
+var d=await r.json();
+if(r.ok){st.textContent='✅ Feedback sent. Thank you!';document.getElementById('fbMsg').value='';}
+else st.textContent=d.error||'Could not send. Try again.';}
+catch(e){st.textContent='Could not send. Try again.';}
+fbBtn.disabled=false;fbBtn.textContent='Send feedback';};
 if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(function(){});}
 var _installPrompt=null;
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();_installPrompt=e;var b=document.getElementById('installApp');if(b)b.style.display='';});
