@@ -60,7 +60,7 @@ footer{text-align:center;color:#6b665c;font-size:11px;line-height:1.8;margin-top
  font-size:15px;font-weight:800;cursor:pointer;font-family:inherit}
 .custom button:active{transform:scale(.98)}
 #supStatus{text-align:center;color:var(--muted);font-size:13.5px;margin-top:18px;min-height:20px;line-height:1.6}
-#appnav{position:fixed;bottom:0;left:0;right:0;z-index:7;display:flex;background:rgba(0,0,0,.92);backdrop-filter:blur(14px);
+#appnav{display:none;position:fixed;bottom:0;left:0;right:0;z-index:7;display:flex;background:rgba(0,0,0,.92);backdrop-filter:blur(14px);
  border-top:1px solid var(--line);padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
 #appnav button{flex:1;background:none;border:0;cursor:pointer;color:var(--muted);font-size:11.5px;font-weight:600;letter-spacing:.08em;
  padding:6px 0 2px;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:14px;font-family:inherit}
@@ -307,7 +307,7 @@ function initGL(){
     uRes: { value: new THREE.Vector2(1,1) }, uTime: { value: 0 },
     uCamPos: { value: new THREE.Vector3() }, uCamFwd: { value: new THREE.Vector3(0,0,-1) },
     uCamRight: { value: new THREE.Vector3(1,0,0) }, uCamUp: { value: new THREE.Vector3(0,1,0) },
-    uSpin: { value: 0.35 }, uGlow: { value: 1 }, uSteps: { value: 96 }
+    uSpin: { value: 0.22 }, uGlow: { value: 1 }, uSteps: { value: 96 }
   };
   scene.add(new THREE.Mesh(
     new THREE.PlaneGeometry(2,2),
