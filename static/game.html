@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Catch the Download — iDoctor</title>
+<script src="https://telegram.org/js/games.js"></script>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:#050505;color:#f2efe9;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+       display:flex;flex-direction:column;align-items:center;padding:14px;min-height:100vh}
+  h1{font-size:20px;margin:2px 0 4px;letter-spacing:.02em}
+  .sub{color:#9a958c;font-size:13px;margin-bottom:10px;text-align:center}
+  #hud{font-size:14px;color:#ffb340;font-weight:700;margin-bottom:8px}
+  canvas{width:min(92vw,380px);height:auto;border-radius:14px;background:#050505;
+         border:1px solid #26241f;touch-action:none;cursor:pointer}
+  button{width:min(92vw,380px);margin-top:12px;padding:14px;border:0;border-radius:12px;
+         background:#ff3b30;color:#fff;font:inherit;font-weight:800;font-size:16px;cursor:pointer}
+  #msg{text-align:center;font-size:13px;color:#9a958c;margin-top:8px;min-height:18px}
+  .foot{margin-top:auto;padding-top:14px;font-size:11px;color:#5c5850}
+</style>
+</head>
+<body>
+<h1>Catch the Download</h1>
+<div class="sub">Move with finger, mouse, or arrow keys.<br>Catch MP4 / MP3 / 2GB — avoid the red 404s.</div>
+<div id="hud">Score 0 · Best 0 · 30s</div>
+<canvas id="game" width="380" height="400"></canvas>
+<button id="start">▶ Play</button>
+<div id="msg"></div>
+<div class="foot">© 2026 idoctorhub · @idoctorhub_bot</div>
+<script>
+(function(){
+var canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+var hud=document.getElementById('hud'),msg=document.getElementById('msg'),btn=document.getElementById('start');
+var best=0;try{best=+localStorage.getItem('catch_best')||0;}catch(e){}
+var W=380,H=400,basket={x:190,w:84},items=[],score=0,timeLeft=30,playing=false,last=0,spawn=0,keys={};
+var kinds=[{t:'MP4',c:'#ff3b30',v:10},{t:'MP3',c:'#ffb340',v:15},{t:'2GB',c:'#ffffff',v:30},{t:'404',c:'#7a0d08',v:-20,bad:true}];
+function draw(){
+ ctx.fillStyle='#050505';ctx.fillRect(0,0,W,H);
+ ctx.fillStyle='rgba(255,255,255,.55)';
+ for(var i=0;i<45;i++){ctx.fillRect((i*73)%W,(i*97)%H,2,2);}
+ var g=ctx.createRadialGradient(190,64,8,190,64,58);
+ g.addColorStop(0,'#000');g.addColorStop(.55,'#000');g.addColorStop(.72,'#ff7a1a');g.addColorStop(1,'rgba(255,59,48,0)');
+ ctx.fillStyle=g;ctx.beginPath();ctx.arc(190,64,58,0,7);ctx.fill();
+ ctx.strokeStyle='rgba(255,170,60,.9)';ctx.lineWidth=3;
+ ctx.beginPath();ctx.ellipse(190,64,62,15,0,0,7);ctx.stroke();
+ items.forEach(function(it){
+  ctx.fillStyle=it.k.c;ctx.beginPath();
+  if(ctx.roundRect)ctx.roundRect(it.x-27,it.y-16,54,32,16);else ctx.rect(it.x-27,it.y-16,54,32);
+  ctx.fill();
+  ctx.fillStyle=it.k.t==='2GB'?'#111':'#fff';
+  ctx.font='bold 14px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText(it.k.t,it.x,it.y+1);
+ });
+ ctx.fillStyle='#fff';ctx.beginPath();
+ if(ctx.roundRect)ctx.roundRect(basket.x-basket.w/2,H-42,basket.w,26,10);else ctx.rect(basket.x-basket.w/2,H-42,basket.w,26);
+ ctx.fill();
+ ctx.fillStyle='#111';ctx.font='bold 13px system-ui';ctx.textAlign='center';
+ ctx.fillText('iDoctor',basket.x,H-28);
+ hud.textContent='Score '+score+' · Best '+best+' · '+Math.ceil(timeLeft)+'s';
+}
+function end(){
+ playing=false;btn.textContent='▶ Play again';
+ if(score>best){best=score;try{localStorage.setItem('catch_best',best);}catch(e){}}
+ msg.textContent=score>=200?'Legendary downloader!':score>=100?'Clean catches. One more run?':'The broken links got you. Run it back?';
+ try{if(window.TelegramGameProxy&&TelegramGameProxy.shareScore)TelegramGameProxy.shareScore();}catch(e){}
+ draw();
+}
+function loop(ts){
+ if(!playing)return;
+ var dt=Math.min(.033,(ts-last)/1000||.016);last=ts;
+ timeLeft-=dt;if(timeLeft<=0){timeLeft=0;end();return;}
+ if(keys.ArrowLeft)basket.x-=340*dt;
+ if(keys.ArrowRight)basket.x+=340*dt;
+ basket.x=Math.max(basket.w/2,Math.min(W-basket.w/2,basket.x));
+ spawn-=dt;
+ if(spawn<=0){spawn=.55+Math.random()*.35;
+  var r=Math.random(),k=r<.22?kinds[3]:kinds[Math.floor(Math.random()*3)];
+  items.push({x:35+Math.random()*(W-70),y:-20,s:120+Math.random()*110+(30-timeLeft)*3,k:k});
+ }
+ items=items.filter(function(it){
+  it.y+=it.s*dt;
+  if(it.y>H-48&&it.y<H-8&&Math.abs(it.x-basket.x)<basket.w/2+24){
+   score=Math.max(0,score+it.k.v);
+   msg.textContent=it.k.bad?'Broken link! -20':'+'+it.k.v+' '+it.k.t;
+   return false;
+  }
+  return it.y<H+25;
+ });
+ draw();requestAnimationFrame(loop);
+}
+function start(){
+ score=0;timeLeft=30;items=[];spawn=0;playing=true;last=performance.now();
+ btn.textContent='Playing…';msg.textContent='Catch everything except 404.';
+ draw();requestAnimationFrame(loop);
+}
+btn.addEventListener('click',start);
+function move(e){
+ var r=canvas.getBoundingClientRect();
+ basket.x=(e.clientX-r.left)/r.width*W;
+ if(!playing)draw();
+}
+canvas.addEventListener('pointermove',move);
+canvas.addEventListener('pointerdown',move);
+window.addEventListener('keydown',function(e){keys[e.key]=true;});
+window.addEventListener('keyup',function(e){keys[e.key]=false;});
+draw();
+})();
+</script>
+</body>
+</html>
