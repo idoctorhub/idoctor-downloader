@@ -21,7 +21,7 @@ header{position:fixed;top:0;left:0;right:0;z-index:5;text-align:center;padding:c
 .brand span{color:var(--red)}
 #tapText{margin-top:8px;font-size:12.5px;color:rgba(242,239,233,.65);letter-spacing:.08em;text-shadow:0 1px 12px #000}
 /* Translucent bottom panel */
-#panel{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:6;
+#panel{display:none;position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:6;
  background:rgba(10,10,12,.55);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
  border:1px solid var(--line);border-radius:20px;padding:14px 16px;max-width:460px;margin:0 auto}
 #prog{display:none;margin-bottom:12px}
@@ -71,10 +71,6 @@ footer{text-align:center;color:#6b665c;font-size:11px;line-height:1.8;margin-top
 <div id="gl" aria-label="Interactive 3D black hole. Tap to download, drag to orbit."></div>
 <div id="fallback"><div class="hole"></div></div>
 
-<header>
-  <div class="brand">iDoctor<span>.</span></div>
-  <div id="tapText">Tap to download</div>
-</header>
 
 <section id="screen-support">
   <div class="wrap">
@@ -104,12 +100,6 @@ footer{text-align:center;color:#6b665c;font-size:11px;line-height:1.8;margin-top
     <div id="barwrap"><div id="bar"></div></div>
   </div>
   <div id="status"></div>
-  <div class="ctl"><label for="spin">Disk spin</label><input id="spin" type="range" min="0" max="3" step="0.01" value="1"></div>
-  <div class="ctl"><label for="glow">Disk glow</label><input id="glow" type="range" min="0.2" max="2.4" step="0.01" value="1"></div>
-  <div class="btns">
-    <button id="reset">Reset view</button>
-    <button id="pause">Pause</button>
-  </div>
 </div>
 
 <nav id="appnav">
@@ -134,7 +124,7 @@ document.querySelectorAll("#appnav button").forEach(btn => {
     document.querySelectorAll("#appnav button").forEach(b => b.classList.toggle("active", b === btn));
     const support = btn.dataset.screen === "support";
     $("screen-support").classList.toggle("active", support);
-    $("panel").style.display = support ? "none" : "block";
+    if (support) $("panel").style.display = "none";
   };
 });
 
@@ -159,21 +149,7 @@ float fbm(vec2 p){
   for(int i=0;i<4;i++){ v += a*noise(p); p = p*2.03 + 11.7; a *= 0.5; }
   return v;
 }
-vec3 stars(vec3 d){
-  vec3 col = vec3(0.0);
-  for(int i=0;i<2;i++){
-    float scale = i==0 ? 90.0 : 170.0;
-    vec3 p = d * scale;
-    vec3 id = floor(p);
-    float h = hash(id.xy + id.z*17.0);
-    if(h > 0.992){
-      vec3 c = fract(p) - 0.5;
-      float s = smoothstep(0.28, 0.0, length(c)) * (h-0.992)/0.008;
-      col += vec3(0.9,0.93,1.0) * s * (i==0 ? 0.9 : 0.55);
-    }
-  }
-  return col;
-}
+vec3 stars(vec3 d){ return vec3(0.0); }
 vec4 diskSample(vec3 hit, vec3 rayDir){
   float rad = length(hit.xz);
   float ang = atan(hit.z, hit.x);
@@ -303,7 +279,7 @@ function initGL(){
     uRes: { value: new THREE.Vector2(1,1) }, uTime: { value: 0 },
     uCamPos: { value: new THREE.Vector3() }, uCamFwd: { value: new THREE.Vector3(0,0,-1) },
     uCamRight: { value: new THREE.Vector3(1,0,0) }, uCamUp: { value: new THREE.Vector3(0,1,0) },
-    uSpin: { value: 1 }, uGlow: { value: 1 }, uSteps: { value: 96 }
+    uSpin: { value: 0.35 }, uGlow: { value: 1 }, uSteps: { value: 96 }
   };
   scene.add(new THREE.Mesh(
     new THREE.PlaneGeometry(2,2),
@@ -363,37 +339,50 @@ glEl.addEventListener("wheel", e => {
 }, { passive: false });
 $("fallback").addEventListener("click", tapDownload);
 
-$("spin").oninput = e => { if (uniforms) uniforms.uSpin.value = parseFloat(e.target.value); };
-$("glow").oninput = e => { if (uniforms) uniforms.uGlow.value = parseFloat(e.target.value); };
-$("reset").onclick = () => { buzz(); Object.assign(view, HOME); };
-$("pause").onclick = () => {
-  buzz(); paused = !paused;
-  $("pause").textContent = paused ? "Resume" : "Pause";
-};
 
 /* ---------- Download: tap the black hole ---------- */
 let busy = false;
-function setStatus(msg, cls){ $("status").textContent = msg || ""; $("status").className = cls || ""; }
+function setStatus(msg, cls){ $("status").textContent = msg || ""; $("status").className = cls || ""; if (msg) $("panel").style.display = "block"; }
 function setProgress(pct, label){
+  $("panel").style.display = "block";
   $("prog").style.display = "block";
   $("bar").style.width = pct + "%"; $("pct").textContent = pct;
   if (label) $("progLabel").textContent = label;
 }
+function readClipboard(){
+  return new Promise(resolve => {
+    /* Telegram Mini App clipboard API first — navigator.clipboard is
+       blocked in many Telegram WebViews */
+    if (tg && tg.readTextFromClipboard){
+      let done = false;
+      const finish = t => { if (!done){ done = true; resolve((t || "").trim()); } };
+      try { tg.readTextFromClipboard(finish); } catch(e) { finish(""); }
+      setTimeout(() => finish(""), 2500);
+    } else if (navigator.clipboard && navigator.clipboard.readText){
+      navigator.clipboard.readText().then(t => resolve((t || "").trim())).catch(() => resolve(""));
+    } else resolve("");
+  });
+}
 async function tapDownload(){
   if (busy) return;
   buzz();
-  let link = "";
-  try { link = (await navigator.clipboard.readText() || "").trim(); } catch(e) {}
+  setProgress(2, "Reading clipboard");
+  setStatus("Reading your copied link…");
+  const link = await readClipboard();
   const m = link.match(/https?:\/\/\S+/i);
   if (m) download(m[0]);
-  else setStatus("Copy a video link first, then tap the black hole.", "err");
+  else {
+    $("prog").style.display = "none";
+    setStatus("No link found — copy a video link, then tap the black hole.", "err");
+    try { tg && tg.HapticFeedback.notificationOccurred("error"); } catch(e) {}
+  }
 }
 async function download(url){
   busy = true;
-  $("tapText").textContent = "Downloading…";
+  
   setProgress(5, "Reading link"); setStatus("");
   const fail = msg => {
-    busy = false; $("tapText").textContent = "Tap to download";
+    busy = false;
     $("prog").style.display = "none"; setStatus(msg, "err");
   };
   try {
@@ -409,10 +398,10 @@ async function download(url){
       setProgress(pct, j.stage || "Downloading");
       if (j.done || j.status === "done" || j.file){
         clearInterval(poll); setProgress(100, "Done");
-        busy = false; $("tapText").textContent = "DOWNLOAD DONE ✓";
+        busy = false;
         setStatus("Download done ✓", "done");
         try { tg && tg.HapticFeedback.notificationOccurred("success"); } catch(e) {}
-        setTimeout(() => { $("tapText").textContent = "Tap to download"; }, 4000);
+        setTimeout(() => { $("panel").style.display = "none"; }, 4000);
         location.href = "/api/file/" + job;
       } else if (j.error || j.status === "error"){
         clearInterval(poll); fail(j.error || "Download failed.");
@@ -445,8 +434,8 @@ document.querySelectorAll(".amount").forEach(btn => {
     } else location.href = link;
   };
 });
-/* Custom Stars amount: invoice is created by the bot for the exact amount */
-$("customBtn").onclick = () => {
+/* Custom Stars amount: exact invoice created for you, opens in the Mini App */
+$("customBtn").onclick = async () => {
   buzz();
   const amt = Math.floor(Number($("customAmt").value));
   const st = $("supStatus");
@@ -455,9 +444,27 @@ $("customBtn").onclick = () => {
     $("customAmt").focus();
     return;
   }
-  const link = "https://t.me/idoctorhub_bot?start=support_" + amt;
-  st.textContent = "Opening ⭐ " + amt + " invoice in the bot…";
-  if (tg && tg.openTelegramLink) tg.openTelegramLink(link);
-  else location.href = link;
+  $("customBtn").disabled = true;
+  st.textContent = "Creating ⭐ " + amt + " invoice…";
+  try {
+    const r = await fetch("/api/support/invoice", { method:"POST",
+      headers:{"Content-Type":"application/json"}, body: JSON.stringify({ amount: amt }) });
+    const d = await r.json();
+    if (!r.ok || !d.link) throw new Error(d.error || "Could not create invoice.");
+    if (tg && tg.openInvoice){
+      st.textContent = "Opening ⭐ " + amt + " invoice…";
+      tg.openInvoice(d.link, status => {
+        if (status === "paid"){
+          st.innerHTML = "💙 <b>Thank you for ⭐ " + amt + "!</b><br>Your support keeps iDoctor free for everyone ✨";
+          try { tg.HapticFeedback.notificationOccurred("success"); } catch(e) {}
+        } else if (status === "cancelled") st.textContent = "Payment cancelled — no Stars taken.";
+        else if (status === "failed") st.textContent = "Payment failed — please try again.";
+        else st.textContent = "Tap an amount — pay right here in the Mini App.";
+      });
+    } else location.href = d.link;
+  } catch(e){
+    st.textContent = e.message;
+  }
+  $("customBtn").disabled = false;
 };
 </script></body></html>
