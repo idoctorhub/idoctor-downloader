@@ -60,7 +60,7 @@ footer{text-align:center;color:#6b665c;font-size:11px;line-height:1.8;margin-top
  font-size:15px;font-weight:800;cursor:pointer;font-family:inherit}
 .custom button:active{transform:scale(.98)}
 #supStatus{text-align:center;color:var(--muted);font-size:13.5px;margin-top:18px;min-height:20px;line-height:1.6}
-#appnav{display:none;position:fixed;bottom:0;left:0;right:0;z-index:7;display:flex;background:rgba(0,0,0,.92);backdrop-filter:blur(14px);
+#appnav{display:none;position:fixed;bottom:0;left:0;right:0;z-index:7;background:rgba(0,0,0,.92);backdrop-filter:blur(14px);
  border-top:1px solid var(--line);padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
 #appnav button{flex:1;background:none;border:0;cursor:pointer;color:var(--muted);font-size:11.5px;font-weight:600;letter-spacing:.08em;
  padding:6px 0 2px;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:14px;font-family:inherit}
@@ -83,6 +83,14 @@ footer{text-align:center;color:#6b665c;font-size:11px;line-height:1.8;margin-top
 #thanks button{width:100%;min-height:50px;border:0;border-radius:15px;background:#FFC531;color:#000;
  font-size:15px;font-weight:800;cursor:pointer;font-family:inherit}
 #thanks button:active{transform:scale(.98)}
+
+#pastebar{position:fixed;left:12px;right:12px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:9;
+ display:none;gap:8px}
+#pastebar.show{display:flex}
+#pastebar input{flex:1;min-height:52px;border-radius:15px;border:1px solid rgba(255,255,255,.22);
+ background:rgba(16,16,18,.92);color:#fff;padding:0 16px;font-size:15px;font-family:inherit;outline:none}
+#pastebar button{min-height:52px;border:0;border-radius:15px;background:#fff;color:#000;
+ padding:0 20px;font-size:15px;font-weight:800;font-family:inherit;cursor:pointer}
 </style></head><body>
 
 <div id="gl" aria-label="Interactive 3D black hole. Tap to download, drag to orbit."></div>
@@ -130,6 +138,7 @@ footer{text-align:center;color:#6b665c;font-size:11px;line-height:1.8;margin-top
   </div>
 </div>
 
+<div id="pastebar"><input id="pasteInput" placeholder="Paste link here" autocomplete="off"><button id="pasteGo">Download</button></div>
 <nav id="appnav">
   <button data-screen="download" class="active">
     <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v7m0 0l-3-3m3 3l3-3"/></svg>Download
@@ -379,16 +388,16 @@ function setProgress(pct, label){
 }
 function readClipboard(){
   return new Promise(resolve => {
-    /* Telegram Mini App clipboard API first — navigator.clipboard is
-       blocked in many Telegram WebViews */
+    let done = false;
+    const finish = t => { if (!done && t && t.trim()){ done = true; resolve(t.trim()); } };
+    const giveUp = () => { if (!done){ done = true; resolve(""); } };
     if (tg && tg.readTextFromClipboard){
-      let done = false;
-      const finish = t => { if (!done){ done = true; resolve((t || "").trim()); } };
-      try { tg.readTextFromClipboard(finish); } catch(e) { finish(""); }
-      setTimeout(() => finish(""), 2500);
-    } else if (navigator.clipboard && navigator.clipboard.readText){
-      navigator.clipboard.readText().then(t => resolve((t || "").trim())).catch(() => resolve(""));
-    } else resolve("");
+      try { tg.readTextFromClipboard(finish); } catch(e) {}
+    }
+    if (navigator.clipboard && navigator.clipboard.readText){
+      navigator.clipboard.readText().then(finish).catch(() => {});
+    }
+    setTimeout(giveUp, 3000);
   });
 }
 async function tapDownload(){
@@ -400,11 +409,29 @@ async function tapDownload(){
   const m = link.match(/https?:\/\/\S+/i);
   if (m) download(m[0]);
   else {
-    $("prog").style.display = "none";
-    setStatus("No link found — copy a video link, then tap the black hole.", "err");
+    $("prog").style.display = "none"; $("panel").style.display = "none";
+    $("pastebar").classList.add("show");
+    setTimeout(() => $("pasteInput").focus(), 60);
     try { tg && tg.HapticFeedback.notificationOccurred("error"); } catch(e) {}
   }
 }
+
+/* Paste fallback: long-press paste, or type, then Download */
+function pasteGo(){
+  const v = $("pasteInput").value.trim();
+  const m = v.match(/https?:\/\/\S+/i);
+  if (m){ $("pastebar").classList.remove("show"); download(m[0]); }
+}
+$("pasteGo").onclick = pasteGo;
+$("pasteInput").addEventListener("paste", () => setTimeout(pasteGo, 80));
+$("pasteInput").addEventListener("keydown", e => { if (e.key === "Enter") pasteGo(); });
+document.addEventListener("paste", e => {
+  if (busy) return;
+  const t = (e.clipboardData || window.clipboardData).getData("text") || "";
+  const m = t.match(/https?:\/\/\S+/i);
+  if (m && document.activeElement !== $("pasteInput")) download(m[0]);
+});
+
 async function download(url){
   busy = true;
   
