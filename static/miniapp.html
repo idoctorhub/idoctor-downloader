@@ -61,6 +61,17 @@ button{border:0;cursor:pointer;font-family:inherit}
 /* Feedback */
 #fbStatus{color:var(--muted);font-size:13px;margin-top:12px;min-height:18px;text-align:center}
 textarea{resize:vertical;margin-top:10px}
+/* Footer */
+footer{position:relative;margin-top:34px;padding:24px 8px 6px;border-top:1px solid var(--line);text-align:center}
+footer img{width:44px;height:44px;border-radius:13px;display:block;margin:0 auto 10px}
+footer .brand{letter-spacing:.22em;font-size:13px;font-weight:800}
+footer .tag{color:var(--muted);font-size:11px;letter-spacing:.18em;text-transform:uppercase;margin-top:4px}
+footer .links{display:flex;justify-content:center;gap:18px;margin:16px 0 4px}
+footer .links a{color:var(--muted);text-decoration:none;font-size:12.5px;font-weight:600;letter-spacing:.06em}
+footer .links a:active{color:var(--red)}
+footer .rights{margin-top:14px;font-size:13.5px;color:var(--text)}
+footer .dev{margin-top:8px;font-size:14.5px}
+footer .ver{margin-top:12px;color:var(--muted);font-size:10.5px;letter-spacing:.22em;text-transform:uppercase}
 /* Bottom nav */
 #appnav{position:fixed;bottom:0;left:0;right:0;z-index:50;display:flex;background:rgba(10,10,11,.96);backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
 #appnav button{flex:1;background:none;color:var(--muted);font-size:11px;font-weight:600;letter-spacing:.08em;padding:6px 0 2px;display:flex;flex-direction:column;align-items:center;gap:4px;border-radius:14px}
@@ -129,6 +140,20 @@ textarea{resize:vertical;margin-top:10px}
     </div>
   </section>
 </main>
+
+<footer>
+  <img src="/static/logo.svg" alt="iDoctor">
+  <div class="brand">IDOCTOR</div>
+  <div class="tag">Downloader · Bot · Mini App</div>
+  <div class="links">
+    <a href="https://t.me/idoctorhub_bot">Bot</a>
+    <a href="https://t.me/iDoctorNews">News</a>
+    <a href="https://telegra.ph/iDoctor-Privacy-Policy-12-14">Privacy</a>
+  </div>
+  <div class="rights">© 2026 idoctorhub. All rights reserved.</div>
+  <div class="dev">Developed for <svg width="28" height="19" viewBox="0 0 30 20" role="img" aria-label="Flag of Pakistan" style="vertical-align:-3px;border:1px solid rgba(242,239,233,.3);border-radius:2px"><rect width="30" height="20" fill="#01411C"/><rect width="7.5" height="20" fill="#F2EFE9"/><circle cx="19.5" cy="10" r="4.6" fill="#F2EFE9"/><circle cx="21.3" cy="9" r="3.9" fill="#01411C"/><path d="M23.6 5.2l.7 1.9 2 .1-1.6 1.2.5 1.9-1.6-1.1-1.6 1.1.5-1.9-1.6-1.2 2-.1z" fill="#F2EFE9"/></svg> with ❤️ by 🌍</div>
+  <div class="ver">iDoctor Mini App · v2.0</div>
+</footer>
 
 <nav id="appnav">
   <button data-screen="download" class="active">
