@@ -120,9 +120,9 @@ def cookies_status() -> str:
 def _ydl_opts(extra: dict | None = None) -> dict:
     opts = {
         "quiet": True, "no_warnings": True, "noplaylist": True, "noprogress": True,
-        "socket_timeout": 30, "retries": 10, "fragment_retries": 10,
-        "extractor_retries": 3, "file_access_retries": 5,
-        "concurrent_fragment_downloads": 8, "http_chunk_size": 10485760,
+        "socket_timeout": 12, "retries": 3, "fragment_retries": 3,
+        "extractor_retries": 1, "file_access_retries": 2,
+        "concurrent_fragment_downloads": 16, "http_chunk_size": 10485760,
         "continuedl": True,
         "http_headers": {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36"},
     }
