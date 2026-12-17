@@ -143,7 +143,8 @@ footer .ver{margin-top:12px;color:var(--muted);font-size:10.5px;letter-spacing:.
       <button class="amount" data-amt="50"><b>⭐</b> 50<small>Stars</small></button>
       <button class="amount" data-amt="100"><b>⭐</b> 100<small>Stars</small></button>
     </div>
-    <p class="sub" style="text-align:center;margin-top:18px">Tap an amount — the Stars invoice opens in the bot.</p>
+    <p class="sub" style="text-align:center;margin-top:18px">Tap an amount — pay right here in the Mini App.</p>
+    <div id="supStatus" style="text-align:center;color:var(--muted);font-size:13.5px;min-height:20px"></div>
   </section>
 
   <!-- FEEDBACK -->
@@ -297,13 +298,36 @@ async function download(format_id) {
   } catch(e) { $("status").textContent = e.message; }
 }
 
-/* Support: Stars invoice opens in the bot via deep link */
+/* Support: Stars invoice opens directly inside the Mini App */
+const INVOICE_LINKS = {
+  "10": "https://t.me/$2dnCBWoYIFFJBQAA31mSUwzBvW0",
+  "25": "https://t.me/$2i-RimoYIFFKBQAAl6KcOI74rx8",
+  "50": "https://t.me/$Edvqe2oYIFFLBQAApeEKC049Xfg",
+  "100": "https://t.me/$FKJ0v2oYIFFMBQAACBq2LAvLSgE"
+};
 document.querySelectorAll(".amount").forEach(btn => {
   btn.onclick = () => {
     buzz();
-    const link = "https://t.me/idoctorhub_bot?start=support_" + btn.dataset.amt;
-    if (tg && tg.openTelegramLink) tg.openTelegramLink(link);
-    else location.href = link;
+    const amt = btn.dataset.amt;
+    const link = INVOICE_LINKS[amt];
+    const st = $("supStatus");
+    if (tg && tg.openInvoice) {
+      st.textContent = "Opening ⭐ " + amt + " invoice…";
+      tg.openInvoice(link, status => {
+        if (status === "paid") {
+          st.innerHTML = "💙 <b>Thank you for ⭐ " + amt + "!</b><br>Your support keeps iDoctor free for everyone ✨";
+          try { tg.HapticFeedback.notificationOccurred("success"); } catch(e) {}
+        } else if (status === "cancelled") {
+          st.textContent = "Payment cancelled — no Stars taken.";
+        } else if (status === "failed") {
+          st.textContent = "Payment failed — please try again.";
+        } else {
+          st.textContent = "";
+        }
+      });
+    } else {
+      location.href = link;
+    }
   };
 });
 
