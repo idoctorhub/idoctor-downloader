@@ -131,7 +131,7 @@ function readClipboard(){
     const finish=t=>{ if(!done && t && t.trim()){ done=true; resolve(t.trim()); } };
     if(tg && tg.readTextFromClipboard){ try{ tg.readTextFromClipboard(finish); }catch(e){} }
     if(navigator.clipboard && navigator.clipboard.readText) navigator.clipboard.readText().then(finish).catch(()=>{});
-    setTimeout(()=>{ if(!done){ done=true; resolve(""); } },3000);
+    setTimeout(()=>{ if(!done){ done=true; resolve(""); } },1500);
   });
 }
 async function tapDownload(){
@@ -176,7 +176,7 @@ async function download(url){
           setTimeout(()=>$("prog").style.display="none",4000);
         }
       }catch(e){}
-    },900);
+    },400);
   }catch(e){
     busy=false; setProgress(0,e.message||"Download failed.");
     setTimeout(()=>$("prog").style.display="none",4000);
