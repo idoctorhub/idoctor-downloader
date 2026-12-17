@@ -137,17 +137,35 @@ function readClipboard(){
   return new Promise(resolve=>{
     let done=false;
     const finish=t=>{ if(!done && t && t.trim()){ done=true; resolve(t.trim()); } };
-    if(tg && tg.readTextFromClipboard){ try{ tg.readTextFromClipboard(finish); }catch(e){} }
-    if(navigator.clipboard && navigator.clipboard.readText) navigator.clipboard.readText().then(finish).catch(()=>{});
-    setTimeout(()=>{ if(!done){ done=true; resolve(""); } },1500);
+    const giveUp=()=>{ if(!done){ done=true; resolve(""); } };
+    /* Telegram clipboard first; give the permission prompt time to answer */
+    if(tg && tg.readTextFromClipboard){
+      try{ tg.readTextFromClipboard(finish); }catch(e){}
+      setTimeout(()=>{
+        if(done) return;
+        if(navigator.clipboard && navigator.clipboard.readText)
+          navigator.clipboard.readText().then(finish).catch(()=>{});
+        try{ tg.readTextFromClipboard(finish); }catch(e){}
+      },2500);
+    }else if(navigator.clipboard && navigator.clipboard.readText){
+      navigator.clipboard.readText().then(finish).catch(()=>{});
+    }
+    setTimeout(giveUp,8000);
   });
+}
+function extractLink(text){
+  const m=(text||"").match(/(https?:\/\/\S+|www\.\S+|[a-z0-9-]+\.[a-z]{2,}\/\S*)/i);
+  if(!m) return null;
+  let u=m[0].replace(/[),.]+$/,"");
+  if(!/^https?:\/\//i.test(u)) u="https://"+u;
+  return u;
 }
 async function tapDownload(){
   if(busy) return;
   try{ tg && tg.HapticFeedback.impactOccurred("light"); }catch(e){}
-  setProgress(2,"Reading clipboard");
-  const m=(await readClipboard()).match(/https?:\/\/\S+/i);
-  if(m) download(m[0]);
+  setProgress(2,"Reading clipboard — allow paste if asked");
+  const link=extractLink(await readClipboard());
+  if(link) download(link);
   else{
     setProgress(0,"No link found — copy a link, then tap the black hole");
     setTimeout(()=>$("prog").style.display="none",3500);
