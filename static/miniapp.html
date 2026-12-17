@@ -1,63 +1,199 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>iDoctor Mini App</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-*{box-sizing:border-box;margin:0;padding:0}
-body{background:#0A0A0B;color:#F2EFE9;font-family:Inter,system-ui,sans-serif;padding:20px 16px 40px}
-.logo{width:64px;height:64px;border-radius:16px;display:block;margin:8px auto 10px}
-h1{font-size:26px;text-align:center;letter-spacing:2px;text-transform:uppercase}
-.sub{text-align:center;color:#9a958c;font-size:13px;margin:6px 0 22px}
-.sub b{color:#FF3B30}
-input{width:100%;padding:15px;border-radius:14px;border:1px solid #2a2a2e;background:#141416;color:#F2EFE9;font-size:16px;outline:none}
-input:focus{border-color:#FF3B30}
-button{width:100%;padding:15px;border:0;border-radius:14px;background:#FF3B30;color:#fff;font-size:16px;font-weight:700;margin-top:12px;cursor:pointer}
-button:disabled{opacity:.5}
-.ghost{background:#1c1c1f;color:#F2EFE9}
-#card{display:none;background:#141416;border:1px solid #2a2a2e;border-radius:16px;padding:16px;margin-top:18px}
-#thumb{width:100%;border-radius:12px;display:none;margin-bottom:12px}
+:root{--bg:#0A0A0B;--surface:#141416;--surface2:#1c1c1f;--line:#2a2a2e;--text:#F2EFE9;--muted:#9a958c;--red:#FF3B30}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,sans-serif;padding:76px 16px 104px;min-height:100vh}
+body:before{content:"";position:fixed;inset:0;background:radial-gradient(420px 260px at 85% -60px,rgba(255,59,48,.16),transparent 65%),radial-gradient(360px 240px at -80px 30%,rgba(242,239,233,.05),transparent 60%);pointer-events:none}
+/* App bar */
+#appbar{position:fixed;top:0;left:0;right:0;z-index:50;display:flex;align-items:center;gap:11px;padding:12px 16px;padding-top:calc(12px + env(safe-area-inset-top));background:rgba(10,10,11,.92);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+#appbar img{width:38px;height:38px;border-radius:11px}
+#appbar b{letter-spacing:.18em;font-size:16px;display:block}
+#appbar span{color:var(--muted);font-size:12px;letter-spacing:.06em}
+#appbar .dot{margin-left:auto;display:flex;align-items:center;gap:6px;color:var(--muted);font-size:11px;letter-spacing:.12em}
+#appbar .dot i{width:8px;height:8px;border-radius:50%;background:#34c759;box-shadow:0 0 8px #34c759}
+/* Screens */
+.screen{display:none;position:relative;animation:rise .35s ease both}
+.screen.active{display:block}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.hero{padding:14px 2px 4px}
+.eyebrow{color:var(--red);font-size:11px;letter-spacing:.34em;text-transform:uppercase;margin-bottom:8px}
+h1{font-size:32px;line-height:1.05;letter-spacing:.02em;text-transform:uppercase}
+h1 em{font-style:normal;color:var(--red)}
+.sub{color:var(--muted);font-size:13.5px;margin:10px 0 20px;line-height:1.5}
+.sub b{color:var(--text)}
+/* Paste card */
+.pastecard{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:14px}
+.pastecard label{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--muted);display:block;margin:2px 2px 10px}
+input,textarea{width:100%;padding:15px;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:16px;outline:none;font-family:inherit}
+input:focus,textarea:focus{border-color:var(--red)}
+.row{display:flex;gap:10px;margin-top:12px}
+button{border:0;cursor:pointer;font-family:inherit}
+.primary{flex:1;padding:15px;border-radius:14px;background:var(--red);color:#fff;font-size:16px;font-weight:700}
+.primary:active{transform:scale(.98)}
+.primary:disabled{opacity:.5}
+.ghost{padding:15px 18px;border-radius:14px;background:var(--surface2);color:var(--text);font-size:15px;font-weight:600;border:1px solid var(--line)}
+.ghost:active{transform:scale(.98)}
+/* Result card */
+#card{display:none;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:16px;margin-top:16px}
+#thumb{width:100%;border-radius:14px;display:none;margin-bottom:12px}
 #title{font-weight:700;font-size:15px;line-height:1.4}
-#meta{color:#9a958c;font-size:12px;margin-top:4px}
-.fmt{display:flex;justify-content:space-between;width:100%;padding:13px 14px;margin-top:10px;background:#1c1c1f;border:1px solid #2a2a2e;border-radius:12px;color:#F2EFE9;font-size:14px;cursor:pointer}
-.fmt b{color:#FF3B30}
-#barwrap{display:none;height:10px;background:#1c1c1f;border-radius:99px;margin-top:16px;overflow:hidden}
-#bar{height:100%;width:0;background:#FF3B30;transition:width .4s}
-#status{text-align:center;color:#9a958c;font-size:13px;margin-top:12px;min-height:18px}
-.plats{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:24px}
-.plats span{font-size:11px;color:#9a958c;border:1px solid #2a2a2e;padding:5px 10px;border-radius:99px}
+#meta{color:var(--muted);font-size:12px;margin-top:4px;letter-spacing:.04em}
+.fmt{display:flex;justify-content:space-between;align-items:center;width:100%;padding:14px;margin-top:10px;background:var(--surface2);border:1px solid var(--line);border-radius:14px;color:var(--text);font-size:15px;font-weight:600}
+.fmt:active{border-color:var(--red)}
+.fmt b{color:var(--red);font-size:17px}
+#prog{display:none;margin-top:18px}
+#prog .pct{font-size:34px;font-weight:800;letter-spacing:.02em}
+#prog .pct small{font-size:16px;color:var(--red)}
+#barwrap{height:10px;background:var(--surface2);border-radius:99px;margin-top:8px;overflow:hidden}
+#bar{height:100%;width:0;background:var(--red);border-radius:99px;transition:width .4s}
+#status{color:var(--muted);font-size:13px;margin-top:10px;min-height:18px}
+/* Platform chips + grid */
+.plats{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.plats span{font-size:11.5px;color:var(--muted);border:1px solid var(--line);background:var(--surface);padding:7px 12px;border-radius:99px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px 14px;text-align:left;color:var(--text);font-size:15px;font-weight:700}
+.tile small{display:block;color:var(--muted);font-size:11.5px;font-weight:500;margin-top:4px;letter-spacing:.04em}
+.tile:active{border-color:var(--red)}
+/* Feedback */
+#fbStatus{color:var(--muted);font-size:13px;margin-top:12px;min-height:18px;text-align:center}
+textarea{resize:vertical;margin-top:10px}
+/* Bottom nav */
+#appnav{position:fixed;bottom:0;left:0;right:0;z-index:50;display:flex;background:rgba(10,10,11,.96);backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
+#appnav button{flex:1;background:none;color:var(--muted);font-size:11px;font-weight:600;letter-spacing:.08em;padding:6px 0 2px;display:flex;flex-direction:column;align-items:center;gap:4px;border-radius:14px}
+#appnav svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#appnav button.active{color:var(--red)}
 </style></head><body>
-<img class="logo" src="/static/logo.svg" alt="iDoctor">
-<h1>iDoctor</h1>
-<p class="sub">Downloader Mini App · <b>2 GB</b> support · free for everyone</p>
-<input id="url" type="url" placeholder="Paste any link…" autocomplete="off">
-<button id="fetch">Fetch</button>
-<button class="ghost" id="paste">Paste from clipboard</button>
-<div id="card">
-  <img id="thumb" alt="">
-  <div id="title"></div><div id="meta"></div>
-  <div id="fmts"></div>
-  <div id="barwrap"><div id="bar"></div></div>
-  <div id="status"></div>
-</div>
-<div class="plats"><span>YouTube</span><span>TikTok</span><span>Instagram</span><span>X</span><span>Facebook</span><span>Reddit</span><span>Google Drive</span><span>Vimeo</span><span>Twitch</span><span>SoundCloud</span><span>+1000 sites</span></div>
+
+<header id="appbar">
+  <img src="/static/logo.svg" alt="iDoctor">
+  <div><b>IDOCTOR</b><span>Downloader Mini App</span></div>
+  <div class="dot"><i></i>LIVE</div>
+</header>
+
+<main>
+  <!-- DOWNLOAD -->
+  <section class="screen active" id="screen-download">
+    <div class="hero">
+      <div class="eyebrow">Paste · Pick · Save</div>
+      <h1>Download<br>any<em>thing.</em></h1>
+      <p class="sub">Downloader Mini App · <b>2 GB</b> support · free for everyone</p>
+    </div>
+    <div class="pastecard">
+      <label for="url">Your link</label>
+      <input id="url" type="url" placeholder="Paste any link…" autocomplete="off">
+      <div class="row">
+        <button class="primary" id="fetch">Fetch</button>
+        <button class="ghost" id="paste">Paste</button>
+      </div>
+    </div>
+    <div id="card">
+      <img id="thumb" alt="">
+      <div id="title"></div><div id="meta"></div>
+      <div id="fmts"></div>
+      <div id="prog">
+        <div class="pct"><span id="pct">0</span><small>%</small></div>
+        <div id="barwrap"><div id="bar"></div></div>
+      </div>
+      <div id="status"></div>
+    </div>
+    <div class="plats"><span>YouTube</span><span>TikTok</span><span>Instagram</span><span>X</span><span>Facebook</span><span>Reddit</span><span>Google Drive</span><span>Vimeo</span><span>Twitch</span><span>SoundCloud</span><span>+1000 sites</span></div>
+  </section>
+
+  <!-- PLATFORMS -->
+  <section class="screen" id="screen-platforms">
+    <div class="hero">
+      <div class="eyebrow">Supported</div>
+      <h1>Plat<em>forms</em></h1>
+      <p class="sub">Tap one, paste your link, save the file. Every platform here is open.</p>
+    </div>
+    <div class="grid" id="platGrid"></div>
+  </section>
+
+  <!-- FEEDBACK -->
+  <section class="screen" id="screen-feedback">
+    <div class="hero">
+      <div class="eyebrow">Talk to us</div>
+      <h1>Feed<em>back</em></h1>
+      <p class="sub">Tell us what to build next. Every message goes straight to the team.</p>
+    </div>
+    <div class="pastecard">
+      <label for="fbName">Your name (optional)</label>
+      <input id="fbName" type="text" placeholder="Name" maxlength="80">
+      <textarea id="fbMsg" rows="4" maxlength="2000" placeholder="Write your feedback, idea or downloader request…"></textarea>
+      <div class="row"><button class="primary" id="fbSend">Send feedback</button></div>
+      <div id="fbStatus"></div>
+    </div>
+  </section>
+</main>
+
+<nav id="appnav">
+  <button data-screen="download" class="active">
+    <svg viewBox="0 0 24 24"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 21h16"/></svg>Download
+  </button>
+  <button data-screen="platforms">
+    <svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg>Platforms
+  </button>
+  <button data-screen="feedback">
+    <svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z"/></svg>Feedback
+  </button>
+</nav>
+
 <script>
 const tg = window.Telegram && Telegram.WebApp;
-if (tg) { tg.ready(); tg.expand(); }
+if (tg) {
+  tg.ready(); tg.expand();
+  try { tg.setHeaderColor("#0A0A0B"); tg.setBackgroundColor("#0A0A0B"); } catch(e) {}
+}
 const $ = id => document.getElementById(id);
+const buzz = () => { try { tg && tg.HapticFeedback.impactOccurred("light"); } catch(e) {} };
+
+/* Bottom navigation */
+document.querySelectorAll("#appnav button").forEach(btn => {
+  btn.onclick = () => {
+    buzz();
+    document.querySelectorAll("#appnav button").forEach(b => b.classList.toggle("active", b === btn));
+    document.querySelectorAll(".screen").forEach(s => s.classList.toggle("active", s.id === "screen-" + btn.dataset.screen));
+    window.scrollTo({top: 0});
+  };
+});
+const goDownload = () => document.querySelector('[data-screen="download"]').click();
+
+/* Platforms */
+[["YouTube","Video · MP3 · 4K"],["TikTok","No watermark"],["Instagram","Reels · Posts"],
+ ["X","Video · Photos"],["Facebook","Video"],["Reddit","Video"],
+ ["Google Drive","Files · Folders"],["Vimeo","Video"],["Twitch","Clips · VODs"],
+ ["SoundCloud","Audio"],["Pinterest","Video · Photos"],["+1000 sites","Paste any link"]]
+.forEach(([name, note]) => {
+  const t = document.createElement("button");
+  t.className = "tile";
+  t.innerHTML = name + "<small>" + note + "</small>";
+  t.onclick = () => { goDownload(); $("url").focus(); };
+  $("platGrid").appendChild(t);
+});
+
+/* Downloader */
 let currentUrl = "";
 $("paste").onclick = async () => {
+  buzz();
   try { $("url").value = await navigator.clipboard.readText(); fetchInfo(); }
-  catch(e) { $("status").textContent = "Clipboard blocked — paste manually."; $("card").style.display="block"; }
+  catch(e) { showStatus("Clipboard blocked — paste manually."); }
 };
 $("fetch").onclick = fetchInfo;
 $("url").addEventListener("keydown", e => { if (e.key === "Enter") fetchInfo(); });
+function showStatus(msg) { $("card").style.display = "block"; $("status").textContent = msg; }
+
 async function fetchInfo() {
   const url = $("url").value.trim();
-  if (!url) return;
+  if (!url) { $("url").focus(); return; }
+  buzz();
   currentUrl = url;
   $("fetch").disabled = true; $("fetch").textContent = "Fetching…";
   $("card").style.display = "block"; $("fmts").innerHTML = "";
+  $("prog").style.display = "none";
   $("status").textContent = "Reading link…";
   try {
     const r = await fetch("/api/probe", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({url})});
@@ -67,22 +203,25 @@ async function fetchInfo() {
     $("meta").textContent = [d.platform, d.duration].filter(Boolean).join(" · ");
     if (d.thumbnail) { $("thumb").src = d.thumbnail; $("thumb").style.display = "block"; }
     else $("thumb").style.display = "none";
-    const fmts = [{label:"✨ Best quality", q:"best"}];
+    const fmts = [{label:"Best quality", q:"best"}];
     (d.heights || []).forEach(h => fmts.push({label:h + "p", q:h + "p"}));
-    fmts.push({label:"🎧 MP3 audio", q:"audio"});
+    fmts.push({label:"MP3 audio", q:"audio"});
     fmts.forEach(f => {
       const b = document.createElement("button");
       b.className = "fmt";
-      b.innerHTML = "<span>" + f.label + "</span><b>⬇</b>";
+      b.innerHTML = "<span>" + f.label + "</span><b>↓</b>";
       b.onclick = () => download(f.q);
       $("fmts").appendChild(b);
     });
-    $("status").textContent = "Pick a quality 👇";
-  } catch(e) { $("status").textContent = "😕 " + e.message; }
+    $("status").textContent = "Pick a quality";
+  } catch(e) { $("status").textContent = e.message; }
   $("fetch").disabled = false; $("fetch").textContent = "Fetch";
 }
+
 async function download(format_id) {
-  $("barwrap").style.display = "block"; $("bar").style.width = "5%";
+  buzz();
+  $("prog").style.display = "block";
+  $("bar").style.width = "5%"; $("pct").textContent = "5";
   $("status").textContent = "Downloading…";
   try {
     const r = await fetch("/api/download", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({url:currentUrl, quality:format_id})});
@@ -94,15 +233,52 @@ async function download(format_id) {
       const j = await jr.json();
       const pct = Math.round(j.pct || j.progress || 0);
       $("bar").style.width = Math.max(pct, 5) + "%";
+      $("pct").textContent = Math.max(pct, 5);
       $("status").textContent = (j.stage || "Downloading") + " · " + pct + "%";
       if (j.done || j.status === "done" || j.file) {
-        clearInterval(poll); $("bar").style.width = "100%";
-        $("status").textContent = "✅ Done — opening file…";
+        clearInterval(poll); $("bar").style.width = "100%"; $("pct").textContent = "100";
+        $("status").textContent = "Done — opening file…";
+        try { tg && tg.HapticFeedback.notificationOccurred("success"); } catch(e) {}
         location.href = "/api/file/" + job;
       } else if (j.error || j.status === "error") {
-        clearInterval(poll); $("status").textContent = "😕 " + (j.error || "Download failed.");
+        clearInterval(poll); $("status").textContent = j.error || "Download failed.";
       }
     }, 1200);
-  } catch(e) { $("status").textContent = "😕 " + e.message; }
+  } catch(e) { $("status").textContent = e.message; }
 }
+
+/* Feedback (one every 5 minutes, countdown shown) */
+let fbTimer = null;
+function fbCooldown(seconds) {
+  const btn = $("fbSend");
+  let left = seconds;
+  clearInterval(fbTimer);
+  const tick = () => {
+    if (left <= 0) { clearInterval(fbTimer); btn.disabled = false; btn.textContent = "Send feedback"; return; }
+    btn.disabled = true;
+    btn.textContent = "Next feedback in " + Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0");
+    left--;
+  };
+  tick(); fbTimer = setInterval(tick, 1000);
+}
+$("fbSend").onclick = async () => {
+  const msg = $("fbMsg").value.trim();
+  if (!msg) { $("fbStatus").textContent = "Write something first."; return; }
+  buzz();
+  $("fbSend").disabled = true; $("fbSend").textContent = "Sending…";
+  try {
+    const r = await fetch("/api/feedback", {method:"POST", headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({name:$("fbName").value.trim(), message:msg})});
+    const d = await r.json().catch(() => ({}));
+    if (r.status === 429) { $("fbStatus").textContent = d.error || "One feedback every 5 minutes."; fbCooldown(d.retry_after || 300); return; }
+    if (!r.ok || d.error) throw new Error(d.error || "Could not send.");
+    $("fbMsg").value = "";
+    $("fbStatus").textContent = "Feedback sent. Thanks!";
+    try { tg && tg.HapticFeedback.notificationOccurred("success"); } catch(e) {}
+    fbCooldown(300);
+  } catch(e) {
+    $("fbStatus").textContent = e.message || "Could not send. Try again.";
+    $("fbSend").disabled = false; $("fbSend").textContent = "Send feedback";
+  }
+};
 </script></body></html>
