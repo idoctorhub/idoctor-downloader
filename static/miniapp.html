@@ -58,6 +58,12 @@ button{border:0;cursor:pointer;font-family:inherit}
 .tile{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px 14px;text-align:left;color:var(--text);font-size:15px;font-weight:700}
 .tile small{display:block;color:var(--muted);font-size:11.5px;font-weight:500;margin-top:4px;letter-spacing:.04em}
 .tile:active{border-color:var(--red)}
+/* Support */
+.amounts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+.amount{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px 14px;color:var(--text);font-size:20px;font-weight:800}
+.amount small{display:block;color:var(--muted);font-size:11.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;margin-top:5px}
+.amount:active{border-color:var(--red);transform:scale(.98)}
+.amount b{color:#FFC531}
 /* Feedback */
 #fbStatus{color:var(--muted);font-size:13px;margin-top:12px;min-height:18px;text-align:center}
 textarea{resize:vertical;margin-top:10px}
@@ -124,6 +130,22 @@ footer .ver{margin-top:12px;color:var(--muted);font-size:10.5px;letter-spacing:.
     <div class="grid" id="platGrid"></div>
   </section>
 
+  <!-- SUPPORT -->
+  <section class="screen" id="screen-support">
+    <div class="hero">
+      <div class="eyebrow">Keep it free</div>
+      <h1>Sup<em>port</em></h1>
+      <p class="sub">iDoctor is <b>free for everyone</b>. Support with Telegram Stars if you like — optional, nothing is locked.</p>
+    </div>
+    <div class="amounts">
+      <button class="amount" data-amt="10"><b>⭐</b> 10<small>Stars</small></button>
+      <button class="amount" data-amt="25"><b>⭐</b> 25<small>Stars</small></button>
+      <button class="amount" data-amt="50"><b>⭐</b> 50<small>Stars</small></button>
+      <button class="amount" data-amt="100"><b>⭐</b> 100<small>Stars</small></button>
+    </div>
+    <p class="sub" style="text-align:center;margin-top:18px">Tap an amount — the Stars invoice opens in the bot.</p>
+  </section>
+
   <!-- FEEDBACK -->
   <section class="screen" id="screen-feedback">
     <div class="hero">
@@ -161,6 +183,9 @@ footer .ver{margin-top:12px;color:var(--muted);font-size:10.5px;letter-spacing:.
   </button>
   <button data-screen="platforms">
     <svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg>Platforms
+  </button>
+  <button data-screen="support">
+    <svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>Support
   </button>
   <button data-screen="feedback">
     <svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z"/></svg>Feedback
@@ -271,6 +296,16 @@ async function download(format_id) {
     }, 1200);
   } catch(e) { $("status").textContent = e.message; }
 }
+
+/* Support: Stars invoice opens in the bot via deep link */
+document.querySelectorAll(".amount").forEach(btn => {
+  btn.onclick = () => {
+    buzz();
+    const link = "https://t.me/idoctorhub_bot?start=support_" + btn.dataset.amt;
+    if (tg && tg.openTelegramLink) tg.openTelegramLink(link);
+    else location.href = link;
+  };
+});
 
 /* Feedback (one every 5 minutes, countdown shown) */
 let fbTimer = null;
