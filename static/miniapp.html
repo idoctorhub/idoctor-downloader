@@ -83,7 +83,7 @@ footer{text-align:center;color:#6b665c;font-size:11px;line-height:1.8;margin-top
       <button class="amount" data-amt="100"><b>⭐</b> 100<small>Stars</small></button>
     </div>
     <div class="custom">
-      <input id="customAmt" type="number" inputmode="numeric" min="1" max="100000" placeholder="Custom Stars amount">
+      <input id="customAmt" type="number" inputmode="numeric" min="1" max="100000" value="1" aria-label="Custom Stars amount">
       <button id="customBtn">⭐ Support</button>
     </div>
     <div id="supStatus">Tap an amount — pay right here in the Mini App.</div>
@@ -433,6 +433,15 @@ document.querySelectorAll(".amount").forEach(btn => {
       });
     } else location.href = link;
   };
+});
+/* Custom Stars: default 1, digits stop at 100,000 */
+$("customAmt").addEventListener("input", e => {
+  let v = e.target.value.replace(/[^0-9]/g, "").replace(/^0+(?=\d)/, "");
+  if (v && Number(v) > 100000) v = "100000";
+  e.target.value = v;
+});
+$("customAmt").addEventListener("blur", e => {
+  if (!e.target.value || Number(e.target.value) < 1) e.target.value = "1";
 });
 /* Custom Stars amount: exact invoice created for you, opens in the Mini App */
 $("customBtn").onclick = async () => {
