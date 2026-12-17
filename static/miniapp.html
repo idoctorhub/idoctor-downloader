@@ -17,10 +17,10 @@ html,body{height:100%;background:#000;overflow:hidden;font-family:system-ui,-app
 .hole .core{position:absolute;inset:18%;border-radius:50%;background:#000;
  box-shadow:0 0 0 2px rgba(242,239,233,.14),0 0 46px 10px rgba(255,90,40,.16),inset 0 0 50px #000;
  display:flex;align-items:center;justify-content:center}
-.hole .core img{width:34%;height:34%;border-radius:24%}
+.hole .core img{width:34%;height:34%;border-radius:24%;-webkit-user-drag:none;user-select:none;-webkit-touch-callout:none;pointer-events:none}
 @keyframes spin{to{transform:rotate(360deg)}}
 #prog{position:fixed;left:16px;right:16px;bottom:calc(86px + env(safe-area-inset-bottom));display:none;z-index:5}
-#prog .row{display:flex;justify-content:space-between;font-size:13px;margin-bottom:7px}
+#prog .row{display:flex;justify-content:space-between;gap:12px;font-size:13px;margin-bottom:7px}#label{overflow-wrap:anywhere}
 #track{height:8px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden}
 #bar{height:100%;width:0;background:linear-gradient(90deg,#FF3B30,#FF9F43);border-radius:99px;transition:width .3s}
 
@@ -38,6 +38,7 @@ html,body{height:100%;background:#000;overflow:hidden;font-family:system-ui,-app
 .custom{display:flex;gap:10px;margin-top:12px}
 .custom input{flex:1;min-width:0;min-height:56px;padding:14px 16px;border-radius:16px;border:1px solid var(--line);background:#0d0d0f;color:var(--ink);font-size:16px;outline:none;font-family:inherit}
 .custom button{min-height:56px;padding:14px 20px;border-radius:16px;border:0;background:#FFC531;color:#000;font-size:15px;font-weight:800;cursor:pointer;font-family:inherit}
+.custom button:disabled{opacity:.55}
 #supStatus{text-align:center;color:var(--muted);font-size:13.5px;margin-top:18px;min-height:20px;line-height:1.6}
 #screen-support footer{text-align:center;color:var(--muted);font-size:12.5px;line-height:1.8}
 #appnav{position:fixed;bottom:calc(14px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:7;display:flex;gap:6px;background:rgba(18,18,20,.82);backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.12);border-radius:99px;padding:6px;box-shadow:0 18px 44px rgba(0,0,0,.65)}
@@ -54,14 +55,14 @@ html,body{height:100%;background:#000;overflow:hidden;font-family:system-ui,-app
 #thanks button{width:100%;min-height:50px;border:0;border-radius:15px;background:#FFC531;color:#000;font-size:15px;font-weight:800;cursor:pointer;font-family:inherit}
 
 #title{position:fixed;top:calc(34px + env(safe-area-inset-top));left:0;right:0;text-align:center;z-index:3;pointer-events:none}
-#title h1{font-size:30px;letter-spacing:.24em;text-transform:uppercase;font-weight:800}
+#title h1{font-size:30px;letter-spacing:.24em;text-indent:.24em;text-transform:uppercase;font-weight:800}
 #title h1 span{color:#FF3B30}
 #taptext{position:fixed;left:0;right:0;bottom:calc(104px + env(safe-area-inset-bottom));text-align:center;z-index:3;pointer-events:none;color:rgba(242,239,233,.65);font-size:13px;letter-spacing:.14em;text-transform:uppercase}
 
 #appnav button{display:flex;align-items:center;gap:7px;position:relative;z-index:1}
 #appnav button svg{width:17px;height:17px;flex:none}
 #appnav button.active{background:none;box-shadow:none}
-#pillArrow{position:absolute;top:6px;bottom:6px;left:6px;width:120px;border-radius:99px;background:linear-gradient(135deg,#FF3B30,#FF7A2F);box-shadow:0 8px 24px rgba(255,70,40,.4);transition:left .38s cubic-bezier(.3,1.3,.4,1),width .38s cubic-bezier(.3,1.3,.4,1);z-index:0}
+#pillArrow{opacity:0;position:absolute;top:6px;bottom:6px;left:6px;width:120px;border-radius:99px;background:linear-gradient(135deg,#FF3B30,#FF7A2F);box-shadow:0 8px 24px rgba(255,70,40,.4);transition:left .38s cubic-bezier(.3,1.3,.4,1),width .38s cubic-bezier(.3,1.3,.4,1);z-index:0}
 #pillArrow::after{content:"";position:absolute;top:-5px;left:50%;transform:translateX(-50%);border:5px solid transparent;border-bottom-color:#FF5A2F;border-top:0}
 </style></head>
 <body>
@@ -105,19 +106,20 @@ html,body{height:100%;background:#000;overflow:hidden;font-family:system-ui,-app
 <nav id="appnav"><span id="pillArrow"></span><button data-screen="download" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M4 20h16"/></svg>Download</button><button data-screen="support"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>Support</button></nav>
 <script>
 const tg = window.Telegram && Telegram.WebApp;
-if (tg){ tg.ready(); tg.expand(); try{ tg.setHeaderColor("#000000"); tg.setBackgroundColor("#000000"); }catch(e){} }
+if (tg){ tg.ready(); tg.expand(); try{ tg.setHeaderColor("#000000"); tg.setBackgroundColor("#000000"); tg.disableVerticalSwipes && tg.disableVerticalSwipes(); }catch(e){} }
 const $ = id => document.getElementById(id);
 let busy = false;
 
 const buzz = () => { try{ tg && tg.HapticFeedback.impactOccurred("light"); }catch(e){} };
 function moveArrow(btn){
   const a=$("pillArrow");
-  a.style.left=btn.offsetLeft+"px"; a.style.width=btn.offsetWidth+"px";
+  a.style.left=btn.offsetLeft+"px"; a.style.width=btn.offsetWidth+"px"; a.style.opacity="1";
 }
 window.addEventListener("resize",()=>moveArrow(document.querySelector("#appnav button.active")));
 setTimeout(()=>moveArrow(document.querySelector("#appnav button.active")),60);
 document.querySelectorAll("#appnav button").forEach(btn=>{
   btn.onclick=()=>{
+    if($("appnav").dataset.suppressClick && !btn.dataset.dragClick) return;
     moveArrow(btn);
     buzz();
     document.querySelectorAll("#appnav button").forEach(b=>b.classList.toggle("active",b===btn));
@@ -130,8 +132,14 @@ document.querySelectorAll("#appnav button").forEach(btn=>{
 });
 
 function setProgress(pct,label){
-  $("prog").style.display="block"; $("bar").style.width=pct+"%"; $("pct").textContent=pct;
+  pct=Math.max(0,Math.min(100,Math.round(pct)||0));
+  $("prog").style.display="block"; $("taptext").style.display="none";
+  $("bar").style.width=pct+"%"; $("pct").textContent=pct;
   if(label) $("label").textContent=label;
+}
+function hideProgress(){
+  $("prog").style.display="none";
+  if(!$("screen-support").classList.contains("active")) $("taptext").style.display="block";
 }
 function readClipboard(){
   return new Promise(resolve=>{
@@ -156,19 +164,21 @@ function readClipboard(){
 function extractLink(text){
   const m=(text||"").match(/(https?:\/\/\S+|www\.\S+|[a-z0-9-]+\.[a-z]{2,}\/\S*)/i);
   if(!m) return null;
-  let u=m[0].replace(/[),.]+$/,"");
+  let u=m[0].replace(/[),.\]}>"']+$/,"");
   if(!/^https?:\/\//i.test(u)) u="https://"+u;
   return u;
 }
 async function tapDownload(){
   if(busy) return;
+  busy=true;
   try{ tg && tg.HapticFeedback.impactOccurred("light"); }catch(e){}
   setProgress(2,"Reading clipboard — allow paste if asked");
   const link=extractLink(await readClipboard());
-  if(link) download(link);
+  if(link){ busy=false; download(link); }
   else{
+    busy=false;
     setProgress(0,"No link found — copy a link, then tap the black hole");
-    setTimeout(()=>$("prog").style.display="none",3500);
+    setTimeout(hideProgress,3500);
   }
 }
 $("stage").addEventListener("click",tapDownload);
@@ -180,24 +190,39 @@ async function download(url){
     const d=await r.json();
     if(!r.ok||d.error) throw new Error(d.error||"Download failed.");
     const job=d.job||d.job_id;
+    let polls=0, errors=0;
     const poll=setInterval(async()=>{
+      if(++polls>900){ clearInterval(poll); busy=false;
+        setProgress(0,"Download timed out — tap to try again.");
+        setTimeout(hideProgress,4000); return; }
       try{
         const j=await (await fetch("/api/job/"+job)).json();
         setProgress(Math.max(Math.round(j.pct||j.progress||0),5),j.stage||"Downloading");
         if(j.done||j.status==="done"||j.file){
           clearInterval(poll); setProgress(100,"Done ✓"); busy=false;
-          const a=document.createElement("a");
-          a.href="/api/file/"+job; a.download=""; document.body.appendChild(a); a.click(); a.remove();
-          setTimeout(()=>$("prog").style.display="none",4000);
+          const fileUrl=location.origin+"/api/file/"+job;
+          if(tg && tg.downloadFile){
+            try{ tg.downloadFile({url:fileUrl,file_name:(j.filename||"idoctor-download")},()=>{}); }
+            catch(e){ location.href=fileUrl; }
+          }else{
+            const a=document.createElement("a");
+            a.href=fileUrl; a.download=""; document.body.appendChild(a); a.click(); a.remove();
+          }
+          setTimeout(hideProgress,4000);
         }else if(j.error||j.status==="error"){
           clearInterval(poll); busy=false; setProgress(0,j.error||"Download failed.");
-          setTimeout(()=>$("prog").style.display="none",4000);
+          setTimeout(hideProgress,4000);
         }
-      }catch(e){}
+        errors=0;
+      }catch(e){
+        if(++errors>12){ clearInterval(poll); busy=false;
+          setProgress(0,"Connection lost — tap to try again.");
+          setTimeout(hideProgress,4000); }
+      }
     },400);
   }catch(e){
     busy=false; setProgress(0,e.message||"Download failed.");
-    setTimeout(()=>$("prog").style.display="none",4000);
+    setTimeout(hideProgress,4000);
   }
 }
 /* Thanks pop-up card when Stars are paid */
@@ -216,8 +241,11 @@ const INVOICE_LINKS = {
   "50": "https://t.me/$Edvqe2oYIFFLBQAApeEKC049Xfg",
   "100": "https://t.me/$FKJ0v2oYIFFMBQAACBq2LAvLSgE"
 };
+let paying=false;
 document.querySelectorAll(".amount").forEach(btn => {
   btn.onclick = () => {
+    if(paying) return; paying=true;
+    setTimeout(()=>paying=false,2500);
     buzz();
     const amt = btn.dataset.amt, link = INVOICE_LINKS[amt], st = $("supStatus");
     if (tg && tg.openInvoice){
@@ -242,6 +270,7 @@ $("customAmt").addEventListener("input", e => {
 $("customAmt").addEventListener("blur", e => {
   if (!e.target.value || Number(e.target.value) < 1) e.target.value = "1";
 });
+$("customAmt").addEventListener("keydown",e=>{ if(e.key==="Enter") $("customBtn").click(); });
 /* Custom Stars amount: exact invoice created for you, opens in the Mini App */
 $("customBtn").onclick = async () => {
   buzz();
@@ -309,7 +338,9 @@ $("customBtn").onclick = async () => {
     arrow.style.transition="";
     if(moved){
       const btn=nearest();
-      btn.click();
+      nav.dataset.suppressClick="1";
+      setTimeout(()=>delete nav.dataset.suppressClick,350);
+      btn.dataset.dragClick="1"; btn.click(); delete btn.dataset.dragClick;
       e.preventDefault(); e.stopPropagation();
     }
   }
