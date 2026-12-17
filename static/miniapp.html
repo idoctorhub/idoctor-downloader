@@ -257,4 +257,45 @@ $("customBtn").onclick = async () => {
   }
   $("customBtn").disabled = false;
 };
+
+/* Drag the pill arrow like Telegram: follows finger, snaps + switches tab */
+(function(){
+  const nav=$("appnav"), arrow=$("pillArrow");
+  let dragging=false, moved=false;
+  function buttons(){ return [...nav.querySelectorAll("button")]; }
+  function place(x){
+    const btns=buttons(), first=btns[0], last=btns[btns.length-1];
+    const min=first.offsetLeft, max=last.offsetLeft+last.offsetWidth-arrow.offsetWidth;
+    arrow.style.transition="none";
+    arrow.style.left=Math.max(min,Math.min(max,x))+"px";
+  }
+  function nearest(){
+    const center=arrow.offsetLeft+arrow.offsetWidth/2;
+    return buttons().reduce((best,b)=>
+      Math.abs(b.offsetLeft+b.offsetWidth/2-center)<Math.abs(best.offsetLeft+best.offsetWidth/2-center)?b:best);
+  }
+  nav.addEventListener("pointerdown",e=>{
+    dragging=true; moved=false;
+    nav.setPointerCapture(e.pointerId);
+  });
+  nav.addEventListener("pointermove",e=>{
+    if(!dragging) return;
+    const rect=nav.getBoundingClientRect();
+    const x=e.clientX-rect.left-arrow.offsetWidth/2;
+    if(Math.abs(x-arrow.offsetLeft)>4) moved=true;
+    if(moved) place(x);
+  });
+  function end(e){
+    if(!dragging) return;
+    dragging=false;
+    arrow.style.transition="";
+    if(moved){
+      const btn=nearest();
+      btn.click();
+      e.preventDefault(); e.stopPropagation();
+    }
+  }
+  nav.addEventListener("pointerup",end,true);
+  nav.addEventListener("pointercancel",end,true);
+})();
 </script></body></html>
