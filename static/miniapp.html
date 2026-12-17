@@ -108,7 +108,7 @@ html,body{height:100%;background:#000;overflow:hidden;font-family:system-ui,-app
 const tg = window.Telegram && Telegram.WebApp;
 if (tg){ tg.ready(); tg.expand(); try{ tg.setHeaderColor("#000000"); tg.setBackgroundColor("#000000"); tg.disableVerticalSwipes && tg.disableVerticalSwipes(); }catch(e){} }
 const $ = id => document.getElementById(id);
-let busy = false;
+let busy = false, progActive = false;
 
 const buzz = () => { try{ tg && tg.HapticFeedback.impactOccurred("light"); }catch(e){} };
 function moveArrow(btn){
@@ -125,19 +125,22 @@ document.querySelectorAll("#appnav button").forEach(btn=>{
     document.querySelectorAll("#appnav button").forEach(b=>b.classList.toggle("active",b===btn));
     const sup = btn.dataset.screen==="support";
     $("screen-support").classList.toggle("active", sup);
-    if (sup){ $("prog").style.display="none"; }
+    $("prog").style.display = (!sup && progActive) ? "block" : "none";
     $("title").style.display = sup ? "none" : "block";
-    $("taptext").style.display = sup ? "none" : "block";
+    $("taptext").style.display = (!sup && !progActive) ? "block" : "none";
   };
 });
 
 function setProgress(pct,label){
   pct=Math.max(0,Math.min(100,Math.round(pct)||0));
-  $("prog").style.display="block"; $("taptext").style.display="none";
+  progActive=true;
+  if(!$("screen-support").classList.contains("active")) $("prog").style.display="block";
+  $("taptext").style.display="none";
   $("bar").style.width=pct+"%"; $("pct").textContent=pct;
   if(label) $("label").textContent=label;
 }
 function hideProgress(){
+  progActive=false;
   $("prog").style.display="none";
   if(!$("screen-support").classList.contains("active")) $("taptext").style.display="block";
 }
@@ -190,6 +193,7 @@ async function download(url){
     const d=await r.json();
     if(!r.ok||d.error) throw new Error(d.error||"Download failed.");
     const job=d.job||d.job_id;
+    if(!job) throw new Error("Download could not start — tap to try again.");
     let polls=0, errors=0;
     const poll=setInterval(async()=>{
       if(++polls>900){ clearInterval(poll); busy=false;
@@ -202,7 +206,10 @@ async function download(url){
           clearInterval(poll); setProgress(100,"Done ✓"); busy=false;
           const fileUrl=location.origin+"/api/file/"+job;
           if(tg && tg.downloadFile){
-            try{ tg.downloadFile({url:fileUrl,file_name:(j.filename||"idoctor-download")},()=>{}); }
+            try{ tg.downloadFile({url:fileUrl,file_name:(j.filename||"idoctor-download")},ok=>{
+              if(ok===false){ setProgress(0,"Save did not finish — tap the black hole to download again.");
+                setTimeout(hideProgress,4500); }
+            }); }
             catch(e){ location.href=fileUrl; }
           }else{
             const a=document.createElement("a");
@@ -245,12 +252,13 @@ let paying=false;
 document.querySelectorAll(".amount").forEach(btn => {
   btn.onclick = () => {
     if(paying) return; paying=true;
-    setTimeout(()=>paying=false,2500);
+    setTimeout(()=>paying=false,120000);
     buzz();
     const amt = btn.dataset.amt, link = INVOICE_LINKS[amt], st = $("supStatus");
     if (tg && tg.openInvoice){
       st.textContent = "Opening ⭐ " + amt + " invoice…";
       tg.openInvoice(link, status => {
+        paying=false;
         if (status === "paid"){
           st.textContent = "Tap an amount — pay right here in the Mini App.";
           showThanks(amt);
@@ -258,7 +266,7 @@ document.querySelectorAll(".amount").forEach(btn => {
         else if (status === "failed") st.textContent = "Payment failed — please try again.";
         else st.textContent = "Tap an amount — pay right here in the Mini App.";
       });
-    } else location.href = link;
+    } else { paying=false; location.href = link; }
   };
 });
 /* Custom Stars: default 1, digits stop at 100,000 */
@@ -291,6 +299,7 @@ $("customBtn").onclick = async () => {
     if (tg && tg.openInvoice){
       st.textContent = "Opening ⭐ " + amt + " invoice…";
       tg.openInvoice(d.link, status => {
+        $("customBtn").disabled = false;
         if (status === "paid"){
           st.textContent = "Tap an amount — pay right here in the Mini App.";
           showThanks(amt);
@@ -301,8 +310,8 @@ $("customBtn").onclick = async () => {
     } else location.href = d.link;
   } catch(e){
     st.textContent = e.message;
+    $("customBtn").disabled = false;
   }
-  $("customBtn").disabled = false;
 };
 
 /* Drag the pill arrow like Telegram: follows finger, snaps + switches tab */
@@ -345,6 +354,11 @@ $("customBtn").onclick = async () => {
     }
   }
   nav.addEventListener("pointerup",end,true);
-  nav.addEventListener("pointercancel",end,true);
+  nav.addEventListener("pointercancel",()=>{
+    if(!dragging) return;
+    dragging=false; moved=false;
+    arrow.style.transition="";
+    moveArrow(document.querySelector("#appnav button.active"));
+  },true);
 })();
 </script></body></html>
