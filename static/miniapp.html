@@ -3,142 +3,130 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>iDoctor Mini App</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <style>
-:root{--ink:#F2EFE9;--muted:#9a958c;--line:rgba(242,239,233,.14);--red:#FF3B30}
+:root{--bg:#050506;--surface:#101012;--line:#232327;--text:#F2EFE9;--muted:#9a958c;--red:#FF3B30}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%}
-body{background:#000;color:var(--ink);font-family:Inter,system-ui,-apple-system,sans-serif;overflow:hidden}
-#gl{position:fixed;inset:0;touch-action:none;cursor:grab}
-#gl:active{cursor:grabbing}
-#gl canvas{display:block}
-/* Static fallback if WebGL is unavailable */
-#fallback{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#000}
-#fallback .hole{width:min(70vw,300px);height:min(70vw,300px);border-radius:50%;background:#000;
- box-shadow:0 0 0 2px rgba(255,225,180,.9),0 0 40px 10px rgba(255,150,60,.55),0 0 120px 40px rgba(255,90,30,.25)}
-header{position:fixed;top:0;left:0;right:0;z-index:5;text-align:center;padding:calc(18px + env(safe-area-inset-top)) 20px 0;pointer-events:none}
-.brand{font-size:15px;font-weight:800;letter-spacing:.38em;text-transform:uppercase;padding-left:.38em;text-shadow:0 2px 20px #000}
-.brand span{color:var(--red)}
-#tapText{margin-top:8px;font-size:12.5px;color:rgba(242,239,233,.65);letter-spacing:.08em;text-shadow:0 1px 12px #000}
-/* Translucent bottom panel */
-#panel{display:none;position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:6;
- background:rgba(10,10,12,.55);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
- border:1px solid var(--line);border-radius:20px;padding:14px 16px;max-width:460px;margin:0 auto}
-#prog{display:none;margin-bottom:12px}
-#prog .top{display:flex;justify-content:space-between;align-items:baseline}
-#prog .label{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
-#prog .pct{font-size:26px;font-weight:800}
-#prog .pct small{font-size:14px;color:var(--red)}
-#barwrap{height:8px;background:rgba(242,239,233,.12);border-radius:99px;margin-top:8px;overflow:hidden}
+body{background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,sans-serif;min-height:100vh;padding:28px 18px 110px;overflow-x:hidden}
+body:before{content:"";position:fixed;inset:0;background:
+ radial-gradient(1.5px 1.5px at 12% 18%,rgba(242,239,233,.7),transparent 60%),
+ radial-gradient(1px 1px at 82% 12%,rgba(242,239,233,.55),transparent 60%),
+ radial-gradient(1.5px 1.5px at 68% 34%,rgba(242,239,233,.4),transparent 60%),
+ radial-gradient(1px 1px at 28% 52%,rgba(242,239,233,.45),transparent 60%),
+ radial-gradient(1.5px 1.5px at 90% 58%,rgba(242,239,233,.35),transparent 60%),
+ radial-gradient(1px 1px at 8% 74%,rgba(242,239,233,.4),transparent 60%),
+ radial-gradient(520px 340px at 50% 120px,rgba(255,90,40,.13),transparent 65%);
+ pointer-events:none}
+main{position:relative;max-width:480px;margin:0 auto}
+.screen{display:none;animation:rise .35s ease both}
+.screen.active{display:block}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+/* Black hole */
+.holewrap{display:flex;justify-content:center;padding:18px 0 6px}
+.hole{position:relative;width:190px;height:190px}
+.hole .ring{position:absolute;inset:0;border-radius:50%;
+ background:conic-gradient(from 0deg,transparent 0deg,#FF3B30 55deg,#FF9F43 110deg,#F2EFE9 155deg,transparent 210deg,#7a140d 270deg,transparent 360deg);
+ filter:blur(7px);animation:spin 7s linear infinite;opacity:.95}
+.hole .ring2{position:absolute;inset:16px;border-radius:50%;
+ background:conic-gradient(from 180deg,transparent 0deg,rgba(255,159,67,.85) 70deg,transparent 150deg,rgba(255,59,48,.7) 240deg,transparent 330deg);
+ filter:blur(5px);animation:spin 4.5s linear infinite reverse}
+.hole .core{position:absolute;inset:34px;border-radius:50%;background:#000;
+ box-shadow:0 0 0 2px rgba(242,239,233,.14),0 0 44px 12px rgba(255,90,40,.28),inset 0 0 34px #000;
+ display:flex;align-items:center;justify-content:center}
+.hole .core img{width:62px;height:62px;border-radius:17px}
+@keyframes spin{to{transform:rotate(360deg)}}
+h1{text-align:center;font-size:30px;letter-spacing:.24em;text-transform:uppercase;margin-top:14px}
+.sub{text-align:center;color:var(--muted);font-size:13.5px;margin:8px 0 26px}
+.sub b{color:var(--text)}
+/* Paste + fetch */
+input{width:100%;padding:16px;border-radius:16px;border:1px solid var(--line);background:var(--surface);color:var(--text);font-size:16px;outline:none;font-family:inherit}
+input:focus{border-color:var(--red)}
+.row{display:flex;gap:10px;margin-top:12px}
+button{border:0;cursor:pointer;font-family:inherit}
+.primary{flex:1;padding:16px;border-radius:16px;background:var(--red);color:#fff;font-size:16px;font-weight:700}
+.primary:active{transform:scale(.98)}
+.primary:disabled{opacity:.5}
+.ghost{padding:16px 20px;border-radius:16px;background:var(--surface);color:var(--text);font-size:15px;font-weight:600;border:1px solid var(--line)}
+.ghost:active{transform:scale(.98)}
+/* Result */
+#card{display:none;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:16px;margin-top:16px}
+#thumb{width:100%;border-radius:14px;display:none;margin-bottom:12px}
+#title{font-weight:700;font-size:15px;line-height:1.4}
+#meta{color:var(--muted);font-size:12px;margin-top:4px}
+.fmt{display:flex;justify-content:space-between;align-items:center;width:100%;padding:14px;margin-top:10px;background:#17171a;border:1px solid var(--line);border-radius:14px;color:var(--text);font-size:15px;font-weight:600}
+.fmt:active{border-color:var(--red)}
+.fmt b{color:var(--red);font-size:17px}
+#prog{display:none;margin-top:18px}
+#prog .pct{font-size:34px;font-weight:800}
+#prog .pct small{font-size:16px;color:var(--red)}
+#barwrap{height:10px;background:#17171a;border-radius:99px;margin-top:8px;overflow:hidden}
 #bar{height:100%;width:0;background:linear-gradient(90deg,#FF3B30,#FF9F43);border-radius:99px;transition:width .4s}
-#status{text-align:center;font-size:13.5px;font-weight:600;min-height:0;color:var(--muted)}
-#status:not(:empty){margin-bottom:10px}
-#status.err{color:var(--red)} #status.done{color:#30D158}
-.ctl{display:flex;align-items:center;gap:12px;min-height:44px}
-.ctl label{width:86px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
-.ctl input[type=range]{flex:1;accent-color:#FF7A30;height:32px}
-.btns{display:flex;gap:10px;margin-top:6px}
-.btns button{flex:1;min-height:46px;border-radius:14px;border:1px solid var(--line);background:rgba(242,239,233,.07);
- color:var(--ink);font-size:14px;font-weight:700;cursor:pointer;font-family:inherit}
-.btns button:active{transform:scale(.98)}
-footer{text-align:center;color:#6b665c;font-size:11px;line-height:1.8;margin-top:10px}
-/* Support screen */
-#screen-support{position:fixed;inset:0;z-index:4;display:none;background:#000;padding:calc(70px + env(safe-area-inset-top)) 20px 120px;overflow:auto}
-#screen-support.active{display:block}
-#screen-support .wrap{max-width:460px;margin:0 auto}
-.hint{text-align:center;color:var(--muted);font-size:13.5px;line-height:1.65;margin:10px 0 22px}
-.hint b{color:var(--ink)}
+#status{color:var(--muted);font-size:13px;margin-top:10px;min-height:18px;text-align:center}
+/* Support */
 .amounts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.amount{background:#0d0d0f;border:1px solid var(--line);border-radius:18px;padding:22px 14px;color:var(--ink);font-size:21px;font-weight:800;cursor:pointer;font-family:inherit;min-height:76px}
+.amount{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:22px 14px;color:var(--text);font-size:21px;font-weight:800}
 .amount small{display:block;color:var(--muted);font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;margin-top:5px}
-.amount:active{transform:scale(.98)} .amount b{color:#FFC531}
-.custom{display:flex;gap:10px;margin-top:12px}
-.custom input{flex:1;min-width:0;min-height:56px;padding:14px 16px;border-radius:16px;border:1px solid var(--line);
- background:#0d0d0f;color:var(--ink);font-size:16px;outline:none;font-family:inherit}
-.custom input:focus{border-color:rgba(242,239,233,.45)}
-.custom button{min-height:56px;padding:14px 20px;border-radius:16px;border:0;background:#FFC531;color:#000;
- font-size:15px;font-weight:800;cursor:pointer;font-family:inherit}
-.custom button:active{transform:scale(.98)}
+.amount:active{border-color:var(--red);transform:scale(.98)}
+.amount b{color:#FFC531}
 #supStatus{text-align:center;color:var(--muted);font-size:13.5px;margin-top:18px;min-height:20px;line-height:1.6}
-#appnav{position:fixed;bottom:0;left:0;right:0;z-index:7;display:flex;background:rgba(0,0,0,.92);backdrop-filter:blur(14px);
- border-top:1px solid var(--line);padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
-#appnav button{flex:1;background:none;border:0;cursor:pointer;color:var(--muted);font-size:11.5px;font-weight:600;letter-spacing:.08em;
- padding:6px 0 2px;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:14px;font-family:inherit}
+/* Footer + nav */
+footer{position:relative;max-width:480px;margin:36px auto 0;text-align:center;color:var(--muted);font-size:12px;line-height:1.9}
+#appnav{position:fixed;bottom:0;left:0;right:0;z-index:50;display:flex;background:rgba(5,5,6,.96);backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
+#appnav button{flex:1;background:none;color:var(--muted);font-size:11.5px;font-weight:600;letter-spacing:.08em;padding:6px 0 2px;display:flex;flex-direction:column;align-items:center;gap:4px;border-radius:14px}
 #appnav svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-#appnav button.active{color:var(--ink)} #appnav button.active svg{stroke:var(--red)}
-
-/* Thanks pop-up card after paying Stars */
-#thanks{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;
- background:rgba(0,0,0,.72);backdrop-filter:blur(8px);padding:24px}
-#thanks.show{display:flex}
-#thanks .card{background:#101012;border:1px solid rgba(255,197,49,.35);border-radius:26px;
- padding:34px 28px 26px;text-align:center;max-width:340px;width:100%;
- box-shadow:0 30px 80px rgba(0,0,0,.7),0 0 60px rgba(255,170,60,.14);
- animation:pop .38s cubic-bezier(.2,1.4,.4,1) both}
-@keyframes pop{from{opacity:0;transform:scale(.82) translateY(16px)}to{opacity:1;transform:none}}
-#thanks .heart{font-size:52px;line-height:1}
-#thanks h2{font-size:24px;margin:14px 0 6px}
-#thanks .amt{font-size:19px;font-weight:800;color:#FFC531}
-#thanks p{color:var(--muted);font-size:13.5px;line-height:1.65;margin:10px 0 20px}
-#thanks button{width:100%;min-height:50px;border:0;border-radius:15px;background:#FFC531;color:#000;
- font-size:15px;font-weight:800;cursor:pointer;font-family:inherit}
-#thanks button:active{transform:scale(.98)}
-
-#pastebar{position:fixed;left:12px;right:12px;bottom:calc(86px + env(safe-area-inset-bottom));z-index:9;display:none;gap:8px}
-#pastebar.show{display:flex}
-#pastebar input{flex:1;min-height:52px;border-radius:15px;border:1px solid rgba(255,255,255,.22);background:rgba(16,16,18,.92);color:#fff;padding:0 16px;font-size:15px;font-family:inherit;outline:none}
-#pastebar button{min-height:52px;border:0;border-radius:15px;background:#fff;color:#000;padding:0 20px;font-size:15px;font-weight:800;font-family:inherit;cursor:pointer}
+#appnav button.active{color:var(--red)}
 </style></head><body>
+<main>
+  <!-- DOWNLOAD -->
+  <section class="screen active" id="screen-download">
+    <div class="holewrap"><div class="hole">
+      <div class="ring"></div><div class="ring2"></div>
+      <div class="core"><img src="/static/logo.svg" alt="iDoctor"></div>
+    </div></div>
+    <h1>iDoctor</h1>
+    <p class="sub">Paste a link. Download anything. · <b>2 GB</b> · free for everyone</p>
+    <input id="url" type="url" placeholder="Paste any link…" autocomplete="off">
+    <div class="row">
+      <button class="primary" id="fetch">Fetch</button>
+      <button class="ghost" id="paste">Paste</button>
+    </div>
+    <div id="card">
+      <img id="thumb" alt="">
+      <div id="title"></div><div id="meta"></div>
+      <div id="fmts"></div>
+      <div id="prog">
+        <div class="pct"><span id="pct">0</span><small>%</small></div>
+        <div id="barwrap"><div id="bar"></div></div>
+      </div>
+      <div id="status"></div>
+    </div>
+  </section>
 
-<div id="gl" aria-label="Interactive 3D black hole. Tap to download, drag to orbit."></div>
-<div id="fallback"><div class="hole"></div></div>
-
-
-<section id="screen-support">
-  <div class="wrap">
-    <div class="brand" style="text-align:center">Support<span>.</span></div>
-    <p class="hint">iDoctor is <b>free for everyone</b>.<br>Support with Telegram Stars if you like.</p>
+  <!-- SUPPORT -->
+  <section class="screen" id="screen-support">
+    <div class="holewrap"><div class="hole">
+      <div class="ring"></div><div class="ring2"></div>
+      <div class="core"><img src="/static/logo.svg" alt="iDoctor"></div>
+    </div></div>
+    <h1>Support</h1>
+    <p class="sub">iDoctor is <b>free for everyone</b>.<br>Support with Telegram Stars if you like.</p>
     <div class="amounts">
       <button class="amount" data-amt="10"><b>⭐</b> 10<small>Stars</small></button>
       <button class="amount" data-amt="25"><b>⭐</b> 25<small>Stars</small></button>
       <button class="amount" data-amt="50"><b>⭐</b> 50<small>Stars</small></button>
       <button class="amount" data-amt="100"><b>⭐</b> 100<small>Stars</small></button>
     </div>
-    <div class="custom">
-      <input id="customAmt" type="number" inputmode="numeric" min="1" max="100000" value="1" aria-label="Custom Stars amount">
-      <button id="customBtn">⭐ Support</button>
-    </div>
     <div id="supStatus">Tap an amount — pay right here in the Mini App.</div>
-    <footer style="margin-top:30px">
-      © 2026 idoctorhub. All rights reserved.<br>
-      Developed for <svg width="24" height="16" viewBox="0 0 30 20" role="img" aria-label="Flag of Pakistan" style="vertical-align:-2px;border:1px solid rgba(242,239,233,.3);border-radius:2px"><rect width="30" height="20" fill="#01411C"/><rect width="7.5" height="20" fill="#F2EFE9"/><circle cx="19.5" cy="10" r="4.6" fill="#F2EFE9"/><circle cx="21.3" cy="9" r="3.9" fill="#01411C"/><path d="M23.6 5.2l.7 1.9 2 .1-1.6 1.2.5 1.9-1.6-1.1-1.6 1.1.5-1.9-1.6-1.2 2-.1z" fill="#F2EFE9"/></svg> with ❤️ by 🌍
-    </footer>
-  </div>
-</section>
+  </section>
+</main>
 
-<div id="panel">
-  <div id="prog">
-    <div class="top"><span class="label" id="progLabel">Downloading</span><span class="pct"><span id="pct">0</span><small>%</small></span></div>
-    <div id="barwrap"><div id="bar"></div></div>
-  </div>
-  <div id="status"></div>
-</div>
+<footer>
+  © 2026 idoctorhub. All rights reserved.<br>
+  Developed for <svg width="24" height="16" viewBox="0 0 30 20" role="img" aria-label="Flag of Pakistan" style="vertical-align:-2px;border:1px solid rgba(242,239,233,.3);border-radius:2px"><rect width="30" height="20" fill="#01411C"/><rect width="7.5" height="20" fill="#F2EFE9"/><circle cx="19.5" cy="10" r="4.6" fill="#F2EFE9"/><circle cx="21.3" cy="9" r="3.9" fill="#01411C"/><path d="M23.6 5.2l.7 1.9 2 .1-1.6 1.2.5 1.9-1.6-1.1-1.6 1.1.5-1.9-1.6-1.2 2-.1z" fill="#F2EFE9"/></svg> with ❤️ by 🌍
+</footer>
 
-
-<div id="thanks" role="dialog" aria-modal="true">
-  <div class="card">
-    <div class="heart">💙</div>
-    <h2>Thank you!</h2>
-    <div class="amt" id="thanksAmt">⭐ 10</div>
-    <p>Your support keeps iDoctor free for everyone ✨</p>
-    <button id="thanksClose">Close</button>
-  </div>
-</div>
-
-<div id="pastebar"><input id="pasteInput" placeholder="Paste link here" autocomplete="off"><button id="pasteGo">Download</button></div>
 <nav id="appnav">
   <button data-screen="download" class="active">
-    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v7m0 0l-3-3m3 3l3-3"/></svg>Download
+    <svg viewBox="0 0 24 24"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 21h16"/></svg>Download
   </button>
   <button data-screen="support">
     <svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>Support
@@ -147,324 +135,94 @@ footer{text-align:center;color:#6b665c;font-size:11px;line-height:1.8;margin-top
 
 <script>
 const tg = window.Telegram && Telegram.WebApp;
-if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor("#000000"); tg.setBackgroundColor("#000000"); } catch(e) {} }
+if (tg) {
+  tg.ready(); tg.expand();
+  try { tg.setHeaderColor("#050506"); tg.setBackgroundColor("#050506"); } catch(e) {}
+}
 const $ = id => document.getElementById(id);
 const buzz = () => { try { tg && tg.HapticFeedback.impactOccurred("light"); } catch(e) {} };
 
-/* ---------- Tabs ---------- */
 document.querySelectorAll("#appnav button").forEach(btn => {
   btn.onclick = () => {
     buzz();
     document.querySelectorAll("#appnav button").forEach(b => b.classList.toggle("active", b === btn));
-    const support = btn.dataset.screen === "support";
-    $("screen-support").classList.toggle("active", support);
-    if (support) $("panel").style.display = "none";
+    document.querySelectorAll(".screen").forEach(s => s.classList.toggle("active", s.id === "screen-" + btn.dataset.screen));
+    window.scrollTo({top: 0});
   };
 });
 
-/* ---------- Black hole shader ----------
-   Stage 1: Schwarzschild ray marching + lensing + photon ring + warped stars
-   Stage 2: accretion disk, layered noise, Doppler beaming            */
-const FRAG = `
-precision highp float;
-uniform vec2  uRes;
-uniform float uTime;
-uniform vec3  uCamPos, uCamFwd, uCamRight, uCamUp;
-uniform float uSpin, uGlow, uSteps;
-
-float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
-float noise(vec2 p){
-  vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
-  return mix(mix(hash(i), hash(i+vec2(1,0)), f.x),
-             mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y);
-}
-float fbm(vec2 p){
-  float v = 0.0, a = 0.55;
-  for(int i=0;i<4;i++){ v += a*noise(p); p = p*2.03 + 11.7; a *= 0.5; }
-  return v;
-}
-vec3 stars(vec3 d){ return vec3(0.0); }
-vec4 diskSample(vec3 hit, vec3 rayDir){
-  float rad = length(hit.xz);
-  float ang = atan(hit.z, hit.x);
-  float rot = uTime * uSpin * 2.4 / pow(rad, 1.5);   /* inner rings faster */
-  float a = ang + rot;
-  vec2 pol = vec2(a * rad * 1.6, rad * 3.2);
-  float streak = fbm(pol + vec2(-uTime*uSpin*0.35, 0.0));
-  float streak2 = fbm(pol * 2.7 + 4.7);
-  float dens = smoothstep(0.25, 0.95, streak*0.75 + streak2*0.45);
-  float edge = smoothstep(1.55, 2.05, rad) * smoothstep(4.4, 3.1, rad);
-  float temp = clamp(1.9 / rad, 0.0, 1.0);            /* white-hot inside */
-  vec3 col = mix(vec3(0.45,0.10,0.015), vec3(1.0,0.42,0.08), temp);
-  col = mix(col, vec3(1.0,0.93,0.82), pow(temp, 2.6));
-  /* Doppler beaming: gas moving toward viewer is brighter */
-  vec3 vel = normalize(cross(vec3(0.0,1.0,0.0), hit));
-  float dop = dot(vel, -rayDir);
-  float beam = pow(clamp(1.0 + dop*0.55, 0.25, 1.9), 3.0);
-  col *= beam * (0.55 + dens*1.5) * uGlow;
-  float alpha = clamp(edge * (0.22 + dens*0.95), 0.0, 1.0);
-  return vec4(col, alpha);
-}
-void main(){
-  vec2 uv = (2.0*gl_FragCoord.xy - uRes) / min(uRes.x, uRes.y);
-  vec3 dir = normalize(uCamFwd*1.55 + uv.x*uCamRight + uv.y*uCamUp);
-  vec3 pos = uCamPos;
-  vec3 hvec = cross(pos, dir);
-  float h2 = dot(hvec, hvec);
-  vec3 col = vec3(0.0);
-  float alpha = 0.0;
-  float minR = 1e5;
-  bool captured = false;
-  for(int i=0;i<128;i++){
-    if(float(i) >= uSteps) break;
-    float r = length(pos);
-    minR = min(minR, r);
-    if(r < 1.0){ captured = true; break; }            /* event horizon */
-    if(r > 22.0) break;
-    float dt = clamp(0.10*(r-0.75), 0.025, 0.42);
-    vec3 prev = pos;
-    vec3 acc = -1.5 * h2 * pos / pow(r, 5.0);         /* Schwarzschild bend */
-    dir = normalize(dir + acc*dt);
-    pos += dir * dt;
-    if(prev.y * pos.y < 0.0){                          /* disk plane crossing */
-      float t = prev.y / (prev.y - pos.y);
-      vec3 hit = mix(prev, pos, t);
-      float rad = length(hit.xz);
-      if(rad > 1.5 && rad < 4.5){
-        vec4 d = diskSample(hit, dir);
-        col += (1.0-alpha) * d.rgb * d.a;
-        alpha += (1.0-alpha) * d.a;
-        if(alpha > 0.985) break;
-      }
-    }
-  }
-  if(!captured && alpha < 0.985){
-    col += (1.0-alpha) * stars(dir);                   /* warped starfield */
-  }
-  /* Photon ring + soft bloom */
-  float ring = exp(-abs(minR - 1.52) * 14.0);
-  col += vec3(1.0,0.82,0.58) * ring * 0.85 * uGlow;
-  col += vec3(1.0,0.45,0.15) * exp(-abs(minR - 1.9) * 2.6) * 0.10 * uGlow;
-  col = col / (1.0 + col*0.55);                        /* filmic-ish tonemap */
-  col = pow(col, vec3(0.82));
-  float vig = smoothstep(1.9, 0.55, length(uv));
-  gl_FragColor = vec4(col * mix(0.72, 1.0, vig), 1.0);
-}`;
-const VERT = `void main(){ gl_Position = vec4(position.xy, 0.0, 1.0); }`;
-
-/* ---------- Stage 3: controls (orbit / zoom / sliders / reset / pause) ---------- */
-const view = { theta: 0.0, phi: 1.22, dist: 9.5 };
-const HOME = { ...view };
-let paused = false, simTime = 0, lastT = performance.now();
-let renderer, scene, camera, uniforms, quality = 0;
-const QUALITY = [
-  { scale: 1.00, steps: 96 }, { scale: 0.78, steps: 76 },
-  { scale: 0.58, steps: 58 }, { scale: 0.42, steps: 42 }
-];
-
-function applyQuality(){
-  const q = QUALITY[quality];
-  const dpr = Math.min(window.devicePixelRatio || 1, 2) * q.scale;
-  renderer.setPixelRatio(dpr);
-  renderer.setSize(innerWidth, innerHeight);
-  uniforms.uRes.value.set(innerWidth*dpr, innerHeight*dpr);
-  uniforms.uSteps.value = q.steps;
-}
-function updateCamera(){
-  const sp = Math.sin(view.phi), cp = Math.cos(view.phi);
-  const pos = new THREE.Vector3(
-    view.dist*sp*Math.sin(view.theta), view.dist*cp, view.dist*sp*Math.cos(view.theta));
-  const fwd = pos.clone().multiplyScalar(-1).normalize();
-  const right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0,1,0)).normalize();
-  const up = new THREE.Vector3().crossVectors(right, fwd);
-  uniforms.uCamPos.value.copy(pos);
-  uniforms.uCamFwd.value.copy(fwd);
-  uniforms.uCamRight.value.copy(right);
-  uniforms.uCamUp.value.copy(up);
-}
-
-let fpsEMA = 60, frameCount = 0;
-function loop(now){
-  requestAnimationFrame(loop);
-  const dt = Math.min((now - lastT)/1000, 0.1); lastT = now;
-  if (dt > 0) fpsEMA = fpsEMA*0.95 + (1/dt)*0.05;
-  /* Stage 4: adaptive quality for 60 FPS on mid-range phones */
-  if (++frameCount % 90 === 0){
-    if (fpsEMA < 45 && quality < QUALITY.length-1){ quality++; applyQuality(); }
-    else if (fpsEMA > 58 && quality > 0){ quality--; applyQuality(); }
-  }
-  if (!paused && !document.hidden){
-    simTime += dt;
-    uniforms.uTime.value = simTime;
-    updateCamera();
-    renderer.render(scene, camera);
-  }
-}
-
-function initGL(){
-  try {
-    renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance" });
-  } catch(e) { return false; }
-  if (!renderer.getContext()) return false;
-  $("gl").appendChild(renderer.domElement);
-  scene = new THREE.Scene();
-  camera = new THREE.OrthographicCamera(-1,1,1,-1,0,1);
-  uniforms = {
-    uRes: { value: new THREE.Vector2(1,1) }, uTime: { value: 0 },
-    uCamPos: { value: new THREE.Vector3() }, uCamFwd: { value: new THREE.Vector3(0,0,-1) },
-    uCamRight: { value: new THREE.Vector3(1,0,0) }, uCamUp: { value: new THREE.Vector3(0,1,0) },
-    uSpin: { value: 0.35 }, uGlow: { value: 1 }, uSteps: { value: 96 }
-  };
-  scene.add(new THREE.Mesh(
-    new THREE.PlaneGeometry(2,2),
-    new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms, depthTest: false, depthWrite: false })
-  ));
-  applyQuality();
-  addEventListener("resize", applyQuality);
-  requestAnimationFrame(loop);
-  return true;
-}
-if (!window.THREE || !initGL()){
-  $("gl").style.display = "none";
-  $("fallback").style.display = "flex";
-}
-
-/* Drag to orbit, pinch / scroll to zoom, tap (no drag) to download */
-const pointers = new Map();
-let downAt = 0, downXY = null, pinchDist = 0, dragged = false;
-const glEl = $("gl");
-glEl.addEventListener("pointerdown", e => {
-  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  if (pointers.size === 1){ downAt = performance.now(); downXY = { x: e.clientX, y: e.clientY }; dragged = false; }
-  if (pointers.size === 2){
-    const [a,b] = [...pointers.values()];
-    pinchDist = Math.hypot(a.x-b.x, a.y-b.y); dragged = true;
-  }
-  glEl.setPointerCapture(e.pointerId);
-});
-glEl.addEventListener("pointermove", e => {
-  if (!pointers.has(e.pointerId)) return;
-  const prev = pointers.get(e.pointerId);
-  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  if (pointers.size === 1){
-    const dx = e.clientX - prev.x, dy = e.clientY - prev.y;
-    if (Math.hypot(e.clientX-downXY.x, e.clientY-downXY.y) > 9) dragged = true;
-    if (dragged){
-      view.theta -= dx * 0.005;
-      view.phi = Math.min(2.75, Math.max(0.35, view.phi - dy * 0.005));
-    }
-  } else if (pointers.size === 2){
-    const [a,b] = [...pointers.values()];
-    const d = Math.hypot(a.x-b.x, a.y-b.y);
-    if (pinchDist > 0) view.dist = Math.min(16, Math.max(5.2, view.dist * pinchDist / d));
-    pinchDist = d;
-  }
-});
-function endPointer(e){
-  const wasTap = pointers.size === 1 && !dragged && performance.now() - downAt < 450;
-  pointers.delete(e.pointerId);
-  if (wasTap) tapDownload();
-}
-glEl.addEventListener("pointerup", endPointer);
-glEl.addEventListener("pointercancel", e => pointers.delete(e.pointerId));
-glEl.addEventListener("wheel", e => {
-  e.preventDefault();
-  view.dist = Math.min(16, Math.max(5.2, view.dist * (e.deltaY > 0 ? 1.09 : 0.92)));
-}, { passive: false });
-$("fallback").addEventListener("click", tapDownload);
-
-
-/* ---------- Download: tap the black hole ---------- */
-let busy = false;
-function setStatus(msg, cls){ $("status").textContent = msg || ""; $("status").className = cls || ""; if (msg) $("panel").style.display = "block"; }
-function setProgress(pct, label){
-  $("panel").style.display = "block";
-  $("prog").style.display = "block";
-  $("bar").style.width = pct + "%"; $("pct").textContent = pct;
-  if (label) $("progLabel").textContent = label;
-}
-function readClipboard(){
-  return new Promise(resolve => {
-    let done = false;
-    const finish = t => { if (!done && t && t.trim()){ done = true; resolve(t.trim()); } };
-    const giveUp = () => { if (!done){ done = true; resolve(""); } };
-    if (tg && tg.readTextFromClipboard){
-      try { tg.readTextFromClipboard(finish); } catch(e) {}
-    }
-    if (navigator.clipboard && navigator.clipboard.readText){
-      navigator.clipboard.readText().then(finish).catch(() => {});
-    }
-    setTimeout(giveUp, 3000);
-  });
-}
-async function tapDownload(){
-  if (busy) return;
+/* Downloader */
+let currentUrl = "";
+$("paste").onclick = async () => {
   buzz();
-  setProgress(2, "Reading clipboard");
-  setStatus("Reading your copied link…");
-  const link = await readClipboard();
-  const m = link.match(/https?:\/\/\S+/i);
-  if (m) download(m[0]);
-  else {
-    $("prog").style.display = "none"; $("panel").style.display = "none";
-    $("pastebar").classList.add("show");
-    setTimeout(() => $("pasteInput").focus(), 60);
-    try { tg && tg.HapticFeedback.notificationOccurred("error"); } catch(e) {}
-  }
-}
+  try { $("url").value = await navigator.clipboard.readText(); fetchInfo(); }
+  catch(e) { $("card").style.display = "block"; $("status").textContent = "Clipboard blocked — paste manually."; }
+};
+$("fetch").onclick = fetchInfo;
+$("url").addEventListener("keydown", e => { if (e.key === "Enter") fetchInfo(); });
 
-function pasteGo(){
-  const m = $("pasteInput").value.trim().match(/https?:\/\/\S+/i);
-  if (m){ $("pastebar").classList.remove("show"); download(m[0]); }
-}
-$("pasteGo").onclick = pasteGo;
-$("pasteInput").addEventListener("paste", () => setTimeout(pasteGo, 80));
-$("pasteInput").addEventListener("keydown", e => { if (e.key === "Enter") pasteGo(); });
-
-async function download(url){
-  busy = true;
-  
-  setProgress(5, "Reading link"); setStatus("");
-  const fail = msg => {
-    busy = false;
-    $("prog").style.display = "none"; setStatus(msg, "err");
-  };
+async function fetchInfo() {
+  const url = $("url").value.trim();
+  if (!url) { $("url").focus(); return; }
+  buzz();
+  currentUrl = url;
+  $("fetch").disabled = true; $("fetch").textContent = "Fetching…";
+  $("card").style.display = "block"; $("fmts").innerHTML = "";
+  $("prog").style.display = "none";
+  $("status").textContent = "Reading link…";
   try {
-    const r = await fetch("/api/download", { method:"POST", headers:{"Content-Type":"application/json"},
-      body: JSON.stringify({ url, quality:"best" }) });
+    const r = await fetch("/api/probe", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({url})});
+    const d = await r.json();
+    if (!r.ok || d.error) throw new Error(d.error || "Could not fetch that link.");
+    $("title").textContent = d.title || "Ready";
+    $("meta").textContent = [d.platform, d.duration].filter(Boolean).join(" · ");
+    if (d.thumbnail) { $("thumb").src = d.thumbnail; $("thumb").style.display = "block"; }
+    else $("thumb").style.display = "none";
+    const fmts = [{label:"Best quality", q:"best"}];
+    (d.heights || []).forEach(h => fmts.push({label:h + "p", q:h + "p"}));
+    fmts.push({label:"MP3 audio", q:"audio"});
+    fmts.forEach(f => {
+      const b = document.createElement("button");
+      b.className = "fmt";
+      b.innerHTML = "<span>" + f.label + "</span><b>↓</b>";
+      b.onclick = () => download(f.q);
+      $("fmts").appendChild(b);
+    });
+    $("status").textContent = "Pick a quality";
+  } catch(e) { $("status").textContent = e.message; }
+  $("fetch").disabled = false; $("fetch").textContent = "Fetch";
+}
+
+async function download(format_id) {
+  buzz();
+  $("prog").style.display = "block";
+  $("bar").style.width = "5%"; $("pct").textContent = "5";
+  $("status").textContent = "Downloading…";
+  try {
+    const r = await fetch("/api/download", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({url:currentUrl, quality:format_id})});
     const d = await r.json();
     if (!r.ok || d.error) throw new Error(d.error || "Download failed.");
     const job = d.job || d.job_id;
     const poll = setInterval(async () => {
       const jr = await fetch("/api/job/" + job);
       const j = await jr.json();
-      const pct = Math.max(Math.round(j.pct || j.progress || 0), 5);
-      setProgress(pct, j.stage || "Downloading");
-      if (j.done || j.status === "done" || j.file){
-        clearInterval(poll); setProgress(100, "Done");
-        busy = false;
-        setStatus("Download done ✓", "done");
+      const pct = Math.round(j.pct || j.progress || 0);
+      $("bar").style.width = Math.max(pct, 5) + "%";
+      $("pct").textContent = Math.max(pct, 5);
+      $("status").textContent = (j.stage || "Downloading") + " · " + pct + "%";
+      if (j.done || j.status === "done" || j.file) {
+        clearInterval(poll); $("bar").style.width = "100%"; $("pct").textContent = "100";
+        $("status").textContent = "Done — opening file…";
         try { tg && tg.HapticFeedback.notificationOccurred("success"); } catch(e) {}
-        setTimeout(() => { $("panel").style.display = "none"; }, 4000);
         location.href = "/api/file/" + job;
-      } else if (j.error || j.status === "error"){
-        clearInterval(poll); fail(j.error || "Download failed.");
+      } else if (j.error || j.status === "error") {
+        clearInterval(poll); $("status").textContent = j.error || "Download failed.";
       }
     }, 1200);
-  } catch(e){ fail(e.message); }
+  } catch(e) { $("status").textContent = e.message; }
 }
 
-
-/* Thanks pop-up card when Stars are paid */
-function showThanks(amt){
-  $("thanksAmt").textContent = "⭐ " + Number(amt).toLocaleString("en-US");
-  $("thanks").classList.add("show");
-  try { tg && tg.HapticFeedback.notificationOccurred("success"); } catch(e) {}
-}
-$("thanksClose").onclick = () => { buzz(); $("thanks").classList.remove("show"); };
-$("thanks").addEventListener("click", e => { if (e.target === $("thanks")) $("thanks").classList.remove("show"); });
-
-/* ---------- Support: Stars invoice directly inside the Mini App ---------- */
+/* Support: Stars invoice directly inside the Mini App */
 const INVOICE_LINKS = {
   "10": "https://t.me/$2dnCBWoYIFFJBQAA31mSUwzBvW0",
   "25": "https://t.me/$2i-RimoYIFFKBQAAl6KcOI74rx8",
@@ -474,60 +232,26 @@ const INVOICE_LINKS = {
 document.querySelectorAll(".amount").forEach(btn => {
   btn.onclick = () => {
     buzz();
-    const amt = btn.dataset.amt, link = INVOICE_LINKS[amt], st = $("supStatus");
-    if (tg && tg.openInvoice){
+    const amt = btn.dataset.amt;
+    const link = INVOICE_LINKS[amt];
+    const st = $("supStatus");
+    if (tg && tg.openInvoice) {
       st.textContent = "Opening ⭐ " + amt + " invoice…";
       tg.openInvoice(link, status => {
-        if (status === "paid"){
+        if (status === "paid") {
+          st.innerHTML = "💙 <b>Thank you for ⭐ " + amt + "!</b><br>Your support keeps iDoctor free for everyone ✨";
+          try { tg.HapticFeedback.notificationOccurred("success"); } catch(e) {}
+        } else if (status === "cancelled") {
+          st.textContent = "Payment cancelled — no Stars taken.";
+        } else if (status === "failed") {
+          st.textContent = "Payment failed — please try again.";
+        } else {
           st.textContent = "Tap an amount — pay right here in the Mini App.";
-          showThanks(amt);
-        } else if (status === "cancelled") st.textContent = "Payment cancelled — no Stars taken.";
-        else if (status === "failed") st.textContent = "Payment failed — please try again.";
-        else st.textContent = "Tap an amount — pay right here in the Mini App.";
+        }
       });
-    } else location.href = link;
+    } else {
+      location.href = link;
+    }
   };
 });
-/* Custom Stars: default 1, digits stop at 100,000 */
-$("customAmt").addEventListener("input", e => {
-  let v = e.target.value.replace(/[^0-9]/g, "").replace(/^0+(?=\d)/, "");
-  if (v && Number(v) > 100000) v = "100000";
-  e.target.value = v;
-});
-$("customAmt").addEventListener("blur", e => {
-  if (!e.target.value || Number(e.target.value) < 1) e.target.value = "1";
-});
-/* Custom Stars amount: exact invoice created for you, opens in the Mini App */
-$("customBtn").onclick = async () => {
-  buzz();
-  const amt = Math.floor(Number($("customAmt").value));
-  const st = $("supStatus");
-  if (!amt || amt < 1 || amt > 100000){
-    st.textContent = "Enter a Stars amount between 1 and 100,000.";
-    $("customAmt").focus();
-    return;
-  }
-  $("customBtn").disabled = true;
-  st.textContent = "Creating ⭐ " + amt + " invoice…";
-  try {
-    const r = await fetch("/api/support/invoice", { method:"POST",
-      headers:{"Content-Type":"application/json"}, body: JSON.stringify({ amount: amt }) });
-    const d = await r.json();
-    if (!r.ok || !d.link) throw new Error(d.error || "Could not create invoice.");
-    if (tg && tg.openInvoice){
-      st.textContent = "Opening ⭐ " + amt + " invoice…";
-      tg.openInvoice(d.link, status => {
-        if (status === "paid"){
-          st.textContent = "Tap an amount — pay right here in the Mini App.";
-          showThanks(amt);
-        } else if (status === "cancelled") st.textContent = "Payment cancelled — no Stars taken.";
-        else if (status === "failed") st.textContent = "Payment failed — please try again.";
-        else st.textContent = "Tap an amount — pay right here in the Mini App.";
-      });
-    } else location.href = d.link;
-  } catch(e){
-    st.textContent = e.message;
-  }
-  $("customBtn").disabled = false;
-};
 </script></body></html>
