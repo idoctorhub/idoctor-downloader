@@ -642,6 +642,59 @@ async def api_feedback_ack(request: web.Request) -> web.Response:
     FEEDBACK_QUEUE[:] = [i for i in FEEDBACK_QUEUE if i["id"] not in ids]
     return web.json_response({"ok": True, "left": len(FEEDBACK_QUEUE)})
 
+SUPPORT_REQS: dict[str, dict] = {}
+SUPPORT_LAST: dict[str, list] = {}
+
+async def api_support_invoice(request: web.Request) -> web.Response:
+    """Custom Stars amount -> invoice link created by the bot-server relay
+    (bot token stays off Railway, same pattern as website feedback)."""
+    ip = request.remote or "?"
+    now = time.time()
+    hits = [t for t in SUPPORT_LAST.get(ip, []) if now - t < 60]
+    if len(hits) >= 10:
+        return web.json_response({"error": "Too many requests — wait a minute."}, status=429)
+    hits.append(now)
+    SUPPORT_LAST[ip] = hits
+    try:
+        amount = int((await request.json()).get("amount", 0))
+    except Exception:
+        amount = 0
+    if not 1 <= amount <= 100000:
+        return web.json_response({"error": "Enter a Stars amount between 1 and 100,000."}, status=400)
+    rid = secrets.token_hex(8)
+    SUPPORT_REQS[rid] = {"id": rid, "amount": amount, "link": "", "time": now}
+    for _ in range(100):  # wait up to ~20s for the relay
+        await asyncio.sleep(0.2)
+        link = SUPPORT_REQS.get(rid, {}).get("link", "")
+        if link:
+            SUPPORT_REQS.pop(rid, None)
+            return web.json_response({"ok": True, "link": link, "amount": amount})
+    SUPPORT_REQS.pop(rid, None)
+    return web.json_response({"error": "Support is busy — try again in a moment."}, status=503)
+
+
+async def api_support_queue(request: web.Request) -> web.Response:
+    if not _feedback_authorized(request):
+        return web.json_response({"error": "unauthorized"}, status=401)
+    now = time.time()
+    items = [r for r in SUPPORT_REQS.values() if not r["link"] and now - r["time"] < 60]
+    return web.json_response({"items": items})
+
+
+async def api_support_ack(request: web.Request) -> web.Response:
+    if not _feedback_authorized(request):
+        return web.json_response({"error": "unauthorized"}, status=401)
+    try:
+        data = await request.json()
+    except Exception:
+        data = {}
+    rid = str(data.get("id", ""))
+    link = str(data.get("link", ""))
+    if rid in SUPPORT_REQS and link.startswith("https://t.me/$"):
+        SUPPORT_REQS[rid]["link"] = link
+    return web.json_response({"ok": True})
+
+
 async def on_startup(app: web.Application) -> None:
     asyncio.create_task(cleanup_loop())
 
@@ -678,6 +731,9 @@ def main() -> None:
     app.router.add_post("/api/feedback", api_feedback)
     app.router.add_get("/api/feedback/queue", api_feedback_queue)
     app.router.add_post("/api/feedback/ack", api_feedback_ack)
+    app.router.add_post("/api/support/invoice", api_support_invoice)
+    app.router.add_get("/api/support/queue", api_support_queue)
+    app.router.add_post("/api/support/ack", api_support_ack)
     app.router.add_post("/api/download", api_download)
     app.router.add_get("/api/job/{job}", api_job)
     app.router.add_post("/api/job/{job}/cancel", api_cancel)
