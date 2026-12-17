@@ -56,8 +56,15 @@ html,body{height:100%;background:#000;overflow:hidden;font-family:system-ui,-app
 #thanks .amt{font-size:19px;font-weight:800;color:#FFC531}
 #thanks p{color:var(--muted);font-size:13.5px;line-height:1.65;margin:10px 0 20px}
 #thanks button{width:100%;min-height:50px;border:0;border-radius:15px;background:#FFC531;color:#000;font-size:15px;font-weight:800;cursor:pointer;font-family:inherit}
+
+#title{position:fixed;top:calc(34px + env(safe-area-inset-top));left:0;right:0;text-align:center;z-index:3;pointer-events:none}
+#title h1{font-size:30px;letter-spacing:.24em;text-transform:uppercase;font-weight:800}
+#title h1 span{color:#FF3B30}
+#taptext{position:fixed;left:0;right:0;bottom:calc(104px + env(safe-area-inset-bottom));text-align:center;z-index:3;pointer-events:none;color:rgba(242,239,233,.65);font-size:13px;letter-spacing:.14em;text-transform:uppercase}
 </style></head>
 <body>
+<div id="title"><h1>iDoctor<span>.</span></h1></div>
+<div id="taptext">Tap to download</div>
 <div id="stage"><div class="hole"><div class="ring"></div><div class="ring2"></div>
 <div class="core"><img src="/static/logo.svg" alt="iDoctor"></div></div></div>
 <div id="prog"><div class="row"><span id="label">Downloading</span><b><span id="pct">0</span>%</b></div>
