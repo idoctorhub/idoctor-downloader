@@ -60,7 +60,7 @@ footer{text-align:center;color:#6b665c;font-size:11px;line-height:1.8;margin-top
  font-size:15px;font-weight:800;cursor:pointer;font-family:inherit}
 .custom button:active{transform:scale(.98)}
 #supStatus{text-align:center;color:var(--muted);font-size:13.5px;margin-top:18px;min-height:20px;line-height:1.6}
-#appnav{display:none;position:fixed;bottom:0;left:0;right:0;z-index:7;background:rgba(0,0,0,.92);backdrop-filter:blur(14px);
+#appnav{position:fixed;bottom:0;left:0;right:0;z-index:7;display:flex;background:rgba(0,0,0,.92);backdrop-filter:blur(14px);
  border-top:1px solid var(--line);padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
 #appnav button{flex:1;background:none;border:0;cursor:pointer;color:var(--muted);font-size:11.5px;font-weight:600;letter-spacing:.08em;
  padding:6px 0 2px;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:14px;font-family:inherit}
@@ -84,13 +84,10 @@ footer{text-align:center;color:#6b665c;font-size:11px;line-height:1.8;margin-top
  font-size:15px;font-weight:800;cursor:pointer;font-family:inherit}
 #thanks button:active{transform:scale(.98)}
 
-#pastebar{position:fixed;left:12px;right:12px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:9;
- display:none;gap:8px}
+#pastebar{position:fixed;left:12px;right:12px;bottom:calc(86px + env(safe-area-inset-bottom));z-index:9;display:none;gap:8px}
 #pastebar.show{display:flex}
-#pastebar input{flex:1;min-height:52px;border-radius:15px;border:1px solid rgba(255,255,255,.22);
- background:rgba(16,16,18,.92);color:#fff;padding:0 16px;font-size:15px;font-family:inherit;outline:none}
-#pastebar button{min-height:52px;border:0;border-radius:15px;background:#fff;color:#000;
- padding:0 20px;font-size:15px;font-weight:800;font-family:inherit;cursor:pointer}
+#pastebar input{flex:1;min-height:52px;border-radius:15px;border:1px solid rgba(255,255,255,.22);background:rgba(16,16,18,.92);color:#fff;padding:0 16px;font-size:15px;font-family:inherit;outline:none}
+#pastebar button{min-height:52px;border:0;border-radius:15px;background:#fff;color:#000;padding:0 20px;font-size:15px;font-weight:800;font-family:inherit;cursor:pointer}
 </style></head><body>
 
 <div id="gl" aria-label="Interactive 3D black hole. Tap to download, drag to orbit."></div>
@@ -316,7 +313,7 @@ function initGL(){
     uRes: { value: new THREE.Vector2(1,1) }, uTime: { value: 0 },
     uCamPos: { value: new THREE.Vector3() }, uCamFwd: { value: new THREE.Vector3(0,0,-1) },
     uCamRight: { value: new THREE.Vector3(1,0,0) }, uCamUp: { value: new THREE.Vector3(0,1,0) },
-    uSpin: { value: 0.22 }, uGlow: { value: 1 }, uSteps: { value: 96 }
+    uSpin: { value: 0.35 }, uGlow: { value: 1 }, uSteps: { value: 96 }
   };
   scene.add(new THREE.Mesh(
     new THREE.PlaneGeometry(2,2),
@@ -416,21 +413,13 @@ async function tapDownload(){
   }
 }
 
-/* Paste fallback: long-press paste, or type, then Download */
 function pasteGo(){
-  const v = $("pasteInput").value.trim();
-  const m = v.match(/https?:\/\/\S+/i);
+  const m = $("pasteInput").value.trim().match(/https?:\/\/\S+/i);
   if (m){ $("pastebar").classList.remove("show"); download(m[0]); }
 }
 $("pasteGo").onclick = pasteGo;
 $("pasteInput").addEventListener("paste", () => setTimeout(pasteGo, 80));
 $("pasteInput").addEventListener("keydown", e => { if (e.key === "Enter") pasteGo(); });
-document.addEventListener("paste", e => {
-  if (busy) return;
-  const t = (e.clipboardData || window.clipboardData).getData("text") || "";
-  const m = t.match(/https?:\/\/\S+/i);
-  if (m && document.activeElement !== $("pasteInput")) download(m[0]);
-});
 
 async function download(url){
   busy = true;
