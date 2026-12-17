@@ -66,6 +66,23 @@ footer{text-align:center;color:#6b665c;font-size:11px;line-height:1.8;margin-top
  padding:6px 0 2px;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:14px;font-family:inherit}
 #appnav svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #appnav button.active{color:var(--ink)} #appnav button.active svg{stroke:var(--red)}
+
+/* Thanks pop-up card after paying Stars */
+#thanks{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;
+ background:rgba(0,0,0,.72);backdrop-filter:blur(8px);padding:24px}
+#thanks.show{display:flex}
+#thanks .card{background:#101012;border:1px solid rgba(255,197,49,.35);border-radius:26px;
+ padding:34px 28px 26px;text-align:center;max-width:340px;width:100%;
+ box-shadow:0 30px 80px rgba(0,0,0,.7),0 0 60px rgba(255,170,60,.14);
+ animation:pop .38s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes pop{from{opacity:0;transform:scale(.82) translateY(16px)}to{opacity:1;transform:none}}
+#thanks .heart{font-size:52px;line-height:1}
+#thanks h2{font-size:24px;margin:14px 0 6px}
+#thanks .amt{font-size:19px;font-weight:800;color:#FFC531}
+#thanks p{color:var(--muted);font-size:13.5px;line-height:1.65;margin:10px 0 20px}
+#thanks button{width:100%;min-height:50px;border:0;border-radius:15px;background:#FFC531;color:#000;
+ font-size:15px;font-weight:800;cursor:pointer;font-family:inherit}
+#thanks button:active{transform:scale(.98)}
 </style></head><body>
 
 <div id="gl" aria-label="Interactive 3D black hole. Tap to download, drag to orbit."></div>
@@ -100,6 +117,17 @@ footer{text-align:center;color:#6b665c;font-size:11px;line-height:1.8;margin-top
     <div id="barwrap"><div id="bar"></div></div>
   </div>
   <div id="status"></div>
+</div>
+
+
+<div id="thanks" role="dialog" aria-modal="true">
+  <div class="card">
+    <div class="heart">💙</div>
+    <h2>Thank you!</h2>
+    <div class="amt" id="thanksAmt">⭐ 10</div>
+    <p>Your support keeps iDoctor free for everyone ✨</p>
+    <button id="thanksClose">Close</button>
+  </div>
 </div>
 
 <nav id="appnav">
@@ -410,6 +438,16 @@ async function download(url){
   } catch(e){ fail(e.message); }
 }
 
+
+/* Thanks pop-up card when Stars are paid */
+function showThanks(amt){
+  $("thanksAmt").textContent = "⭐ " + Number(amt).toLocaleString("en-US");
+  $("thanks").classList.add("show");
+  try { tg && tg.HapticFeedback.notificationOccurred("success"); } catch(e) {}
+}
+$("thanksClose").onclick = () => { buzz(); $("thanks").classList.remove("show"); };
+$("thanks").addEventListener("click", e => { if (e.target === $("thanks")) $("thanks").classList.remove("show"); });
+
 /* ---------- Support: Stars invoice directly inside the Mini App ---------- */
 const INVOICE_LINKS = {
   "10": "https://t.me/$2dnCBWoYIFFJBQAA31mSUwzBvW0",
@@ -425,8 +463,8 @@ document.querySelectorAll(".amount").forEach(btn => {
       st.textContent = "Opening ⭐ " + amt + " invoice…";
       tg.openInvoice(link, status => {
         if (status === "paid"){
-          st.innerHTML = "💙 <b>Thank you for ⭐ " + amt + "!</b><br>Your support keeps iDoctor free for everyone ✨";
-          try { tg.HapticFeedback.notificationOccurred("success"); } catch(e) {}
+          st.textContent = "Tap an amount — pay right here in the Mini App.";
+          showThanks(amt);
         } else if (status === "cancelled") st.textContent = "Payment cancelled — no Stars taken.";
         else if (status === "failed") st.textContent = "Payment failed — please try again.";
         else st.textContent = "Tap an amount — pay right here in the Mini App.";
@@ -464,8 +502,8 @@ $("customBtn").onclick = async () => {
       st.textContent = "Opening ⭐ " + amt + " invoice…";
       tg.openInvoice(d.link, status => {
         if (status === "paid"){
-          st.innerHTML = "💙 <b>Thank you for ⭐ " + amt + "!</b><br>Your support keeps iDoctor free for everyone ✨";
-          try { tg.HapticFeedback.notificationOccurred("success"); } catch(e) {}
+          st.textContent = "Tap an amount — pay right here in the Mini App.";
+          showThanks(amt);
         } else if (status === "cancelled") st.textContent = "Payment cancelled — no Stars taken.";
         else if (status === "failed") st.textContent = "Payment failed — please try again.";
         else st.textContent = "Tap an amount — pay right here in the Mini App.";
