@@ -1,257 +1,103 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>iDoctor Mini App</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-:root{--bg:#050506;--surface:#101012;--line:#232327;--text:#F2EFE9;--muted:#9a958c;--red:#FF3B30}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-body{background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,sans-serif;min-height:100vh;padding:28px 18px 110px;overflow-x:hidden}
-body:before{content:"";position:fixed;inset:0;background:
- radial-gradient(1.5px 1.5px at 12% 18%,rgba(242,239,233,.7),transparent 60%),
- radial-gradient(1px 1px at 82% 12%,rgba(242,239,233,.55),transparent 60%),
- radial-gradient(1.5px 1.5px at 68% 34%,rgba(242,239,233,.4),transparent 60%),
- radial-gradient(1px 1px at 28% 52%,rgba(242,239,233,.45),transparent 60%),
- radial-gradient(1.5px 1.5px at 90% 58%,rgba(242,239,233,.35),transparent 60%),
- radial-gradient(1px 1px at 8% 74%,rgba(242,239,233,.4),transparent 60%),
- radial-gradient(520px 340px at 50% 120px,rgba(255,90,40,.13),transparent 65%);
- pointer-events:none}
-main{position:relative;max-width:480px;margin:0 auto}
-.screen{display:none;animation:rise .35s ease both}
-.screen.active{display:block}
-@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-/* Black hole */
-.holewrap{display:flex;justify-content:center;padding:18px 0 6px}
-.hole{position:relative;width:190px;height:190px}
+html,body{height:100%;background:#000;overflow:hidden;font-family:system-ui,-apple-system,sans-serif;color:#F2EFE9}
+#stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#000;cursor:pointer}
+.hole{position:relative;width:min(78vw,340px);height:min(78vw,340px)}
 .hole .ring{position:absolute;inset:0;border-radius:50%;
  background:conic-gradient(from 0deg,transparent 0deg,#FF3B30 55deg,#FF9F43 110deg,#F2EFE9 155deg,transparent 210deg,#7a140d 270deg,transparent 360deg);
- filter:blur(7px);animation:spin 7s linear infinite;opacity:.95}
-.hole .ring2{position:absolute;inset:16px;border-radius:50%;
+ filter:blur(12px);animation:spin 7s linear infinite;opacity:.95}
+.hole .ring2{position:absolute;inset:9%;border-radius:50%;
  background:conic-gradient(from 180deg,transparent 0deg,rgba(255,159,67,.85) 70deg,transparent 150deg,rgba(255,59,48,.7) 240deg,transparent 330deg);
- filter:blur(5px);animation:spin 4.5s linear infinite reverse}
-.hole .core{position:absolute;inset:34px;border-radius:50%;background:#000;
- box-shadow:0 0 0 2px rgba(242,239,233,.14),0 0 44px 12px rgba(255,90,40,.28),inset 0 0 34px #000;
+ filter:blur(9px);animation:spin 4.5s linear infinite reverse}
+.hole .core{position:absolute;inset:18%;border-radius:50%;background:#000;
+ box-shadow:0 0 0 2px rgba(242,239,233,.14),0 0 70px 20px rgba(255,90,40,.28),inset 0 0 50px #000;
  display:flex;align-items:center;justify-content:center}
-.hole .core img{width:62px;height:62px;border-radius:17px}
+.hole .core img{width:34%;height:34%;border-radius:24%}
 @keyframes spin{to{transform:rotate(360deg)}}
-h1{text-align:center;font-size:30px;letter-spacing:.24em;text-transform:uppercase;margin-top:14px}
-.sub{text-align:center;color:var(--muted);font-size:13.5px;margin:8px 0 26px}
-.sub b{color:var(--text)}
-/* Paste + fetch */
-input{width:100%;padding:16px;border-radius:16px;border:1px solid var(--line);background:var(--surface);color:var(--text);font-size:16px;outline:none;font-family:inherit}
-input:focus{border-color:var(--red)}
-.row{display:flex;gap:10px;margin-top:12px}
-button{border:0;cursor:pointer;font-family:inherit}
-.primary{flex:1;padding:16px;border-radius:16px;background:var(--red);color:#fff;font-size:16px;font-weight:700}
-.primary:active{transform:scale(.98)}
-.primary:disabled{opacity:.5}
-.ghost{padding:16px 20px;border-radius:16px;background:var(--surface);color:var(--text);font-size:15px;font-weight:600;border:1px solid var(--line)}
-.ghost:active{transform:scale(.98)}
-/* Result */
-#card{display:none;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:16px;margin-top:16px}
-#thumb{width:100%;border-radius:14px;display:none;margin-bottom:12px}
-#title{font-weight:700;font-size:15px;line-height:1.4}
-#meta{color:var(--muted);font-size:12px;margin-top:4px}
-.fmt{display:flex;justify-content:space-between;align-items:center;width:100%;padding:14px;margin-top:10px;background:#17171a;border:1px solid var(--line);border-radius:14px;color:var(--text);font-size:15px;font-weight:600}
-.fmt:active{border-color:var(--red)}
-.fmt b{color:var(--red);font-size:17px}
-#prog{display:none;margin-top:18px}
-#prog .pct{font-size:34px;font-weight:800}
-#prog .pct small{font-size:16px;color:var(--red)}
-#barwrap{height:10px;background:#17171a;border-radius:99px;margin-top:8px;overflow:hidden}
-#bar{height:100%;width:0;background:linear-gradient(90deg,#FF3B30,#FF9F43);border-radius:99px;transition:width .4s}
-#status{color:var(--muted);font-size:13px;margin-top:10px;min-height:18px;text-align:center}
-/* Support */
-.amounts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.amount{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:22px 14px;color:var(--text);font-size:21px;font-weight:800}
-.amount small{display:block;color:var(--muted);font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;margin-top:5px}
-.amount:active{border-color:var(--red);transform:scale(.98)}
-.amount b{color:#FFC531}
-#supStatus{text-align:center;color:var(--muted);font-size:13.5px;margin-top:18px;min-height:20px;line-height:1.6}
-/* Footer + nav */
-footer{position:relative;max-width:480px;margin:36px auto 0;text-align:center;color:var(--muted);font-size:12px;line-height:1.9}
-#appnav{position:fixed;bottom:0;left:0;right:0;z-index:50;display:flex;background:rgba(5,5,6,.96);backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
-#appnav button{flex:1;background:none;color:var(--muted);font-size:11.5px;font-weight:600;letter-spacing:.08em;padding:6px 0 2px;display:flex;flex-direction:column;align-items:center;gap:4px;border-radius:14px}
-#appnav svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-#appnav button.active{color:var(--red)}
-</style></head><body>
-<main>
-  <!-- DOWNLOAD -->
-  <section class="screen active" id="screen-download">
-    <div class="holewrap"><div class="hole">
-      <div class="ring"></div><div class="ring2"></div>
-      <div class="core"><img src="/static/logo.svg" alt="iDoctor"></div>
-    </div></div>
-    <h1>iDoctor</h1>
-    <p class="sub">Paste a link. Download anything. · <b>2 GB</b> · free for everyone</p>
-    <input id="url" type="url" placeholder="Paste any link…" autocomplete="off">
-    <div class="row">
-      <button class="primary" id="fetch">Fetch</button>
-      <button class="ghost" id="paste">Paste</button>
-    </div>
-    <div id="card">
-      <img id="thumb" alt="">
-      <div id="title"></div><div id="meta"></div>
-      <div id="fmts"></div>
-      <div id="prog">
-        <div class="pct"><span id="pct">0</span><small>%</small></div>
-        <div id="barwrap"><div id="bar"></div></div>
-      </div>
-      <div id="status"></div>
-    </div>
-  </section>
-
-  <!-- SUPPORT -->
-  <section class="screen" id="screen-support">
-    <div class="holewrap"><div class="hole">
-      <div class="ring"></div><div class="ring2"></div>
-      <div class="core"><img src="/static/logo.svg" alt="iDoctor"></div>
-    </div></div>
-    <h1>Support</h1>
-    <p class="sub">iDoctor is <b>free for everyone</b>.<br>Support with Telegram Stars if you like.</p>
-    <div class="amounts">
-      <button class="amount" data-amt="10"><b>⭐</b> 10<small>Stars</small></button>
-      <button class="amount" data-amt="25"><b>⭐</b> 25<small>Stars</small></button>
-      <button class="amount" data-amt="50"><b>⭐</b> 50<small>Stars</small></button>
-      <button class="amount" data-amt="100"><b>⭐</b> 100<small>Stars</small></button>
-    </div>
-    <div id="supStatus">Tap an amount — pay right here in the Mini App.</div>
-  </section>
-</main>
-
-<footer>
-  © 2026 idoctorhub. All rights reserved.<br>
-  Developed for <svg width="24" height="16" viewBox="0 0 30 20" role="img" aria-label="Flag of Pakistan" style="vertical-align:-2px;border:1px solid rgba(242,239,233,.3);border-radius:2px"><rect width="30" height="20" fill="#01411C"/><rect width="7.5" height="20" fill="#F2EFE9"/><circle cx="19.5" cy="10" r="4.6" fill="#F2EFE9"/><circle cx="21.3" cy="9" r="3.9" fill="#01411C"/><path d="M23.6 5.2l.7 1.9 2 .1-1.6 1.2.5 1.9-1.6-1.1-1.6 1.1.5-1.9-1.6-1.2 2-.1z" fill="#F2EFE9"/></svg> with ❤️ by 🌍
-</footer>
-
-<nav id="appnav">
-  <button data-screen="download" class="active">
-    <svg viewBox="0 0 24 24"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 21h16"/></svg>Download
-  </button>
-  <button data-screen="support">
-    <svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>Support
-  </button>
-</nav>
-
+#prog{position:fixed;left:16px;right:16px;bottom:calc(22px + env(safe-area-inset-bottom));display:none;z-index:5}
+#prog .row{display:flex;justify-content:space-between;font-size:13px;margin-bottom:7px}
+#track{height:8px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden}
+#bar{height:100%;width:0;background:linear-gradient(90deg,#FF3B30,#FF9F43);border-radius:99px;transition:width .3s}
+#pastebar{position:fixed;left:12px;right:12px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:9;display:none;gap:8px}
+#pastebar.show{display:flex}
+#pastebar input{flex:1;min-height:52px;border-radius:15px;border:1px solid rgba(255,255,255,.22);background:rgba(16,16,18,.92);color:#fff;padding:0 16px;font-size:15px;font-family:inherit;outline:none}
+#pastebar button{min-height:52px;border:0;border-radius:15px;background:#fff;color:#000;padding:0 20px;font-size:15px;font-weight:800;font-family:inherit;cursor:pointer}
+</style></head>
+<body>
+<div id="stage"><div class="hole"><div class="ring"></div><div class="ring2"></div>
+<div class="core"><img src="/static/logo.svg" alt="iDoctor"></div></div></div>
+<div id="prog"><div class="row"><span id="label">Downloading</span><b><span id="pct">0</span>%</b></div>
+<div id="track"><div id="bar"></div></div></div>
+<div id="pastebar"><input id="pasteInput" placeholder="Paste link here" autocomplete="off"><button id="pasteGo">Download</button></div>
 <script>
 const tg = window.Telegram && Telegram.WebApp;
-if (tg) {
-  tg.ready(); tg.expand();
-  try { tg.setHeaderColor("#050506"); tg.setBackgroundColor("#050506"); } catch(e) {}
-}
+if (tg){ tg.ready(); tg.expand(); try{ tg.setHeaderColor("#000000"); tg.setBackgroundColor("#000000"); }catch(e){} }
 const $ = id => document.getElementById(id);
-const buzz = () => { try { tg && tg.HapticFeedback.impactOccurred("light"); } catch(e) {} };
-
-document.querySelectorAll("#appnav button").forEach(btn => {
-  btn.onclick = () => {
-    buzz();
-    document.querySelectorAll("#appnav button").forEach(b => b.classList.toggle("active", b === btn));
-    document.querySelectorAll(".screen").forEach(s => s.classList.toggle("active", s.id === "screen-" + btn.dataset.screen));
-    window.scrollTo({top: 0});
-  };
-});
-
-/* Downloader */
-let currentUrl = "";
-$("paste").onclick = async () => {
-  buzz();
-  try { $("url").value = await navigator.clipboard.readText(); fetchInfo(); }
-  catch(e) { $("card").style.display = "block"; $("status").textContent = "Clipboard blocked — paste manually."; }
-};
-$("fetch").onclick = fetchInfo;
-$("url").addEventListener("keydown", e => { if (e.key === "Enter") fetchInfo(); });
-
-async function fetchInfo() {
-  const url = $("url").value.trim();
-  if (!url) { $("url").focus(); return; }
-  buzz();
-  currentUrl = url;
-  $("fetch").disabled = true; $("fetch").textContent = "Fetching…";
-  $("card").style.display = "block"; $("fmts").innerHTML = "";
-  $("prog").style.display = "none";
-  $("status").textContent = "Reading link…";
-  try {
-    const r = await fetch("/api/probe", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({url})});
-    const d = await r.json();
-    if (!r.ok || d.error) throw new Error(d.error || "Could not fetch that link.");
-    $("title").textContent = d.title || "Ready";
-    $("meta").textContent = [d.platform, d.duration].filter(Boolean).join(" · ");
-    if (d.thumbnail) { $("thumb").src = d.thumbnail; $("thumb").style.display = "block"; }
-    else $("thumb").style.display = "none";
-    const fmts = [{label:"Best quality", q:"best"}];
-    (d.heights || []).forEach(h => fmts.push({label:h + "p", q:h + "p"}));
-    fmts.push({label:"MP3 audio", q:"audio"});
-    fmts.forEach(f => {
-      const b = document.createElement("button");
-      b.className = "fmt";
-      b.innerHTML = "<span>" + f.label + "</span><b>↓</b>";
-      b.onclick = () => download(f.q);
-      $("fmts").appendChild(b);
-    });
-    $("status").textContent = "Pick a quality";
-  } catch(e) { $("status").textContent = e.message; }
-  $("fetch").disabled = false; $("fetch").textContent = "Fetch";
+let busy = false;
+function setProgress(pct,label){
+  $("prog").style.display="block"; $("bar").style.width=pct+"%"; $("pct").textContent=pct;
+  if(label) $("label").textContent=label;
 }
-
-async function download(format_id) {
-  buzz();
-  $("prog").style.display = "block";
-  $("bar").style.width = "5%"; $("pct").textContent = "5";
-  $("status").textContent = "Downloading…";
-  try {
-    const r = await fetch("/api/download", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({url:currentUrl, quality:format_id})});
-    const d = await r.json();
-    if (!r.ok || d.error) throw new Error(d.error || "Download failed.");
-    const job = d.job || d.job_id;
-    const poll = setInterval(async () => {
-      const jr = await fetch("/api/job/" + job);
-      const j = await jr.json();
-      const pct = Math.round(j.pct || j.progress || 0);
-      $("bar").style.width = Math.max(pct, 5) + "%";
-      $("pct").textContent = Math.max(pct, 5);
-      $("status").textContent = (j.stage || "Downloading") + " · " + pct + "%";
-      if (j.done || j.status === "done" || j.file) {
-        clearInterval(poll); $("bar").style.width = "100%"; $("pct").textContent = "100";
-        $("status").textContent = "Done — opening file…";
-        try { tg && tg.HapticFeedback.notificationOccurred("success"); } catch(e) {}
-        location.href = "/api/file/" + job;
-      } else if (j.error || j.status === "error") {
-        clearInterval(poll); $("status").textContent = j.error || "Download failed.";
-      }
-    }, 1200);
-  } catch(e) { $("status").textContent = e.message; }
+function readClipboard(){
+  return new Promise(resolve=>{
+    let done=false;
+    const finish=t=>{ if(!done && t && t.trim()){ done=true; resolve(t.trim()); } };
+    if(tg && tg.readTextFromClipboard){ try{ tg.readTextFromClipboard(finish); }catch(e){} }
+    if(navigator.clipboard && navigator.clipboard.readText) navigator.clipboard.readText().then(finish).catch(()=>{});
+    setTimeout(()=>{ if(!done){ done=true; resolve(""); } },3000);
+  });
 }
-
-/* Support: Stars invoice directly inside the Mini App */
-const INVOICE_LINKS = {
-  "10": "https://t.me/$2dnCBWoYIFFJBQAA31mSUwzBvW0",
-  "25": "https://t.me/$2i-RimoYIFFKBQAAl6KcOI74rx8",
-  "50": "https://t.me/$Edvqe2oYIFFLBQAApeEKC049Xfg",
-  "100": "https://t.me/$FKJ0v2oYIFFMBQAACBq2LAvLSgE"
-};
-document.querySelectorAll(".amount").forEach(btn => {
-  btn.onclick = () => {
-    buzz();
-    const amt = btn.dataset.amt;
-    const link = INVOICE_LINKS[amt];
-    const st = $("supStatus");
-    if (tg && tg.openInvoice) {
-      st.textContent = "Opening ⭐ " + amt + " invoice…";
-      tg.openInvoice(link, status => {
-        if (status === "paid") {
-          st.innerHTML = "💙 <b>Thank you for ⭐ " + amt + "!</b><br>Your support keeps iDoctor free for everyone ✨";
-          try { tg.HapticFeedback.notificationOccurred("success"); } catch(e) {}
-        } else if (status === "cancelled") {
-          st.textContent = "Payment cancelled — no Stars taken.";
-        } else if (status === "failed") {
-          st.textContent = "Payment failed — please try again.";
-        } else {
-          st.textContent = "Tap an amount — pay right here in the Mini App.";
+async function tapDownload(){
+  if(busy) return;
+  try{ tg && tg.HapticFeedback.impactOccurred("light"); }catch(e){}
+  setProgress(2,"Reading clipboard");
+  const m=(await readClipboard()).match(/https?:\/\/\S+/i);
+  if(m) download(m[0]);
+  else{
+    $("prog").style.display="none";
+    $("pastebar").classList.add("show");
+    setTimeout(()=>$("pasteInput").focus(),60);
+  }
+}
+function pasteGo(){
+  const m=$("pasteInput").value.trim().match(/https?:\/\/\S+/i);
+  if(m){ $("pastebar").classList.remove("show"); download(m[0]); }
+}
+$("pasteGo").onclick=pasteGo;
+$("pasteInput").addEventListener("paste",()=>setTimeout(pasteGo,80));
+$("pasteInput").addEventListener("keydown",e=>{ if(e.key==="Enter") pasteGo(); });
+$("stage").addEventListener("click",tapDownload);
+async function download(url){
+  busy=true; setProgress(5,"Reading link");
+  try{
+    const r=await fetch("/api/download",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({url,quality:"best"})});
+    const d=await r.json();
+    if(!r.ok||d.error) throw new Error(d.error||"Download failed.");
+    const job=d.job||d.job_id;
+    const poll=setInterval(async()=>{
+      try{
+        const j=await (await fetch("/api/job/"+job)).json();
+        setProgress(Math.max(Math.round(j.pct||j.progress||0),5),j.stage||"Downloading");
+        if(j.done||j.status==="done"||j.file){
+          clearInterval(poll); setProgress(100,"Done ✓"); busy=false;
+          const a=document.createElement("a");
+          a.href="/api/file/"+job; a.download=""; document.body.appendChild(a); a.click(); a.remove();
+          setTimeout(()=>$("prog").style.display="none",4000);
+        }else if(j.error||j.status==="error"){
+          clearInterval(poll); busy=false; setProgress(0,j.error||"Download failed.");
+          setTimeout(()=>$("prog").style.display="none",4000);
         }
-      });
-    } else {
-      location.href = link;
-    }
-  };
-});
+      }catch(e){}
+    },900);
+  }catch(e){
+    busy=false; setProgress(0,e.message||"Download failed.");
+    setTimeout(()=>$("prog").style.display="none",4000);
+  }
+}
 </script></body></html>
