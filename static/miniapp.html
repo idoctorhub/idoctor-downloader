@@ -4,108 +4,90 @@
 <title>iDoctor Mini App</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-:root{--bg:#0A0A0B;--surface:#141416;--surface2:#1c1c1f;--line:#2a2a2e;--text:#F2EFE9;--muted:#9a958c;--red:#FF3B30}
+:root{--bg:#050506;--surface:#101012;--line:#232327;--text:#F2EFE9;--muted:#9a958c;--red:#FF3B30}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-body{background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,sans-serif;padding:76px 16px 104px;min-height:100vh}
-body:before{content:"";position:fixed;inset:0;background:radial-gradient(420px 260px at 85% -60px,rgba(255,59,48,.16),transparent 65%),radial-gradient(360px 240px at -80px 30%,rgba(242,239,233,.05),transparent 60%);pointer-events:none}
-/* App bar */
-#appbar{position:fixed;top:0;left:0;right:0;z-index:50;display:flex;align-items:center;gap:11px;padding:12px 16px;padding-top:calc(12px + env(safe-area-inset-top));background:rgba(10,10,11,.92);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
-#appbar img{width:38px;height:38px;border-radius:11px}
-#appbar b{letter-spacing:.18em;font-size:16px;display:block}
-#appbar span{color:var(--muted);font-size:12px;letter-spacing:.06em}
-#appbar .dot{margin-left:auto;display:flex;align-items:center;gap:6px;color:var(--muted);font-size:11px;letter-spacing:.12em}
-#appbar .dot i{width:8px;height:8px;border-radius:50%;background:#34c759;box-shadow:0 0 8px #34c759}
-/* Screens */
-.screen{display:none;position:relative;animation:rise .35s ease both}
+body{background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,sans-serif;min-height:100vh;padding:28px 18px 110px;overflow-x:hidden}
+body:before{content:"";position:fixed;inset:0;background:
+ radial-gradient(1.5px 1.5px at 12% 18%,rgba(242,239,233,.7),transparent 60%),
+ radial-gradient(1px 1px at 82% 12%,rgba(242,239,233,.55),transparent 60%),
+ radial-gradient(1.5px 1.5px at 68% 34%,rgba(242,239,233,.4),transparent 60%),
+ radial-gradient(1px 1px at 28% 52%,rgba(242,239,233,.45),transparent 60%),
+ radial-gradient(1.5px 1.5px at 90% 58%,rgba(242,239,233,.35),transparent 60%),
+ radial-gradient(1px 1px at 8% 74%,rgba(242,239,233,.4),transparent 60%),
+ radial-gradient(520px 340px at 50% 120px,rgba(255,90,40,.13),transparent 65%);
+ pointer-events:none}
+main{position:relative;max-width:480px;margin:0 auto}
+.screen{display:none;animation:rise .35s ease both}
 .screen.active{display:block}
 @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-.hero{padding:14px 2px 4px}
-.eyebrow{color:var(--red);font-size:11px;letter-spacing:.34em;text-transform:uppercase;margin-bottom:8px}
-h1{font-size:32px;line-height:1.05;letter-spacing:.02em;text-transform:uppercase}
-h1 em{font-style:normal;color:var(--red)}
-.sub{color:var(--muted);font-size:13.5px;margin:10px 0 20px;line-height:1.5}
+/* Black hole */
+.holewrap{display:flex;justify-content:center;padding:18px 0 6px}
+.hole{position:relative;width:190px;height:190px}
+.hole .ring{position:absolute;inset:0;border-radius:50%;
+ background:conic-gradient(from 0deg,transparent 0deg,#FF3B30 55deg,#FF9F43 110deg,#F2EFE9 155deg,transparent 210deg,#7a140d 270deg,transparent 360deg);
+ filter:blur(7px);animation:spin 7s linear infinite;opacity:.95}
+.hole .ring2{position:absolute;inset:16px;border-radius:50%;
+ background:conic-gradient(from 180deg,transparent 0deg,rgba(255,159,67,.85) 70deg,transparent 150deg,rgba(255,59,48,.7) 240deg,transparent 330deg);
+ filter:blur(5px);animation:spin 4.5s linear infinite reverse}
+.hole .core{position:absolute;inset:34px;border-radius:50%;background:#000;
+ box-shadow:0 0 0 2px rgba(242,239,233,.14),0 0 44px 12px rgba(255,90,40,.28),inset 0 0 34px #000;
+ display:flex;align-items:center;justify-content:center}
+.hole .core img{width:62px;height:62px;border-radius:17px}
+@keyframes spin{to{transform:rotate(360deg)}}
+h1{text-align:center;font-size:30px;letter-spacing:.24em;text-transform:uppercase;margin-top:14px}
+.sub{text-align:center;color:var(--muted);font-size:13.5px;margin:8px 0 26px}
 .sub b{color:var(--text)}
-/* Paste card */
-.pastecard{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:14px}
-.pastecard label{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--muted);display:block;margin:2px 2px 10px}
-input,textarea{width:100%;padding:15px;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:16px;outline:none;font-family:inherit}
-input:focus,textarea:focus{border-color:var(--red)}
+/* Paste + fetch */
+input{width:100%;padding:16px;border-radius:16px;border:1px solid var(--line);background:var(--surface);color:var(--text);font-size:16px;outline:none;font-family:inherit}
+input:focus{border-color:var(--red)}
 .row{display:flex;gap:10px;margin-top:12px}
 button{border:0;cursor:pointer;font-family:inherit}
-.primary{flex:1;padding:15px;border-radius:14px;background:var(--red);color:#fff;font-size:16px;font-weight:700}
+.primary{flex:1;padding:16px;border-radius:16px;background:var(--red);color:#fff;font-size:16px;font-weight:700}
 .primary:active{transform:scale(.98)}
 .primary:disabled{opacity:.5}
-.ghost{padding:15px 18px;border-radius:14px;background:var(--surface2);color:var(--text);font-size:15px;font-weight:600;border:1px solid var(--line)}
+.ghost{padding:16px 20px;border-radius:16px;background:var(--surface);color:var(--text);font-size:15px;font-weight:600;border:1px solid var(--line)}
 .ghost:active{transform:scale(.98)}
-/* Result card */
+/* Result */
 #card{display:none;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:16px;margin-top:16px}
 #thumb{width:100%;border-radius:14px;display:none;margin-bottom:12px}
 #title{font-weight:700;font-size:15px;line-height:1.4}
-#meta{color:var(--muted);font-size:12px;margin-top:4px;letter-spacing:.04em}
-.fmt{display:flex;justify-content:space-between;align-items:center;width:100%;padding:14px;margin-top:10px;background:var(--surface2);border:1px solid var(--line);border-radius:14px;color:var(--text);font-size:15px;font-weight:600}
+#meta{color:var(--muted);font-size:12px;margin-top:4px}
+.fmt{display:flex;justify-content:space-between;align-items:center;width:100%;padding:14px;margin-top:10px;background:#17171a;border:1px solid var(--line);border-radius:14px;color:var(--text);font-size:15px;font-weight:600}
 .fmt:active{border-color:var(--red)}
 .fmt b{color:var(--red);font-size:17px}
 #prog{display:none;margin-top:18px}
-#prog .pct{font-size:34px;font-weight:800;letter-spacing:.02em}
+#prog .pct{font-size:34px;font-weight:800}
 #prog .pct small{font-size:16px;color:var(--red)}
-#barwrap{height:10px;background:var(--surface2);border-radius:99px;margin-top:8px;overflow:hidden}
-#bar{height:100%;width:0;background:var(--red);border-radius:99px;transition:width .4s}
-#status{color:var(--muted);font-size:13px;margin-top:10px;min-height:18px}
-/* Platform chips + grid */
-.plats{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
-.plats span{font-size:11.5px;color:var(--muted);border:1px solid var(--line);background:var(--surface);padding:7px 12px;border-radius:99px}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
-.tile{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px 14px;text-align:left;color:var(--text);font-size:15px;font-weight:700}
-.tile small{display:block;color:var(--muted);font-size:11.5px;font-weight:500;margin-top:4px;letter-spacing:.04em}
-.tile:active{border-color:var(--red)}
+#barwrap{height:10px;background:#17171a;border-radius:99px;margin-top:8px;overflow:hidden}
+#bar{height:100%;width:0;background:linear-gradient(90deg,#FF3B30,#FF9F43);border-radius:99px;transition:width .4s}
+#status{color:var(--muted);font-size:13px;margin-top:10px;min-height:18px;text-align:center}
 /* Support */
-.amounts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
-.amount{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px 14px;color:var(--text);font-size:20px;font-weight:800}
-.amount small{display:block;color:var(--muted);font-size:11.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;margin-top:5px}
+.amounts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.amount{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:22px 14px;color:var(--text);font-size:21px;font-weight:800}
+.amount small{display:block;color:var(--muted);font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;margin-top:5px}
 .amount:active{border-color:var(--red);transform:scale(.98)}
 .amount b{color:#FFC531}
-/* Feedback */
-#fbStatus{color:var(--muted);font-size:13px;margin-top:12px;min-height:18px;text-align:center}
-textarea{resize:vertical;margin-top:10px}
-/* Footer */
-footer{position:relative;margin-top:34px;padding:24px 8px 6px;border-top:1px solid var(--line);text-align:center}
-footer img{width:44px;height:44px;border-radius:13px;display:block;margin:0 auto 10px}
-footer .brand{letter-spacing:.22em;font-size:13px;font-weight:800}
-footer .tag{color:var(--muted);font-size:11px;letter-spacing:.18em;text-transform:uppercase;margin-top:4px}
-footer .links{display:flex;justify-content:center;gap:18px;margin:16px 0 4px}
-footer .links a{color:var(--muted);text-decoration:none;font-size:12.5px;font-weight:600;letter-spacing:.06em}
-footer .links a:active{color:var(--red)}
-footer .rights{margin-top:14px;font-size:13.5px;color:var(--text)}
-footer .dev{margin-top:8px;font-size:14.5px}
-footer .ver{margin-top:12px;color:var(--muted);font-size:10.5px;letter-spacing:.22em;text-transform:uppercase}
-/* Bottom nav */
-#appnav{position:fixed;bottom:0;left:0;right:0;z-index:50;display:flex;background:rgba(10,10,11,.96);backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
-#appnav button{flex:1;background:none;color:var(--muted);font-size:11px;font-weight:600;letter-spacing:.08em;padding:6px 0 2px;display:flex;flex-direction:column;align-items:center;gap:4px;border-radius:14px}
+#supStatus{text-align:center;color:var(--muted);font-size:13.5px;margin-top:18px;min-height:20px;line-height:1.6}
+/* Footer + nav */
+footer{position:relative;max-width:480px;margin:36px auto 0;text-align:center;color:var(--muted);font-size:12px;line-height:1.9}
+#appnav{position:fixed;bottom:0;left:0;right:0;z-index:50;display:flex;background:rgba(5,5,6,.96);backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
+#appnav button{flex:1;background:none;color:var(--muted);font-size:11.5px;font-weight:600;letter-spacing:.08em;padding:6px 0 2px;display:flex;flex-direction:column;align-items:center;gap:4px;border-radius:14px}
 #appnav svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #appnav button.active{color:var(--red)}
 </style></head><body>
-
-<header id="appbar">
-  <img src="/static/logo.svg" alt="iDoctor">
-  <div><b>IDOCTOR</b><span>Downloader Mini App</span></div>
-  <div class="dot"><i></i>LIVE</div>
-</header>
-
 <main>
   <!-- DOWNLOAD -->
   <section class="screen active" id="screen-download">
-    <div class="hero">
-      <div class="eyebrow">Paste · Pick · Save</div>
-      <h1>Download<br>any<em>thing.</em></h1>
-      <p class="sub">Downloader Mini App · <b>2 GB</b> support · free for everyone</p>
-    </div>
-    <div class="pastecard">
-      <label for="url">Your link</label>
-      <input id="url" type="url" placeholder="Paste any link…" autocomplete="off">
-      <div class="row">
-        <button class="primary" id="fetch">Fetch</button>
-        <button class="ghost" id="paste">Paste</button>
-      </div>
+    <div class="holewrap"><div class="hole">
+      <div class="ring"></div><div class="ring2"></div>
+      <div class="core"><img src="/static/logo.svg" alt="iDoctor"></div>
+    </div></div>
+    <h1>iDoctor</h1>
+    <p class="sub">Paste a link. Download anything. · <b>2 GB</b> · free for everyone</p>
+    <input id="url" type="url" placeholder="Paste any link…" autocomplete="off">
+    <div class="row">
+      <button class="primary" id="fetch">Fetch</button>
+      <button class="ghost" id="paste">Paste</button>
     </div>
     <div id="card">
       <img id="thumb" alt="">
@@ -117,79 +99,37 @@ footer .ver{margin-top:12px;color:var(--muted);font-size:10.5px;letter-spacing:.
       </div>
       <div id="status"></div>
     </div>
-    <div class="plats"><span>YouTube</span><span>TikTok</span><span>Instagram</span><span>X</span><span>Facebook</span><span>Reddit</span><span>Google Drive</span><span>Vimeo</span><span>Twitch</span><span>SoundCloud</span><span>+1000 sites</span></div>
-  </section>
-
-  <!-- PLATFORMS -->
-  <section class="screen" id="screen-platforms">
-    <div class="hero">
-      <div class="eyebrow">Supported</div>
-      <h1>Plat<em>forms</em></h1>
-      <p class="sub">Tap one, paste your link, save the file. Every platform here is open.</p>
-    </div>
-    <div class="grid" id="platGrid"></div>
   </section>
 
   <!-- SUPPORT -->
   <section class="screen" id="screen-support">
-    <div class="hero">
-      <div class="eyebrow">Keep it free</div>
-      <h1>Sup<em>port</em></h1>
-      <p class="sub">iDoctor is <b>free for everyone</b>. Support with Telegram Stars if you like — optional, nothing is locked.</p>
-    </div>
+    <div class="holewrap"><div class="hole">
+      <div class="ring"></div><div class="ring2"></div>
+      <div class="core"><img src="/static/logo.svg" alt="iDoctor"></div>
+    </div></div>
+    <h1>Support</h1>
+    <p class="sub">iDoctor is <b>free for everyone</b>.<br>Support with Telegram Stars if you like.</p>
     <div class="amounts">
       <button class="amount" data-amt="10"><b>⭐</b> 10<small>Stars</small></button>
       <button class="amount" data-amt="25"><b>⭐</b> 25<small>Stars</small></button>
       <button class="amount" data-amt="50"><b>⭐</b> 50<small>Stars</small></button>
       <button class="amount" data-amt="100"><b>⭐</b> 100<small>Stars</small></button>
     </div>
-    <p class="sub" style="text-align:center;margin-top:18px">Tap an amount — pay right here in the Mini App.</p>
-    <div id="supStatus" style="text-align:center;color:var(--muted);font-size:13.5px;min-height:20px"></div>
-  </section>
-
-  <!-- FEEDBACK -->
-  <section class="screen" id="screen-feedback">
-    <div class="hero">
-      <div class="eyebrow">Talk to us</div>
-      <h1>Feed<em>back</em></h1>
-      <p class="sub">Tell us what to build next. Every message goes straight to the team.</p>
-    </div>
-    <div class="pastecard">
-      <label for="fbName">Your name (optional)</label>
-      <input id="fbName" type="text" placeholder="Name" maxlength="80">
-      <textarea id="fbMsg" rows="4" maxlength="2000" placeholder="Write your feedback, idea or downloader request…"></textarea>
-      <div class="row"><button class="primary" id="fbSend">Send feedback</button></div>
-      <div id="fbStatus"></div>
-    </div>
+    <div id="supStatus">Tap an amount — pay right here in the Mini App.</div>
   </section>
 </main>
 
 <footer>
-  <img src="/static/logo.svg" alt="iDoctor">
-  <div class="brand">IDOCTOR</div>
-  <div class="tag">Downloader · Bot · Mini App</div>
-  <div class="links">
-    <a href="https://t.me/idoctorhub_bot">Bot</a>
-    <a href="https://t.me/iDoctorNews">News</a>
-    <a href="https://telegra.ph/iDoctor-Privacy-Policy-12-14">Privacy</a>
-  </div>
-  <div class="rights">© 2026 idoctorhub. All rights reserved.</div>
-  <div class="dev">Developed for <svg width="28" height="19" viewBox="0 0 30 20" role="img" aria-label="Flag of Pakistan" style="vertical-align:-3px;border:1px solid rgba(242,239,233,.3);border-radius:2px"><rect width="30" height="20" fill="#01411C"/><rect width="7.5" height="20" fill="#F2EFE9"/><circle cx="19.5" cy="10" r="4.6" fill="#F2EFE9"/><circle cx="21.3" cy="9" r="3.9" fill="#01411C"/><path d="M23.6 5.2l.7 1.9 2 .1-1.6 1.2.5 1.9-1.6-1.1-1.6 1.1.5-1.9-1.6-1.2 2-.1z" fill="#F2EFE9"/></svg> with ❤️ by 🌍</div>
-  <div class="ver">iDoctor Mini App · v2.0</div>
+  © 2026 idoctorhub. All rights reserved.<br>
+  Developed for <svg width="24" height="16" viewBox="0 0 30 20" role="img" aria-label="Flag of Pakistan" style="vertical-align:-2px;border:1px solid rgba(242,239,233,.3);border-radius:2px"><rect width="30" height="20" fill="#01411C"/><rect width="7.5" height="20" fill="#F2EFE9"/><circle cx="19.5" cy="10" r="4.6" fill="#F2EFE9"/><circle cx="21.3" cy="9" r="3.9" fill="#01411C"/><path d="M23.6 5.2l.7 1.9 2 .1-1.6 1.2.5 1.9-1.6-1.1-1.6 1.1.5-1.9-1.6-1.2 2-.1z" fill="#F2EFE9"/></svg> with ❤️ by 🌍
 </footer>
 
 <nav id="appnav">
   <button data-screen="download" class="active">
     <svg viewBox="0 0 24 24"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 21h16"/></svg>Download
   </button>
-  <button data-screen="platforms">
-    <svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg>Platforms
-  </button>
   <button data-screen="support">
     <svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>Support
-  </button>
-  <button data-screen="feedback">
-    <svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z"/></svg>Feedback
   </button>
 </nav>
 
@@ -197,12 +137,11 @@ footer .ver{margin-top:12px;color:var(--muted);font-size:10.5px;letter-spacing:.
 const tg = window.Telegram && Telegram.WebApp;
 if (tg) {
   tg.ready(); tg.expand();
-  try { tg.setHeaderColor("#0A0A0B"); tg.setBackgroundColor("#0A0A0B"); } catch(e) {}
+  try { tg.setHeaderColor("#050506"); tg.setBackgroundColor("#050506"); } catch(e) {}
 }
 const $ = id => document.getElementById(id);
 const buzz = () => { try { tg && tg.HapticFeedback.impactOccurred("light"); } catch(e) {} };
 
-/* Bottom navigation */
 document.querySelectorAll("#appnav button").forEach(btn => {
   btn.onclick = () => {
     buzz();
@@ -211,31 +150,16 @@ document.querySelectorAll("#appnav button").forEach(btn => {
     window.scrollTo({top: 0});
   };
 });
-const goDownload = () => document.querySelector('[data-screen="download"]').click();
-
-/* Platforms */
-[["YouTube","Video · MP3 · 4K"],["TikTok","No watermark"],["Instagram","Reels · Posts"],
- ["X","Video · Photos"],["Facebook","Video"],["Reddit","Video"],
- ["Google Drive","Files · Folders"],["Vimeo","Video"],["Twitch","Clips · VODs"],
- ["SoundCloud","Audio"],["Pinterest","Video · Photos"],["+1000 sites","Paste any link"]]
-.forEach(([name, note]) => {
-  const t = document.createElement("button");
-  t.className = "tile";
-  t.innerHTML = name + "<small>" + note + "</small>";
-  t.onclick = () => { goDownload(); $("url").focus(); };
-  $("platGrid").appendChild(t);
-});
 
 /* Downloader */
 let currentUrl = "";
 $("paste").onclick = async () => {
   buzz();
   try { $("url").value = await navigator.clipboard.readText(); fetchInfo(); }
-  catch(e) { showStatus("Clipboard blocked — paste manually."); }
+  catch(e) { $("card").style.display = "block"; $("status").textContent = "Clipboard blocked — paste manually."; }
 };
 $("fetch").onclick = fetchInfo;
 $("url").addEventListener("keydown", e => { if (e.key === "Enter") fetchInfo(); });
-function showStatus(msg) { $("card").style.display = "block"; $("status").textContent = msg; }
 
 async function fetchInfo() {
   const url = $("url").value.trim();
@@ -298,7 +222,7 @@ async function download(format_id) {
   } catch(e) { $("status").textContent = e.message; }
 }
 
-/* Support: Stars invoice opens directly inside the Mini App */
+/* Support: Stars invoice directly inside the Mini App */
 const INVOICE_LINKS = {
   "10": "https://t.me/$2dnCBWoYIFFJBQAA31mSUwzBvW0",
   "25": "https://t.me/$2i-RimoYIFFKBQAAl6KcOI74rx8",
@@ -322,7 +246,7 @@ document.querySelectorAll(".amount").forEach(btn => {
         } else if (status === "failed") {
           st.textContent = "Payment failed — please try again.";
         } else {
-          st.textContent = "";
+          st.textContent = "Tap an amount — pay right here in the Mini App.";
         }
       });
     } else {
@@ -330,39 +254,4 @@ document.querySelectorAll(".amount").forEach(btn => {
     }
   };
 });
-
-/* Feedback (one every 5 minutes, countdown shown) */
-let fbTimer = null;
-function fbCooldown(seconds) {
-  const btn = $("fbSend");
-  let left = seconds;
-  clearInterval(fbTimer);
-  const tick = () => {
-    if (left <= 0) { clearInterval(fbTimer); btn.disabled = false; btn.textContent = "Send feedback"; return; }
-    btn.disabled = true;
-    btn.textContent = "Next feedback in " + Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0");
-    left--;
-  };
-  tick(); fbTimer = setInterval(tick, 1000);
-}
-$("fbSend").onclick = async () => {
-  const msg = $("fbMsg").value.trim();
-  if (!msg) { $("fbStatus").textContent = "Write something first."; return; }
-  buzz();
-  $("fbSend").disabled = true; $("fbSend").textContent = "Sending…";
-  try {
-    const r = await fetch("/api/feedback", {method:"POST", headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({name:$("fbName").value.trim(), message:msg})});
-    const d = await r.json().catch(() => ({}));
-    if (r.status === 429) { $("fbStatus").textContent = d.error || "One feedback every 5 minutes."; fbCooldown(d.retry_after || 300); return; }
-    if (!r.ok || d.error) throw new Error(d.error || "Could not send.");
-    $("fbMsg").value = "";
-    $("fbStatus").textContent = "Feedback sent. Thanks!";
-    try { tg && tg.HapticFeedback.notificationOccurred("success"); } catch(e) {}
-    fbCooldown(300);
-  } catch(e) {
-    $("fbStatus").textContent = e.message || "Could not send. Try again.";
-    $("fbSend").disabled = false; $("fbSend").textContent = "Send feedback";
-  }
-};
 </script></body></html>
