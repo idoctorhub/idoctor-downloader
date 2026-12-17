@@ -23,10 +23,6 @@ html,body{height:100%;background:#000;overflow:hidden;font-family:system-ui,-app
 #prog .row{display:flex;justify-content:space-between;font-size:13px;margin-bottom:7px}
 #track{height:8px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden}
 #bar{height:100%;width:0;background:linear-gradient(90deg,#FF3B30,#FF9F43);border-radius:99px;transition:width .3s}
-#pastebar{position:fixed;left:12px;right:12px;bottom:calc(82px + env(safe-area-inset-bottom));z-index:9;display:none;gap:8px}
-#pastebar.show{display:flex}
-#pastebar input{flex:1;min-height:52px;border-radius:15px;border:1px solid rgba(255,255,255,.22);background:rgba(16,16,18,.92);color:#fff;padding:0 16px;font-size:15px;font-family:inherit;outline:none}
-#pastebar button{min-height:52px;border:0;border-radius:15px;background:#fff;color:#000;padding:0 20px;font-size:15px;font-weight:800;font-family:inherit;cursor:pointer}
 
 :root{--ink:#F2EFE9;--muted:rgba(242,239,233,.6);--line:rgba(255,255,255,.12)}
 #screen-support{position:fixed;inset:0;z-index:4;display:none;background:#000;padding:calc(56px + env(safe-area-inset-top)) 20px 120px;overflow:auto}
@@ -61,6 +57,12 @@ html,body{height:100%;background:#000;overflow:hidden;font-family:system-ui,-app
 #title h1{font-size:30px;letter-spacing:.24em;text-transform:uppercase;font-weight:800}
 #title h1 span{color:#FF3B30}
 #taptext{position:fixed;left:0;right:0;bottom:calc(104px + env(safe-area-inset-bottom));text-align:center;z-index:3;pointer-events:none;color:rgba(242,239,233,.65);font-size:13px;letter-spacing:.14em;text-transform:uppercase}
+
+#appnav button{display:flex;align-items:center;gap:7px;position:relative;z-index:1}
+#appnav button svg{width:17px;height:17px;flex:none}
+#appnav button.active{background:none;box-shadow:none}
+#pillArrow{position:absolute;top:6px;bottom:6px;left:6px;width:120px;border-radius:99px;background:linear-gradient(135deg,#FF3B30,#FF7A2F);box-shadow:0 8px 24px rgba(255,70,40,.4);transition:left .38s cubic-bezier(.3,1.3,.4,1),width .38s cubic-bezier(.3,1.3,.4,1);z-index:0}
+#pillArrow::after{content:"";position:absolute;top:-5px;left:50%;transform:translateX(-50%);border:5px solid transparent;border-bottom-color:#FF5A2F;border-top:0}
 </style></head>
 <body>
 <div id="title"><h1>iDoctor<span>.</span></h1></div>
@@ -100,8 +102,7 @@ html,body{height:100%;background:#000;overflow:hidden;font-family:system-ui,-app
   </div>
 </div>
 
-<nav id="appnav"><button data-screen="download" class="active">⬇️ Download</button><button data-screen="support">💙 Support</button></nav>
-<div id="pastebar"><input id="pasteInput" placeholder="Paste link here" autocomplete="off"><button id="pasteGo">Download</button></div>
+<nav id="appnav"><span id="pillArrow"></span><button data-screen="download" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M4 20h16"/></svg>Download</button><button data-screen="support"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>Support</button></nav>
 <script>
 const tg = window.Telegram && Telegram.WebApp;
 if (tg){ tg.ready(); tg.expand(); try{ tg.setHeaderColor("#000000"); tg.setBackgroundColor("#000000"); }catch(e){} }
@@ -109,13 +110,20 @@ const $ = id => document.getElementById(id);
 let busy = false;
 
 const buzz = () => { try{ tg && tg.HapticFeedback.impactOccurred("light"); }catch(e){} };
+function moveArrow(btn){
+  const a=$("pillArrow");
+  a.style.left=btn.offsetLeft+"px"; a.style.width=btn.offsetWidth+"px";
+}
+window.addEventListener("resize",()=>moveArrow(document.querySelector("#appnav button.active")));
+setTimeout(()=>moveArrow(document.querySelector("#appnav button.active")),60);
 document.querySelectorAll("#appnav button").forEach(btn=>{
   btn.onclick=()=>{
+    moveArrow(btn);
     buzz();
     document.querySelectorAll("#appnav button").forEach(b=>b.classList.toggle("active",b===btn));
     const sup = btn.dataset.screen==="support";
     $("screen-support").classList.toggle("active", sup);
-    if (sup){ $("pastebar").classList.remove("show"); $("prog").style.display="none"; }
+    if (sup){ $("prog").style.display="none"; }
     $("title").style.display = sup ? "none" : "block";
     $("taptext").style.display = sup ? "none" : "block";
   };
@@ -141,18 +149,10 @@ async function tapDownload(){
   const m=(await readClipboard()).match(/https?:\/\/\S+/i);
   if(m) download(m[0]);
   else{
-    $("prog").style.display="none";
-    $("pastebar").classList.add("show");
-    setTimeout(()=>$("pasteInput").focus(),60);
+    setProgress(0,"No link found — copy a link, then tap the black hole");
+    setTimeout(()=>$("prog").style.display="none",3500);
   }
 }
-function pasteGo(){
-  const m=$("pasteInput").value.trim().match(/https?:\/\/\S+/i);
-  if(m){ $("pastebar").classList.remove("show"); download(m[0]); }
-}
-$("pasteGo").onclick=pasteGo;
-$("pasteInput").addEventListener("paste",()=>setTimeout(pasteGo,80));
-$("pasteInput").addEventListener("keydown",e=>{ if(e.key==="Enter") pasteGo(); });
 $("stage").addEventListener("click",tapDownload);
 async function download(url){
   busy=true; setProgress(5,"Reading link");
