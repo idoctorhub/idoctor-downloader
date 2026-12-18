@@ -64,6 +64,14 @@ html,body{height:100%;background:#000;overflow:hidden;font-family:system-ui,-app
 #appnav button.active{background:none;box-shadow:none}
 #pillArrow{opacity:0;position:absolute;top:6px;bottom:6px;left:6px;width:120px;border-radius:99px;background:linear-gradient(135deg,#FF3B30,#FF7A2F);box-shadow:0 8px 24px rgba(255,70,40,.4);transition:left .38s cubic-bezier(.3,1.3,.4,1),width .38s cubic-bezier(.3,1.3,.4,1);z-index:0}
 #pillArrow::after{content:"";position:absolute;top:-5px;left:50%;transform:translateX(-50%);border:5px solid transparent;border-bottom-color:#FF5A2F;border-top:0}
+#joinGate{position:fixed;inset:0;z-index:6;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.82);backdrop-filter:blur(8px);padding:24px}
+#joinGate.show{display:flex}
+#joinGate .card{background:#101012;border:1px solid rgba(255,255,255,.14);border-radius:26px;padding:32px 26px 24px;text-align:center;max-width:360px;width:100%}
+#joinGate h2{font-size:23px;margin-bottom:8px}
+#joinGate p{color:var(--muted);font-size:13.5px;line-height:1.65;margin-bottom:20px}
+#joinGate a{display:block;text-decoration:none;padding:15px;border-radius:15px;font-weight:800;font-size:15px;margin-top:10px}
+#joinGate .ch{background:#0d0d0f;border:1px solid var(--line);color:var(--ink)}
+#joinGate .bot{background:linear-gradient(135deg,#FF3B30,#FF7A2F);color:#fff}
 </style></head>
 <body>
 <div id="title"><h1>iDoctor<span>.</span></h1></div>
@@ -103,12 +111,32 @@ html,body{height:100%;background:#000;overflow:hidden;font-family:system-ui,-app
   </div>
 </div>
 
+<div id="joinGate"><div class="card">
+<h2>🩺 iDoctor</h2>
+<p id="joinMsg">Join both channels, then open the Mini App from the iDoctor bot 👇</p>
+<a class="ch" href="https://t.me/iDoctorhub_feedback">💬 Join iDoctor's Feedback</a>
+<a class="ch" href="https://t.me/iDoctorNews">📰 Join iDoctor News</a>
+<a class="bot" href="https://t.me/idoctorhub_bot">🤖 Open iDoctor Bot</a>
+</div></div>
 <nav id="appnav"><span id="pillArrow"></span><button data-screen="download" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M4 20h16"/></svg>Download</button><button data-screen="support"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>Support</button></nav>
 <script>
 const tg = window.Telegram && Telegram.WebApp;
 if (tg){ tg.ready(); tg.expand(); try{ tg.setHeaderColor("#000000"); tg.setBackgroundColor("#000000"); tg.disableVerticalSwipes && tg.disableVerticalSwipes(); }catch(e){} }
 const $ = id => document.getElementById(id);
 let busy = false, progActive = false;
+/* Mini App pass: bot issues ?pass= only to members of both channels (1h) */
+const PASS = new URLSearchParams(location.search).get("pass")
+  || (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || "";
+const TG_UID = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user
+  && tg.initDataUnsafe.user.id) || null;
+function showJoin(expired){
+  if(expired) $("joinMsg").textContent =
+    "Your pass expired — open the Mini App again from the iDoctor bot 👇";
+  $("joinGate").classList.add("show");
+  $("taptext").style.display="none";
+}
+if(!PASS) showJoin(false);
+
 
 const buzz = () => { try{ tg && tg.HapticFeedback.impactOccurred("light"); }catch(e){} };
 function moveArrow(btn){
@@ -173,6 +201,7 @@ function extractLink(text){
 }
 async function tapDownload(){
   if(busy) return;
+  if(!PASS){ showJoin(false); return; }
   busy=true;
   try{ tg && tg.HapticFeedback.impactOccurred("light"); }catch(e){}
   setProgress(2,"Reading clipboard — allow paste if asked");
@@ -189,8 +218,9 @@ async function download(url){
   busy=true; setProgress(5,"Reading link");
   try{
     const r=await fetch("/api/download",{method:"POST",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({url,quality:"best"})});
+      body:JSON.stringify({url,quality:"best",miniapp:true,pass:PASS,tg_user_id:TG_UID})});
     const d=await r.json();
+    if(d.join_required){ busy=false; hideProgress(); showJoin(true); return; }
     if(!r.ok||d.error) throw new Error(d.error||"Download failed.");
     const job=d.job||d.job_id;
     if(!job) throw new Error("Download could not start — tap to try again.");
