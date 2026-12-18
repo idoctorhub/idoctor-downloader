@@ -28,7 +28,7 @@
 <h1>Catch the Download</h1>
 <div class="sub">⚡ <b style="color:#f2efe9">15 seconds.</b> Move with finger, mouse, or arrow keys.<br>
 Catch MP4 / MP3 / 2GB — dodge red 404s. Chain catches for <b style="color:#ffb340">COMBO ×5</b>,<br>
-⭐ <b style="color:#ffd60a">MAGNET</b> · 💎 <b style="color:#7ae7ff">+300</b> · 🛡 shield · 🔥 FEVER ×2 · last 5s <b style="color:#ff3b30">SURGE ×2</b>.<br>
+⭐ <b style="color:#ffd60a">MAGNET</b> · 💎 <b style="color:#7ae7ff">+60</b> · 🛡 shield · 🔥 FEVER · last 5s <b style="color:#ff3b30">SURGE</b> · <b>10 plays/day</b>.<br>
 <b style="color:#ffb340">🏆 Race: first 3 players to 50,000 total score unlock ALL 12 downloaders free, forever</b><br>
 <span id="race"></span></div>
 <div id="hud">Run 0 · Total 0 / 50,000 · 15s</div>
@@ -42,16 +42,16 @@ Catch MP4 / MP3 / 2GB — dodge red 404s. Chain catches for <b style="color:#ffb
 (function(){
 var canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
 var hud=document.getElementById('hud'),msg=document.getElementById('msg'),btn=document.getElementById('start'),bar=document.getElementById('bar'),claim=document.getElementById('claim');
-var qs=new URLSearchParams(location.search),nonce=qs.get('n')||'',TARGET=+qs.get("target")||50000,TOTAL=+qs.get('total')||0,POS=+qs.get('pos')||0,SPOTS=qs.get('spots')===null?3:+qs.get('spots');
-document.getElementById('race').textContent='Your total: '+TOTAL.toLocaleString()+' / '+TARGET.toLocaleString()+(POS?' · Position #'+POS:'')+' · Winner spots left: '+SPOTS+'/3';
+var qs=new URLSearchParams(location.search),nonce=qs.get('n')||'',TARGET=+qs.get("target")||50000,TOTAL=+qs.get('total')||0,POS=+qs.get('pos')||0,SPOTS=qs.get('spots')===null?3:+qs.get('spots'),PLAYS=qs.get('plays')===null?10:+qs.get('plays');
+document.getElementById('race').textContent='Your total: '+TOTAL.toLocaleString()+' / '+TARGET.toLocaleString()+(POS?' · Position #'+POS:'')+' · Winner spots left: '+SPOTS+'/3 · Plays left today: '+PLAYS+'/10';
 var best=0;try{best=+localStorage.getItem('catch_best15')||0;}catch(e){}
 var W=380,H=400,DUR=15;
 var basket={x:190,w:88},items=[],parts=[],pops=[],score=0,timeLeft=DUR,playing=false,last=0,spawn=0,keys={};
 var combo=0,magnet=0,shake=0,flash=0,t0=performance.now(),fever=0,shield=false,rained=false;
 var stars=[];for(var i=0;i<130;i++)stars.push({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.6+.4,p:Math.random()*7,s:6+Math.random()*26});
-var kinds=[{t:'MP4',c:'#ff3b30',v:50},{t:'MP3',c:'#ffb340',v:80},{t:'2GB',c:'#ffffff',v:150},
-           {t:'⭐',c:'#ffd60a',v:200,star:true},{t:'💎',c:'#7ae7ff',v:300,gem:true},
-           {t:'🛡',c:'#8be9a8',v:50,shield:true},{t:'404',c:'#7a0d08',v:-40,bad:true}];
+var kinds=[{t:'MP4',c:'#ff3b30',v:10},{t:'MP3',c:'#ffb340',v:15},{t:'2GB',c:'#ffffff',v:30},
+           {t:'⭐',c:'#ffd60a',v:40,star:true},{t:'💎',c:'#7ae7ff',v:60,gem:true},
+           {t:'🛡',c:'#8be9a8',v:10,shield:true},{t:'404',c:'#7a0d08',v:-10,bad:true}];
 function mult(){return Math.min(5,1+Math.floor(combo/4));}
 function surge(){return playing&&timeLeft<=5;}
 function bg(now){
@@ -228,14 +228,14 @@ function loop(ts){
     msg.textContent='🛡 Shield blocked the 404 — combo safe!';
    }else if(it.k.bad){
     score=Math.max(0,score+it.k.v);combo=0;shake=1;flash=1;
-    pops.push({x:it.x,y:H-66,t:'404 −40',c:'#ff5040',life:1});
+    pops.push({x:it.x,y:H-66,t:'404 −10',c:'#ff5040',life:1});
     burst(it.x,H-44,'255,60,40');
     msg.textContent='Broken link! Combo reset 💥';
    }else{
     combo++;
     if(combo===10){fever=4;msg.textContent='🔥 FEVER! Double points 4s!';}
-    var perfect=Math.abs(it.x-basket.x)<14?25:0;
-    var gain=(it.k.v+perfect)*mult()*(surge()?2:1)*(fever>0?2:1);
+    var perfect=Math.abs(it.x-basket.x)<14?5:0;
+    var gain=(it.k.v+perfect)*Math.min(5,mult()*(surge()?2:1)*(fever>0?2:1));
     score+=gain;
     if(it.k.star){magnet=3;msg.textContent='⭐ MAGNET on — everything flies to you!';}
     if(it.k.gem)msg.textContent='💎 GEM! +'+gain;
@@ -256,10 +256,11 @@ function loop(ts){
  draw(ts);requestAnimationFrame(loop);
 }
 function start(){
+ if(nonce&&PLAYS<=0){msg.textContent='Daily limit — 10 plays used. Come back tomorrow 🌅';return;}
  score=0;timeLeft=DUR;items=[];parts=[];pops=[];spawn=0;combo=0;magnet=0;shake=0;flash=0;fever=0;shield=false;rained=false;
  playing=true;last=performance.now();
  btn.textContent='Playing…';claim.style.display='none';
- msg.textContent='Combo ×5 · ⭐ magnet · 💎 +300 · 🔥 fever at combo 10 · SURGE last 5s!';
+ msg.textContent='Combo ×5 · ⭐ magnet · 💎 +60 · 🔥 fever at combo 10 · SURGE last 5s!';
  draw();requestAnimationFrame(loop);
 }
 btn.addEventListener('click',start);
