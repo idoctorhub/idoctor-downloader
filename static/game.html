@@ -293,6 +293,9 @@ claim.addEventListener('click',function(e){
    PLAYS=d.plays_left;TOTAL=d.total;POS=d.position;
    if(PLAYS<=0){btn.textContent='🔒 Locked — 10 plays used';btn.style.opacity='.55';
     msg.textContent+=' 🔒 Locked for 24 hours'+(d.unlock?' — unlocks '+d.unlock:'')+'.';}
+  }else if(d.ok&&d.status==='paused'){
+   claim.textContent='⏸ Game paused';
+   msg.textContent='⏸ Catch the Download is paused for now — race resumes soon 🏆';
   }else if(d.ok&&d.status==='limit'){
    claim.textContent='Daily limit — 10 plays used';
    msg.textContent='🔒 10 plays used — game locked for 24 hours'+(d.unlock?'. Unlocks at '+d.unlock:'')+' 🌅';
