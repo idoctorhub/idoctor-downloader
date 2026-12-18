@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Catch the Download — iDoctor</title>
 <script src="https://telegram.org/js/games.js"></script>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   body{margin:0;background:radial-gradient(120% 90% at 50% 0%,#1a0b12 0%,#050505 55%,#000 100%);
@@ -27,7 +28,7 @@
 <h1>Catch the Download</h1>
 <div class="sub">⚡ <b style="color:#f2efe9">15 seconds.</b> Move with finger, mouse, or arrow keys.<br>
 Catch MP4 / MP3 / 2GB — dodge red 404s. Chain catches for <b style="color:#ffb340">COMBO ×5</b>,<br>
-grab ⭐ for <b style="color:#ffd60a">MAGNET</b>, last 5s = <b style="color:#ff3b30">SURGE ×2 points</b>.<br>
+⭐ <b style="color:#ffd60a">MAGNET</b> · 💎 <b style="color:#7ae7ff">+300</b> · 🛡 shield · 🔥 FEVER ×2 · last 5s <b style="color:#ff3b30">SURGE ×2</b>.<br>
 <b style="color:#ffb340">🏆 Race: first 3 players to 10,000 total score unlock ALL 12 downloaders free, forever</b><br>
 <span id="race"></span></div>
 <div id="hud">Run 0 · Total 0 / 10,000 · 15s</div>
@@ -46,10 +47,11 @@ document.getElementById('race').textContent='Your total: '+TOTAL.toLocaleString(
 var best=0;try{best=+localStorage.getItem('catch_best15')||0;}catch(e){}
 var W=380,H=400,DUR=15;
 var basket={x:190,w:88},items=[],parts=[],pops=[],score=0,timeLeft=DUR,playing=false,last=0,spawn=0,keys={};
-var combo=0,magnet=0,shake=0,flash=0,t0=performance.now();
+var combo=0,magnet=0,shake=0,flash=0,t0=performance.now(),fever=0,shield=false,rained=false;
 var stars=[];for(var i=0;i<130;i++)stars.push({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.6+.4,p:Math.random()*7,s:6+Math.random()*26});
-var kinds=[{t:'MP4',c:'#ff3b30',v:40},{t:'MP3',c:'#ffb340',v:60},{t:'2GB',c:'#ffffff',v:120},
-           {t:'⭐',c:'#ffd60a',v:150,star:true},{t:'404',c:'#7a0d08',v:-50,bad:true}];
+var kinds=[{t:'MP4',c:'#ff3b30',v:50},{t:'MP3',c:'#ffb340',v:80},{t:'2GB',c:'#ffffff',v:150},
+           {t:'⭐',c:'#ffd60a',v:200,star:true},{t:'💎',c:'#7ae7ff',v:300,gem:true},
+           {t:'🛡',c:'#8be9a8',v:50,shield:true},{t:'404',c:'#7a0d08',v:-40,bad:true}];
 function mult(){return Math.min(5,1+Math.floor(combo/4));}
 function surge(){return playing&&timeLeft<=5;}
 function bg(now){
@@ -108,6 +110,15 @@ function bg(now){
   ctx.fillStyle='#ff5040';ctx.font='900 21px system-ui';ctx.textAlign='center';
   ctx.fillText('⚡ SURGE ×2 ⚡',cx,118);
  }
+ if(fever>0){
+  ctx.fillStyle='hsl('+((t*240)%360)+',95%,62%)';
+  ctx.font='900 19px system-ui';ctx.textAlign='center';
+  ctx.fillText('🔥 FEVER ×2 🔥',cx,surge()?142:118);
+ }
+ if(shield){
+  ctx.fillStyle='#8be9a8';ctx.font='bold 13px system-ui';ctx.textAlign='center';
+  ctx.fillText('🛡 shield ready',cx,fever>0||surge()?162:118);
+ }
 }
 function draw(now){
  ctx.save();
@@ -115,11 +126,11 @@ function draw(now){
  bg(now||performance.now());
  items.forEach(function(it){
   ctx.save();ctx.translate(it.x,it.y);ctx.rotate(Math.sin(it.ph)*.14);
-  ctx.shadowColor=it.k.c;ctx.shadowBlur=it.k.star?22:12;
+  ctx.shadowColor=it.k.c;ctx.shadowBlur=(it.k.star||it.k.gem)?24:12;
   ctx.fillStyle=it.k.c;ctx.beginPath();
   if(ctx.roundRect)ctx.roundRect(-28,-17,56,34,17);else ctx.rect(-28,-17,56,34);
   ctx.fill();ctx.shadowBlur=0;
-  ctx.fillStyle=(it.k.t==='2GB'||it.k.star)?'#111':'#fff';
+  ctx.fillStyle=(it.k.t==='2GB'||it.k.star||it.k.gem||it.k.shield)?'#111':'#fff';
   ctx.font='bold 15px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';
   ctx.fillText(it.k.t,0,1);ctx.restore();
  });
@@ -166,7 +177,7 @@ function end(){
   claim.href='https://t.me/idoctorhub_bot?start=win_'+nonce+'_'+score;
   claim.textContent='Submit +'+score.toLocaleString()+' — show everyone';
   claim.style.display='block';
-  msg.textContent=newTotal>=TARGET&&SPOTS>0?'You reached 10,000! Tap Submit to claim your winner spot 🏆':'Tap Submit — your score posts in the bot and iDoctor channel for everyone to see. '+(TARGET-newTotal).toLocaleString()+' to go.';
+  msg.textContent=newTotal>=TARGET&&SPOTS>0?'You reached 10,000! Tap Submit, then START in the bot 🏆':'Tap Submit, then tap START in the bot — points go to the leaderboard for everyone. '+(TARGET-newTotal).toLocaleString()+' to go.';
  }else{
   claim.href='https://t.me/idoctorhub_bot?game=catchdownload';
   claim.textContent='Play in the bot to race';
@@ -181,6 +192,8 @@ function loop(ts){
  var dt=Math.min(.033,(ts-last)/1000||.016);last=ts;
  timeLeft-=dt;if(timeLeft<=0){timeLeft=0;end();return;}
  if(magnet>0)magnet-=dt;
+ if(fever>0)fever-=dt;
+ if(!rained&&timeLeft<=7){rained=true;msg.textContent='🎁 BONUS RAIN!';for(var ri=0;ri<5;ri++)items.push({x:40+ri*72,y:-22-ri*26,ph:ri,s:210,k:kinds[ri%3]});}
  if(shake>0)shake=Math.max(0,shake-dt*3);
  if(flash>0)flash=Math.max(0,flash-dt*2.4);
  if(keys.ArrowLeft)basket.x-=420*dt;
@@ -190,10 +203,12 @@ function loop(ts){
  if(spawn<=0){
   spawn=surge() ? .20+Math.random()*.15 : .34+Math.random()*.20;
   var r=Math.random(),k;
-  if(r<.05)k=kinds[3];                       // ⭐ star 5%
-  else if(r<.25)k=kinds[4];                  // 404 20%
-  else if(r<.42)k=kinds[2];                  // 2GB
-  else if(r<.68)k=kinds[1];                  // MP3
+  if(r<.04)k=kinds[4];                       // 💎 gem 4%
+  else if(r<.09)k=kinds[3];                  // ⭐ star 5%
+  else if(r<.13)k=kinds[5];                  // 🛡 shield 4%
+  else if(r<.31)k=kinds[6];                  // 404 18%
+  else if(r<.48)k=kinds[2];                  // 2GB
+  else if(r<.72)k=kinds[1];                  // MP3
   else k=kinds[0];                           // MP4
   items.push({x:36+Math.random()*(W-72),y:-22,ph:Math.random()*7,
     s:(175+Math.random()*115+(DUR-timeLeft)*9)*(surge()?1.25:1),k:k});
@@ -206,18 +221,28 @@ function loop(ts){
    it.x+=(basket.x-it.x)*Math.min(1,dt*7);
   it.x=Math.max(28,Math.min(W-28,it.x));
   if(it.y>H-50&&it.y<H-10&&Math.abs(it.x-basket.x)<basket.w/2+24){
-   if(it.k.bad){
+   if(it.k.bad&&shield){
+    shield=false;
+    pops.push({x:it.x,y:H-66,t:'🛡 BLOCKED!',c:'#8be9a8',life:1});
+    burst(it.x,H-44,'139,233,168');
+    msg.textContent='🛡 Shield blocked the 404 — combo safe!';
+   }else if(it.k.bad){
     score=Math.max(0,score+it.k.v);combo=0;shake=1;flash=1;
-    pops.push({x:it.x,y:H-66,t:'404 −50',c:'#ff5040',life:1});
+    pops.push({x:it.x,y:H-66,t:'404 −40',c:'#ff5040',life:1});
     burst(it.x,H-44,'255,60,40');
     msg.textContent='Broken link! Combo reset 💥';
    }else{
     combo++;
-    var gain=it.k.v*mult()*(surge()?2:1);
+    if(combo===10){fever=4;msg.textContent='🔥 FEVER! Double points 4s!';}
+    var perfect=Math.abs(it.x-basket.x)<14?25:0;
+    var gain=(it.k.v+perfect)*mult()*(surge()?2:1)*(fever>0?2:1);
     score+=gain;
     if(it.k.star){magnet=3;msg.textContent='⭐ MAGNET on — everything flies to you!';}
-    pops.push({x:it.x,y:H-66,t:'+'+gain+(mult()>1?' ×'+mult():''),c:it.k.star?'#ffd60a':'#ffb340',life:1});
-    burst(it.x,H-44,it.k.star?'255,214,10':'255,170,60');
+    if(it.k.gem)msg.textContent='💎 GEM! +'+gain;
+    if(it.k.shield){shield=true;msg.textContent='🛡 Shield ready — next 404 blocked!';}
+    pops.push({x:it.x,y:H-66,t:'+'+gain+(perfect?' 🎯':'')+(mult()>1?' ×'+mult():''),
+      c:it.k.gem?'#7ae7ff':(it.k.star?'#ffd60a':'#ffb340'),life:1});
+    burst(it.x,H-44,it.k.gem?'122,231,255':(it.k.star?'255,214,10':'255,170,60'));
    }
    return false;
   }
@@ -231,13 +256,21 @@ function loop(ts){
  draw(ts);requestAnimationFrame(loop);
 }
 function start(){
- score=0;timeLeft=DUR;items=[];parts=[];pops=[];spawn=0;combo=0;magnet=0;shake=0;flash=0;
+ score=0;timeLeft=DUR;items=[];parts=[];pops=[];spawn=0;combo=0;magnet=0;shake=0;flash=0;fever=0;shield=false;rained=false;
  playing=true;last=performance.now();
  btn.textContent='Playing…';claim.style.display='none';
- msg.textContent='Chain catches for combo ×5 — ⭐ = magnet, last 5s SURGE ×2!';
+ msg.textContent='Combo ×5 · ⭐ magnet · 💎 +300 · 🔥 fever at combo 10 · SURGE last 5s!';
  draw();requestAnimationFrame(loop);
 }
 btn.addEventListener('click',start);
+claim.addEventListener('click',function(e){
+ var url=claim.href;
+ try{
+  if(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.openTelegramLink){
+   e.preventDefault();Telegram.WebApp.openTelegramLink(url);
+  }
+ }catch(err){}
+});
 function move(e){
  var r=canvas.getBoundingClientRect();
  basket.x=(e.clientX-r.left)/r.width*W;
