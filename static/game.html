@@ -27,7 +27,7 @@
 <body>
 <h1>Catch the Download</h1>
 <div class="sub">⚡ <b style="color:#f2efe9">15 seconds.</b> Move with finger, mouse, or arrow keys.<br>
-Catch MP4 / MP3 / 2GB — dodge red 404s (<b style="color:#ff5040">−25</b>). Chain catches for <b style="color:#ffb340">COMBO ×5</b>,<br>
+Catch MP4 / MP3 / 2GB — dodge red 404s (<b style="color:#ff5040">−100</b>). Chain catches for <b style="color:#ffb340">COMBO ×5</b>,<br>
 ⭐ <b style="color:#ffd60a">MAGNET</b> · 💎 <b style="color:#7ae7ff">+60</b> · 🛡 shield · 🔥 FEVER · last 5s <b style="color:#ff3b30">SURGE</b> · <b>10 plays/day</b>.<br>
 <b style="color:#ffb340">🏆 Race: first 3 players to 50,000 total score unlock ALL 12 downloaders free, forever</b><br>
 <span id="race"></span></div>
@@ -51,7 +51,7 @@ var combo=0,magnet=0,shake=0,flash=0,t0=performance.now(),fever=0,shield=false,r
 var stars=[];for(var i=0;i<130;i++)stars.push({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.6+.4,p:Math.random()*7,s:6+Math.random()*26});
 var kinds=[{t:'MP4',c:'#ff3b30',v:10},{t:'MP3',c:'#ffb340',v:15},{t:'2GB',c:'#ffffff',v:30},
            {t:'⭐',c:'#ffd60a',v:40,star:true},{t:'💎',c:'#7ae7ff',v:60,gem:true},
-           {t:'🛡',c:'#8be9a8',v:10,shield:true},{t:'404',c:'#7a0d08',v:-25,bad:true}];
+           {t:'🛡',c:'#8be9a8',v:10,shield:true},{t:'404',c:'#7a0d08',v:-100,bad:true}];
 function mult(){return Math.min(5,1+Math.floor(combo/4));}
 function surge(){return playing&&timeLeft<=5;}
 function bg(now){
@@ -228,9 +228,9 @@ function loop(ts){
     msg.textContent='🛡 Shield blocked the 404 — combo safe!';
    }else if(it.k.bad){
     score+=it.k.v;combo=0;shake=1;flash=1;
-    pops.push({x:it.x,y:H-66,t:'404 −25',c:'#ff5040',life:1});
+    pops.push({x:it.x,y:H-66,t:'404 −100',c:'#ff5040',life:1});
     burst(it.x,H-44,'255,60,40');
-    msg.textContent='404! −25 points, combo reset 💥';
+    msg.textContent='404! −100 points, combo reset 💥';
    }else{
     combo++;
     if(combo===10){fever=4;msg.textContent='🔥 FEVER! Double points 4s!';}
