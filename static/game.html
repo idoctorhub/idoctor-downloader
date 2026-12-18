@@ -27,7 +27,7 @@
 <body>
 <h1>Catch the Download</h1>
 <div class="sub">⚡ <b style="color:#f2efe9">15 seconds.</b> Move with finger, mouse, or arrow keys.<br>
-Catch MP4 / MP3 / 2GB — dodge red 404s. Chain catches for <b style="color:#ffb340">COMBO ×5</b>,<br>
+Catch MP4 / MP3 / 2GB — dodge red 404s (<b style="color:#ff5040">−25</b>). Chain catches for <b style="color:#ffb340">COMBO ×5</b>,<br>
 ⭐ <b style="color:#ffd60a">MAGNET</b> · 💎 <b style="color:#7ae7ff">+60</b> · 🛡 shield · 🔥 FEVER · last 5s <b style="color:#ff3b30">SURGE</b> · <b>10 plays/day</b>.<br>
 <b style="color:#ffb340">🏆 Race: first 3 players to 50,000 total score unlock ALL 12 downloaders free, forever</b><br>
 <span id="race"></span></div>
@@ -47,11 +47,11 @@ document.getElementById('race').textContent='Your total: '+TOTAL.toLocaleString(
 var best=0;try{best=+localStorage.getItem('catch_best15')||0;}catch(e){}
 var W=380,H=400,DUR=15;
 var basket={x:190,w:88},items=[],parts=[],pops=[],score=0,timeLeft=DUR,playing=false,last=0,spawn=0,keys={};
-var combo=0,magnet=0,shake=0,flash=0,t0=performance.now(),fever=0,shield=false,rained=false;
+var combo=0,magnet=0,shake=0,flash=0,t0=performance.now(),fever=0,shield=false,rained=false,submitted=false;
 var stars=[];for(var i=0;i<130;i++)stars.push({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.6+.4,p:Math.random()*7,s:6+Math.random()*26});
 var kinds=[{t:'MP4',c:'#ff3b30',v:10},{t:'MP3',c:'#ffb340',v:15},{t:'2GB',c:'#ffffff',v:30},
            {t:'⭐',c:'#ffd60a',v:40,star:true},{t:'💎',c:'#7ae7ff',v:60,gem:true},
-           {t:'🛡',c:'#8be9a8',v:10,shield:true},{t:'404',c:'#7a0d08',v:-10,bad:true}];
+           {t:'🛡',c:'#8be9a8',v:10,shield:true},{t:'404',c:'#7a0d08',v:-25,bad:true}];
 function mult(){return Math.min(5,1+Math.floor(combo/4));}
 function surge(){return playing&&timeLeft<=5;}
 function bg(now){
@@ -174,10 +174,10 @@ function end(){
  if(score>best){best=score;try{localStorage.setItem('catch_best15',best);}catch(e){}}
  var newTotal=TOTAL+score;
  if(nonce){
-  claim.href='https://t.me/idoctorhub_bot?start=win_'+nonce+'_'+score;
-  claim.textContent='Submit +'+score.toLocaleString()+' — show everyone';
+  claim.href='https://t.me/idoctorhub_bot?start=win_'+nonce+'_'+(score<0?'n'+(-score):score);
+  claim.textContent='Submit '+(score>=0?'+':'')+score.toLocaleString()+' — show everyone';
   claim.style.display='block';
-  msg.textContent=newTotal>=TARGET&&SPOTS>0?'You reached 50,000! Tap Submit, then START in the bot 🏆':'Tap Submit, then tap START in the bot — points go to the leaderboard for everyone. '+(TARGET-newTotal).toLocaleString()+' to go.';
+  msg.textContent=newTotal>=TARGET&&SPOTS>0?'You reached 50,000! Tap Submit to claim your winner spot 🏆':'Tap Submit — points go straight to the bot leaderboard. '+(TARGET-newTotal).toLocaleString()+' to go.';
  }else{
   claim.href='https://t.me/idoctorhub_bot?game=catchdownload';
   claim.textContent='Play in the bot to race';
@@ -206,9 +206,9 @@ function loop(ts){
   if(r<.04)k=kinds[4];                       // 💎 gem 4%
   else if(r<.09)k=kinds[3];                  // ⭐ star 5%
   else if(r<.13)k=kinds[5];                  // 🛡 shield 4%
-  else if(r<.31)k=kinds[6];                  // 404 18%
-  else if(r<.48)k=kinds[2];                  // 2GB
-  else if(r<.72)k=kinds[1];                  // MP3
+  else if(r<.41)k=kinds[6];                  // 404 28%
+  else if(r<.56)k=kinds[2];                  // 2GB
+  else if(r<.78)k=kinds[1];                  // MP3
   else k=kinds[0];                           // MP4
   items.push({x:36+Math.random()*(W-72),y:-22,ph:Math.random()*7,
     s:(175+Math.random()*115+(DUR-timeLeft)*9)*(surge()?1.25:1),k:k});
@@ -227,10 +227,10 @@ function loop(ts){
     burst(it.x,H-44,'139,233,168');
     msg.textContent='🛡 Shield blocked the 404 — combo safe!';
    }else if(it.k.bad){
-    score=Math.max(0,score+it.k.v);combo=0;shake=1;flash=1;
-    pops.push({x:it.x,y:H-66,t:'404 −10',c:'#ff5040',life:1});
+    score+=it.k.v;combo=0;shake=1;flash=1;
+    pops.push({x:it.x,y:H-66,t:'404 −25',c:'#ff5040',life:1});
     burst(it.x,H-44,'255,60,40');
-    msg.textContent='Broken link! Combo reset 💥';
+    msg.textContent='404! −25 points, combo reset 💥';
    }else{
     combo++;
     if(combo===10){fever=4;msg.textContent='🔥 FEVER! Double points 4s!';}
@@ -258,19 +258,43 @@ function loop(ts){
 function start(){
  if(nonce&&PLAYS<=0){msg.textContent='Daily limit — 10 plays used. Come back tomorrow 🌅';return;}
  score=0;timeLeft=DUR;items=[];parts=[];pops=[];spawn=0;combo=0;magnet=0;shake=0;flash=0;fever=0;shield=false;rained=false;
- playing=true;last=performance.now();
+ playing=true;submitted=false;last=performance.now();
  btn.textContent='Playing…';claim.style.display='none';
  msg.textContent='Combo ×5 · ⭐ magnet · 💎 +60 · 🔥 fever at combo 10 · SURGE last 5s!';
  draw();requestAnimationFrame(loop);
 }
 btn.addEventListener('click',start);
 claim.addEventListener('click',function(e){
- var url=claim.href;
- try{
-  if(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.openTelegramLink){
-   e.preventDefault();Telegram.WebApp.openTelegramLink(url);
+ if(!nonce||submitted)return;   // no-nonce button = bot link, normal nav
+ e.preventDefault();
+ submitted=true;
+ claim.textContent='Submitting…';
+ msg.textContent='Sending score to the bot…';
+ fetch('/api/game/submit',{method:'POST',headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({nonce:nonce,score:score})})
+ .then(function(r){return r.json();})
+ .then(function(d){
+  if(d.ok&&d.status==='winner'){
+   claim.textContent='🏆 Winner #'+d.win_position+' — submitted!';
+   msg.textContent='Position #'+d.win_position+'! Total '+d.total.toLocaleString()+'/50,000 — ALL downloaders unlocked 🎉';
+  }else if(d.ok&&(d.status==='ok'||d.status==='already')){
+   claim.textContent='✅ Submitted to leaderboard';
+   msg.textContent='✅ '+(d.added>=0?'+':'')+d.added.toLocaleString()+' · Total '+d.total.toLocaleString()+'/50,000 · Position #'+d.position+' · Plays left today: '+d.plays_left+'/10';
+   PLAYS=d.plays_left;TOTAL=d.total;POS=d.position;
+  }else if(d.ok&&d.status==='limit'){
+   claim.textContent='Daily limit — 10 plays used';
+   msg.textContent='Every player gets 10 scored games per day. Come back tomorrow 🌅';
+  }else{
+   submitted=false;
+   claim.textContent='Submit again';
+   msg.textContent='Score expired — play again from the bot, then Submit right away.';
   }
- }catch(err){}
+ })
+ .catch(function(){
+  submitted=false;
+  claim.textContent='Submit again';
+  msg.textContent='Network hiccup — tap Submit again.';
+ });
 });
 function move(e){
  var r=canvas.getBoundingClientRect();
