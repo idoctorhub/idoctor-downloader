@@ -302,12 +302,62 @@ def format_selector(quality: str) -> str:
     if quality == "audio":
         return "ba/b"
     if quality == "best":
-        return ("bv*[height<=1080][ext=mp4][vcodec^=avc1]+ba[ext=m4a]/"
-                "bv*+ba/b[ext=mp4]/b")
+        return ("bv*[height<=1080][ext=mp4][vcodec^=avc1]+ba[acodec^=mp4a]/"
+                "bv*[height<=1080]+ba[acodec^=mp4a]/"
+                "b[height<=1080][ext=mp4]/bv*+ba/b")
     h = quality.rstrip("p")
-    return (f"bv*[height<={h}][ext=mp4][vcodec^=avc1]+ba[ext=m4a]/"
+    return (f"bv*[height<={h}][ext=mp4][vcodec^=avc1]+ba[acodec^=mp4a]/"
+            f"bv*[height<={h}]+ba[acodec^=mp4a]/b[height<={h}][ext=mp4]/"
             f"bv*[height<={h}]+ba/b[height<={h}]/b")
 
+
+
+def _audio_codec(path: Path) -> str | None:
+    """First audio stream codec, or None if the file has no audio."""
+    import subprocess
+    probe = media_tools.ffprobe_path()
+    if probe:
+        try:
+            out = subprocess.run(
+                [probe, "-v", "error", "-select_streams", "a:0",
+                 "-show_entries", "stream=codec_name", "-of", "csv=p=0", str(path)],
+                capture_output=True, text=True, timeout=20)
+            codec = out.stdout.strip()
+            return codec or None
+        except Exception:
+            return "unknown"
+    try:
+        out = subprocess.run([media_tools.require_ffmpeg(), "-i", str(path)],
+                             capture_output=True, text=True, timeout=20)
+        import re as _re
+        m = _re.search(r"Audio:\s*(\w+)", out.stderr)
+        return m.group(1) if m else None
+    except Exception:
+        return "unknown"
+
+
+def _ensure_sound(path: Path, state: dict) -> Path:
+    """Guarantee playable sound: re-encode non-AAC audio (e.g. opus merged
+    into MP4, which phones/Telegram play silent) to AAC, video untouched."""
+    if path.suffix.lower() not in (".mp4", ".mov", ".mkv", ".webm", ".m4v"):
+        return path
+    codec = _audio_codec(path)
+    if codec in ("aac", "mp3", "unknown"):
+        return path
+    if codec is None:
+        raise DownloadError("That video came without sound — tap to try again.")
+    state.update(stage="Fixing sound", pct=None)
+    import subprocess
+    out = path.with_name(path.stem + "_sound.mp4")
+    cmd = [media_tools.require_ffmpeg(), "-y", "-i", str(path),
+           "-map", "0:v:0", "-map", "0:a:0", "-c:v", "copy",
+           "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", str(out)]
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
+    if r.returncode != 0 or not out.exists() or out.stat().st_size == 0:
+        out.unlink(missing_ok=True)
+        return path
+    path.unlink(missing_ok=True)
+    return out
 
 def download(url: str, quality: str, out_dir: Path, state: dict) -> Path:
     """Blocking download; call via asyncio.to_thread. `state` gets progress."""
@@ -348,7 +398,7 @@ def download(url: str, quality: str, out_dir: Path, state: dict) -> Path:
     attempts = []
     for o in base_attempts:
         attempts.append(o)
-        for fmt in ("bv*+ba/b", "b/best"):
+        for fmt in ("bv*+ba[acodec^=mp4a]/b[ext=mp4]/b", "b/best"):
             if o.get("format") != fmt:
                 o2 = dict(o); o2["format"] = fmt; attempts.append(o2)
     path, last_err = None, None
@@ -378,6 +428,8 @@ def download(url: str, quality: str, out_dir: Path, state: dict) -> Path:
         if not candidates:
             raise DownloadError("Download finished but no file was produced.")
         path = candidates[0]
+    if quality != "audio":
+        path = _ensure_sound(path, state)
     return path
 
 
