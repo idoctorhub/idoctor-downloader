@@ -29,9 +29,9 @@
 <div class="sub">⚡ <b style="color:#f2efe9">15 seconds.</b> Move with finger, mouse, or arrow keys.<br>
 Catch MP4 / MP3 / 2GB — dodge red 404s. Chain catches for <b style="color:#ffb340">COMBO ×5</b>,<br>
 ⭐ <b style="color:#ffd60a">MAGNET</b> · 💎 <b style="color:#7ae7ff">+300</b> · 🛡 shield · 🔥 FEVER ×2 · last 5s <b style="color:#ff3b30">SURGE ×2</b>.<br>
-<b style="color:#ffb340">🏆 Race: first 3 players to 10,000 total score unlock ALL 12 downloaders free, forever</b><br>
+<b style="color:#ffb340">🏆 Race: first 3 players to 50,000 total score unlock ALL 12 downloaders free, forever</b><br>
 <span id="race"></span></div>
-<div id="hud">Run 0 · Total 0 / 10,000 · 15s</div>
+<div id="hud">Run 0 · Total 0 / 50,000 · 15s</div>
 <div style="width:min(92vw,380px);height:10px;background:#26241f;border-radius:6px;margin-bottom:8px;overflow:hidden"><div id="bar" style="height:100%;width:0%;background:linear-gradient(90deg,#ff3b30,#ffb340);border-radius:6px;transition:width .2s"></div></div>
 <canvas id="game" width="380" height="400"></canvas>
 <button id="start">▶ Play — 15s</button>
@@ -42,7 +42,7 @@ Catch MP4 / MP3 / 2GB — dodge red 404s. Chain catches for <b style="color:#ffb
 (function(){
 var canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
 var hud=document.getElementById('hud'),msg=document.getElementById('msg'),btn=document.getElementById('start'),bar=document.getElementById('bar'),claim=document.getElementById('claim');
-var qs=new URLSearchParams(location.search),nonce=qs.get('n')||'',TARGET=+qs.get('target')||10000,TOTAL=+qs.get('total')||0,POS=+qs.get('pos')||0,SPOTS=qs.get('spots')===null?3:+qs.get('spots');
+var qs=new URLSearchParams(location.search),nonce=qs.get('n')||'',TARGET=+qs.get("target")||50000,TOTAL=+qs.get('total')||0,POS=+qs.get('pos')||0,SPOTS=qs.get('spots')===null?3:+qs.get('spots');
 document.getElementById('race').textContent='Your total: '+TOTAL.toLocaleString()+' / '+TARGET.toLocaleString()+(POS?' · Position #'+POS:'')+' · Winner spots left: '+SPOTS+'/3';
 var best=0;try{best=+localStorage.getItem('catch_best15')||0;}catch(e){}
 var W=380,H=400,DUR=15;
@@ -177,7 +177,7 @@ function end(){
   claim.href='https://t.me/idoctorhub_bot?start=win_'+nonce+'_'+score;
   claim.textContent='Submit +'+score.toLocaleString()+' — show everyone';
   claim.style.display='block';
-  msg.textContent=newTotal>=TARGET&&SPOTS>0?'You reached 10,000! Tap Submit, then START in the bot 🏆':'Tap Submit, then tap START in the bot — points go to the leaderboard for everyone. '+(TARGET-newTotal).toLocaleString()+' to go.';
+  msg.textContent=newTotal>=TARGET&&SPOTS>0?'You reached 50,000! Tap Submit, then START in the bot 🏆':'Tap Submit, then tap START in the bot — points go to the leaderboard for everyone. '+(TARGET-newTotal).toLocaleString()+' to go.';
  }else{
   claim.href='https://t.me/idoctorhub_bot?game=catchdownload';
   claim.textContent='Play in the bot to race';
