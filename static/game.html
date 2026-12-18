@@ -47,7 +47,7 @@ document.getElementById('race').textContent='Your total: '+TOTAL.toLocaleString(
 var best=0;try{best=+localStorage.getItem('catch_best15')||0;}catch(e){}
 var W=380,H=400,DUR=15;
 var basket={x:190,w:88},items=[],parts=[],pops=[],score=0,timeLeft=DUR,playing=false,last=0,spawn=0,keys={};
-var combo=0,magnet=0,shake=0,flash=0,t0=performance.now(),fever=0,shield=false,rained=false,submitted=false;
+var combo=0,magnet=0,shake=0,flash=0,t0=performance.now(),fever=0,shield=false,rained=false,submitted=false,autoTimer=null,autoLeft=0;
 var stars=[];for(var i=0;i<130;i++)stars.push({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.6+.4,p:Math.random()*7,s:6+Math.random()*26});
 var kinds=[{t:'MP4',c:'#ff3b30',v:10},{t:'MP3',c:'#ffb340',v:15},{t:'2GB',c:'#ffffff',v:30},
            {t:'⭐',c:'#ffd60a',v:40,star:true},{t:'💎',c:'#7ae7ff',v:60,gem:true},
@@ -175,9 +175,18 @@ function end(){
  var newTotal=TOTAL+score;
  if(nonce){
   claim.href='https://t.me/idoctorhub_bot?start=win_'+nonce+'_'+(score<0?'n'+(-score):score);
-  claim.textContent='Submit '+(score>=0?'+':'')+score.toLocaleString()+' — show everyone';
+  var base='👆 Tap to submit '+(score>=0?'+':'')+score.toLocaleString()+' now';
   claim.style.display='block';
-  msg.textContent=newTotal>=TARGET&&SPOTS>0?'You reached 50,000! Tap Submit to claim your winner spot 🏆':'Tap Submit — points go straight to the bot leaderboard. '+(TARGET-newTotal).toLocaleString()+' to go.';
+  msg.textContent=newTotal>=TARGET&&SPOTS>0?'You reached 50,000! Submit to claim your winner spot 🏆':'Points go straight to the bot leaderboard. '+(TARGET-newTotal).toLocaleString()+' to go.';
+  autoLeft=30;
+  claim.textContent=base+' (auto in '+autoLeft+'s)';
+  clearInterval(autoTimer);
+  autoTimer=setInterval(function(){
+   if(submitted||playing){clearInterval(autoTimer);return;}
+   autoLeft--;
+   if(autoLeft<=0){clearInterval(autoTimer);claim.click();}
+   else claim.textContent=base+' (auto in '+autoLeft+'s)';
+  },1000);
  }else{
   claim.href='https://t.me/idoctorhub_bot?game=catchdownload';
   claim.textContent='Play in the bot to race';
@@ -258,7 +267,7 @@ function loop(ts){
 function start(){
  if(nonce&&PLAYS<=0){msg.textContent='🔒 Daily limit — 10 plays used. Unlocks in 24 hours 🌅';return;}
  score=0;timeLeft=DUR;items=[];parts=[];pops=[];spawn=0;combo=0;magnet=0;shake=0;flash=0;fever=0;shield=false;rained=false;
- playing=true;submitted=false;last=performance.now();
+ playing=true;submitted=false;clearInterval(autoTimer);last=performance.now();
  btn.textContent='Playing…';claim.style.display='none';
  msg.textContent='Combo ×5 · ⭐ magnet · 💎 +60 · 🔥 fever at combo 10 · SURGE last 5s!';
  draw();requestAnimationFrame(loop);
@@ -267,6 +276,7 @@ btn.addEventListener('click',start);
 claim.addEventListener('click',function(e){
  if(!nonce||submitted)return;   // no-nonce button = bot link, normal nav
  e.preventDefault();
+ clearInterval(autoTimer);
  submitted=true;
  claim.textContent='Submitting…';
  msg.textContent='Sending score to the bot…';
