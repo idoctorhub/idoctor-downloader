@@ -22,22 +22,23 @@
 </head>
 <body>
 <h1>Catch the Download</h1>
-<div class="sub">Move with finger, mouse, or arrow keys.<br>Catch MP4 / MP3 / 2GB — avoid the red 404s.<br><b style="color:#ffb340">Score 250+ to unlock ALL 12 downloaders free, forever 🎉</b></div>
-<div id="hud">Score 0 / 250 · Best 0 · 30s</div>
+<div class="sub">Move with finger, mouse, or arrow keys.<br>Catch MP4 / MP3 / 2GB — avoid the red 404s.<br><b style="color:#ffb340">🏆 Race: first 3 players to 10,000 total score unlock ALL 12 downloaders free, forever</b><br><span id="race"></span></div>
+<div id="hud">Run 0 · Total 0 / 10,000 · 30s</div>
 <div style="width:min(92vw,380px);height:10px;background:#26241f;border-radius:6px;margin-bottom:8px;overflow:hidden"><div id="bar" style="height:100%;width:0%;background:linear-gradient(90deg,#ff3b30,#ffb340);border-radius:6px;transition:width .2s"></div></div>
 <canvas id="game" width="380" height="400"></canvas>
 <button id="start">▶ Play</button>
-<a id="claim" href="#" style="display:none;width:min(92vw,380px);margin-top:10px;padding:14px;border-radius:12px;background:#1faa55;color:#fff;font-weight:800;font-size:16px;text-align:center;text-decoration:none">🎉 Claim ALL downloaders free</a>
+<a id="claim" href="#" style="display:none;width:min(92vw,380px);margin-top:10px;padding:14px;border-radius:12px;background:#1faa55;color:#fff;font-weight:800;font-size:16px;text-align:center;text-decoration:none">Submit score</a>
 <div id="msg"></div>
 <div class="foot">© 2026 idoctorhub · @idoctorhub_bot</div>
 <script>
 (function(){
 var canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
 var hud=document.getElementById('hud'),msg=document.getElementById('msg'),btn=document.getElementById('start'),bar=document.getElementById('bar'),claim=document.getElementById('claim');
-var qs=new URLSearchParams(location.search),nonce=qs.get('n')||'',TARGET=+qs.get('target')||250;
+var qs=new URLSearchParams(location.search),nonce=qs.get('n')||'',TARGET=+qs.get('target')||10000,TOTAL=+qs.get('total')||0,POS=+qs.get('pos')||0,SPOTS=qs.get('spots')===null?3:+qs.get('spots');
+document.getElementById('race').textContent='Your total: '+TOTAL.toLocaleString()+' / '+TARGET.toLocaleString()+(POS?' · Position #'+POS:'')+' · Winner spots left: '+SPOTS+'/3';
 var best=0;try{best=+localStorage.getItem('catch_best')||0;}catch(e){}
 var W=380,H=400,basket={x:190,w:84},items=[],score=0,timeLeft=30,playing=false,last=0,spawn=0,keys={};
-var kinds=[{t:'MP4',c:'#ff3b30',v:10},{t:'MP3',c:'#ffb340',v:15},{t:'2GB',c:'#ffffff',v:30},{t:'404',c:'#7a0d08',v:-20,bad:true}];
+var kinds=[{t:'MP4',c:'#ff3b30',v:20},{t:'MP3',c:'#ffb340',v:30},{t:'2GB',c:'#ffffff',v:60},{t:'404',c:'#7a0d08',v:-30,bad:true}];
 function draw(){
  ctx.fillStyle='#050505';ctx.fillRect(0,0,W,H);
  ctx.fillStyle='rgba(255,255,255,.55)';
@@ -60,19 +61,23 @@ function draw(){
  ctx.fill();
  ctx.fillStyle='#111';ctx.font='bold 13px system-ui';ctx.textAlign='center';
  ctx.fillText('iDoctor',basket.x,H-28);
- hud.textContent='Score '+score+' / '+TARGET+' · Best '+best+' · '+Math.ceil(timeLeft)+'s';
- bar.style.width=Math.min(100,score/TARGET*100)+'%';
+ hud.textContent='Run '+score+' · Total '+(TOTAL+score).toLocaleString()+' / '+TARGET.toLocaleString()+' · '+Math.ceil(timeLeft)+'s';
+ bar.style.width=Math.min(100,(TOTAL+score)/TARGET*100)+'%';
 }
 function end(){
  playing=false;btn.textContent='▶ Play again';
  if(score>best){best=score;try{localStorage.setItem('catch_best',best);}catch(e){}}
- if(score>=TARGET){
-  msg.textContent='You did it! Tap Claim to unlock all 12 downloaders free 🎉';
-  claim.href=nonce?'https://t.me/idoctorhub_bot?start=win_'+nonce+'_'+score:'https://t.me/idoctorhub_bot?game=catchdownload';
+ var newTotal=TOTAL+score;
+ if(nonce){
+  claim.href='https://t.me/idoctorhub_bot?start=win_'+nonce+'_'+score;
+  claim.textContent='Submit +'+score.toLocaleString()+' points';
   claim.style.display='block';
+  msg.textContent=newTotal>=TARGET&&SPOTS>0?'You reached 10,000! Tap Submit to claim your winner spot 🏆':'Tap Submit to add '+score.toLocaleString()+' to your total — '+(TARGET-newTotal).toLocaleString()+' to go.';
  }else{
-  msg.textContent='Score '+score+' — need '+(TARGET-score)+' more to unlock. Run it back?';
-  claim.style.display='none';
+  claim.href='https://t.me/idoctorhub_bot?game=catchdownload';
+  claim.textContent='Play in the bot to race';
+  claim.style.display='block';
+  msg.textContent='Run score '+score.toLocaleString()+'. Play via @idoctorhub_bot so your score counts in the race.';
  }
  try{if(window.TelegramGameProxy&&TelegramGameProxy.shareScore)TelegramGameProxy.shareScore();}catch(e){}
  draw();
@@ -102,7 +107,7 @@ function loop(ts){
 }
 function start(){
  score=0;timeLeft=30;items=[];spawn=0;playing=true;last=performance.now();
- btn.textContent='Playing…';claim.style.display='none';msg.textContent='Catch everything except 404 — reach '+TARGET+'!';
+ btn.textContent='Playing…';claim.style.display='none';msg.textContent='Catch everything except 404 — every point counts toward 10,000!';
  draw();requestAnimationFrame(loop);
 }
 btn.addEventListener('click',start);
