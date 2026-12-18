@@ -59,6 +59,119 @@ JOBS: dict[str, dict] = {}
 SEMAPHORE = asyncio.Semaphore(CONCURRENT)
 RATE: dict[str, list[float]] = {}
 
+# ---------- Mini App pass gate (ish 2026-12-18) ----------
+# Mini App downloads need a bot-issued pass: the bot signs
+# "v1.<user_id>.<expiry>" with Ed25519 ONLY for verified members
+# of both channels (1-hour expiry). Only the PUBLIC key lives
+# here — no bot token / private key on Railway. The main website
+# Downloader tab stays public: the gate applies ONLY to requests
+# flagged as Mini App (miniapp flag / X-MiniApp header).
+import base64 as _b64mod
+import hashlib as _hashlib
+
+_MINIAPP_PUBKEY_B64 = "qOKxlJc-7ztQO97YZJZMZpDMbYamfJSGtwr5wCSvYGA"
+
+
+def _b64d(s: str) -> bytes:
+    return _b64mod.urlsafe_b64decode(s + "=" * (-len(s) % 4))
+
+
+# Pure-python Ed25519 verification (RFC 8032), verify-only.
+_ED_Q = 2 ** 255 - 19
+_ED_L = 2 ** 252 + 27742317777372353535851937790883648493
+_ED_D = (-121665 * pow(121666, _ED_Q - 2, _ED_Q)) % _ED_Q
+_ED_I = pow(2, (_ED_Q - 1) // 4, _ED_Q)
+
+
+def _ed_xrecover(y: int) -> int:
+    xx = (y * y - 1) * pow(_ED_D * y * y + 1, _ED_Q - 2, _ED_Q)
+    x = pow(xx, (_ED_Q + 3) // 8, _ED_Q)
+    if (x * x - xx) % _ED_Q != 0:
+        x = (x * _ED_I) % _ED_Q
+    if x % 2 != 0:
+        x = _ED_Q - x
+    return x
+
+
+_ED_BY = (4 * pow(5, _ED_Q - 2, _ED_Q)) % _ED_Q
+_ED_B = (_ed_xrecover(_ED_BY), _ED_BY)
+
+
+def _ed_add(P, Q):
+    x1, y1 = P
+    x2, y2 = Q
+    t = _ED_D * x1 * x2 * y1 * y2
+    return ((x1 * y2 + x2 * y1) * pow(1 + t, _ED_Q - 2, _ED_Q) % _ED_Q,
+            (y1 * y2 + x1 * x2) * pow(1 - t, _ED_Q - 2, _ED_Q) % _ED_Q)
+
+
+def _ed_mul(P, e: int):
+    if e == 0:
+        return (0, 1)
+    Q = _ed_mul(P, e // 2)
+    Q = _ed_add(Q, Q)
+    if e & 1:
+        Q = _ed_add(Q, P)
+    return Q
+
+
+def _ed_decode_point(s: bytes):
+    y = int.from_bytes(s, "little") & ((1 << 255) - 1)
+    sign = s[31] >> 7
+    x = _ed_xrecover(y)
+    if x & 1 != sign:
+        x = _ED_Q - x
+    return (x, y)
+
+
+def _ed_verify(pub: bytes, msg: bytes, sig: bytes) -> bool:
+    if len(pub) != 32 or len(sig) != 64:
+        return False
+    try:
+        R = _ed_decode_point(sig[:32])
+        A = _ed_decode_point(pub)
+        S = int.from_bytes(sig[32:], "little")
+        if S >= _ED_L:
+            return False
+        h = int.from_bytes(
+            _hashlib.sha512(sig[:32] + pub + msg).digest(), "little")
+        return _ed_mul(_ED_B, S) == _ed_add(R, _ed_mul(A, h))
+    except Exception:
+        return False
+
+
+def verify_miniapp_pass(token: str, tg_user_id=None) -> int | None:
+    """Return pass user_id if valid+unexpired (+matches the Mini
+    App's Telegram user id when present), else None."""
+    try:
+        payload_b64, sig_b64 = (token or "").split(".", 1)
+        payload = _b64d(payload_b64)
+        sig = _b64d(sig_b64)
+        if not _ed_verify(_b64d(_MINIAPP_PUBKEY_B64), payload, sig):
+            return None
+        ver, uid, exp = payload.decode().split(".")
+        if ver != "v1" or int(exp) < time.time():
+            return None
+        if tg_user_id and int(tg_user_id) != int(uid):
+            return None
+        return int(uid)
+    except Exception:
+        return None
+
+
+def miniapp_gate(request: web.Request, data: dict):
+    """None = allowed. Response = blocked (Mini App only; the
+    public website tab never sends the miniapp flag)."""
+    if not (data.get("miniapp") or request.headers.get("X-MiniApp")):
+        return None
+    token = data.get("pass") or request.headers.get("X-MiniApp-Pass") or ""
+    if verify_miniapp_pass(token, data.get("tg_user_id")) is None:
+        return web.json_response(
+            {"error": "Join both channels, then open the Mini App "
+                      "from the iDoctor bot.",
+             "join_required": True}, status=403)
+    return None
+
 
 def rate_limited(ip: str, limit: int = 20, window: int = 600) -> bool:
     now = time.time()
@@ -447,6 +560,9 @@ async def api_probe(request: web.Request) -> web.Response:
     if rate_limited(request.remote or "?"):
         return web.json_response({"error": "Too many requests — wait a few minutes."}, status=429)
     data = await request.json()
+    blocked = miniapp_gate(request, data)
+    if blocked is not None:
+        return blocked
     url = downloader.extract_url((data.get("url") or "").strip())
     if not url:
         return web.json_response({"error": "Paste a valid link first."}, status=400)
@@ -534,6 +650,9 @@ async def api_download(request: web.Request) -> web.Response:
     if rate_limited(request.remote or "?"):
         return web.json_response({"error": "Too many requests — wait a few minutes."}, status=429)
     data = await request.json()
+    blocked = miniapp_gate(request, data)
+    if blocked is not None:
+        return blocked
     url = downloader.extract_url((data.get("url") or "").strip())
     quality = data.get("quality") or "best"
     if quality not in ("best", "2160p", "1440p", "1080p", "720p", "480p", "360p", "audio",
