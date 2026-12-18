@@ -217,7 +217,7 @@ function loop(ts){
   it.ph+=dt*4;
   it.y+=it.s*dt;
   it.x+=Math.sin(it.ph)*26*dt;               // gravity swirl
-  if(magnet>0&&!it.k.bad&&it.y>H-190)        // magnet pull
+  if(magnet>0&&it.y>H-190)        // magnet pull — 404s too! 🧲💥
    it.x+=(basket.x-it.x)*Math.min(1,dt*7);
   it.x=Math.max(28,Math.min(W-28,it.x));
   if(it.y>H-50&&it.y<H-10&&Math.abs(it.x-basket.x)<basket.w/2+24){
@@ -237,7 +237,7 @@ function loop(ts){
     var perfect=Math.abs(it.x-basket.x)<14?5:0;
     var gain=(it.k.v+perfect)*Math.min(5,mult()*(surge()?2:1)*(fever>0?2:1));
     score+=gain;
-    if(it.k.star){magnet=3;msg.textContent='⭐ MAGNET on — everything flies to you!';}
+    if(it.k.star){magnet=3;msg.textContent='⭐ MAGNET on — everything flies to you, 404s too! 🧲💥';}
     if(it.k.gem)msg.textContent='💎 GEM! +'+gain;
     if(it.k.shield){shield=true;msg.textContent='🛡 Shield ready — next 404 blocked!';}
     pops.push({x:it.x,y:H-66,t:'+'+gain+(perfect?' 🎯':'')+(mult()>1?' ×'+mult():''),
@@ -256,7 +256,7 @@ function loop(ts){
  draw(ts);requestAnimationFrame(loop);
 }
 function start(){
- if(nonce&&PLAYS<=0){msg.textContent='Daily limit — 10 plays used. Come back tomorrow 🌅';return;}
+ if(nonce&&PLAYS<=0){msg.textContent='🔒 Daily limit — 10 plays used. Unlocks in 24 hours 🌅';return;}
  score=0;timeLeft=DUR;items=[];parts=[];pops=[];spawn=0;combo=0;magnet=0;shake=0;flash=0;fever=0;shield=false;rained=false;
  playing=true;submitted=false;last=performance.now();
  btn.textContent='Playing…';claim.style.display='none';
@@ -281,9 +281,11 @@ claim.addEventListener('click',function(e){
    claim.textContent='✅ Submitted to leaderboard';
    msg.textContent='✅ '+(d.added>=0?'+':'')+d.added.toLocaleString()+' · Total '+d.total.toLocaleString()+'/50,000 · Position #'+d.position+' · Plays left today: '+d.plays_left+'/10';
    PLAYS=d.plays_left;TOTAL=d.total;POS=d.position;
+   if(PLAYS<=0){btn.textContent='🔒 Locked — 10 plays used';btn.style.opacity='.55';
+    msg.textContent+=' 🔒 Locked for 24 hours'+(d.unlock?' — unlocks '+d.unlock:'')+'.';}
   }else if(d.ok&&d.status==='limit'){
    claim.textContent='Daily limit — 10 plays used';
-   msg.textContent='Every player gets 10 scored games per day. Come back tomorrow 🌅';
+   msg.textContent='🔒 10 plays used — game locked for 24 hours'+(d.unlock?'. Unlocks at '+d.unlock:'')+' 🌅';
   }else{
    submitted=false;
    claim.textContent='Submit again';
@@ -305,6 +307,11 @@ canvas.addEventListener('pointermove',move);
 canvas.addEventListener('pointerdown',move);
 window.addEventListener('keydown',function(e){keys[e.key]=true;});
 window.addEventListener('keyup',function(e){keys[e.key]=false;});
+if(nonce&&PLAYS<=0){
+ btn.textContent='🔒 Locked — 10 plays used';
+ btn.style.opacity='.55';
+ msg.textContent='Daily limit reached. Game unlocks 24 hours after your first play 🌅';
+}
 // idle animation so the background lives before Play
 (function idle(ts){if(!playing){draw(ts);requestAnimationFrame(idle);}})(performance.now());
 })();
