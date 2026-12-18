@@ -7,26 +7,33 @@
 <script src="https://telegram.org/js/games.js"></script>
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  body{margin:0;background:#050505;color:#f2efe9;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+  body{margin:0;background:radial-gradient(120% 90% at 50% 0%,#1a0b12 0%,#050505 55%,#000 100%);
+       color:#f2efe9;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
        display:flex;flex-direction:column;align-items:center;padding:14px;min-height:100vh}
   h1{font-size:20px;margin:2px 0 4px;letter-spacing:.02em}
-  .sub{color:#9a958c;font-size:13px;margin-bottom:10px;text-align:center}
-  #hud{font-size:14px;color:#ffb340;font-weight:700;margin-bottom:8px}
+  .sub{color:#9a958c;font-size:13px;margin-bottom:10px;text-align:center;line-height:1.45}
+  #hud{font-size:14px;color:#ffb340;font-weight:700;margin-bottom:8px;text-align:center}
   canvas{width:min(92vw,380px);height:auto;border-radius:14px;background:#050505;
-         border:1px solid #26241f;touch-action:none;cursor:pointer}
+         border:1px solid #3a2418;touch-action:none;cursor:pointer;
+         box-shadow:0 0 34px rgba(255,90,30,.22),0 18px 44px rgba(0,0,0,.7)}
   button{width:min(92vw,380px);margin-top:12px;padding:14px;border:0;border-radius:12px;
-         background:#ff3b30;color:#fff;font:inherit;font-weight:800;font-size:16px;cursor:pointer}
+         background:linear-gradient(90deg,#ff3b30,#ff7a1a);color:#fff;font:inherit;
+         font-weight:800;font-size:16px;cursor:pointer}
   #msg{text-align:center;font-size:13px;color:#9a958c;margin-top:8px;min-height:18px}
   .foot{margin-top:auto;padding-top:14px;font-size:11px;color:#5c5850}
 </style>
 </head>
 <body>
 <h1>Catch the Download</h1>
-<div class="sub">Move with finger, mouse, or arrow keys.<br>Catch MP4 / MP3 / 2GB — avoid the red 404s.<br><b style="color:#ffb340">🏆 Race: first 3 players to 10,000 total score unlock ALL 12 downloaders free, forever</b><br><span id="race"></span></div>
-<div id="hud">Run 0 · Total 0 / 10,000 · 30s</div>
+<div class="sub">⚡ <b style="color:#f2efe9">15 seconds.</b> Move with finger, mouse, or arrow keys.<br>
+Catch MP4 / MP3 / 2GB — dodge red 404s. Chain catches for <b style="color:#ffb340">COMBO ×5</b>,<br>
+grab ⭐ for <b style="color:#ffd60a">MAGNET</b>, last 5s = <b style="color:#ff3b30">SURGE ×2 points</b>.<br>
+<b style="color:#ffb340">🏆 Race: first 3 players to 10,000 total score unlock ALL 12 downloaders free, forever</b><br>
+<span id="race"></span></div>
+<div id="hud">Run 0 · Total 0 / 10,000 · 15s</div>
 <div style="width:min(92vw,380px);height:10px;background:#26241f;border-radius:6px;margin-bottom:8px;overflow:hidden"><div id="bar" style="height:100%;width:0%;background:linear-gradient(90deg,#ff3b30,#ffb340);border-radius:6px;transition:width .2s"></div></div>
 <canvas id="game" width="380" height="400"></canvas>
-<button id="start">▶ Play</button>
+<button id="start">▶ Play — 15s</button>
 <a id="claim" href="#" style="display:none;width:min(92vw,380px);margin-top:10px;padding:14px;border-radius:12px;background:#1faa55;color:#fff;font-weight:800;font-size:16px;text-align:center;text-decoration:none">Submit score</a>
 <div id="msg"></div>
 <div class="foot">© 2026 idoctorhub · @idoctorhub_bot</div>
@@ -36,43 +43,130 @@ var canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
 var hud=document.getElementById('hud'),msg=document.getElementById('msg'),btn=document.getElementById('start'),bar=document.getElementById('bar'),claim=document.getElementById('claim');
 var qs=new URLSearchParams(location.search),nonce=qs.get('n')||'',TARGET=+qs.get('target')||10000,TOTAL=+qs.get('total')||0,POS=+qs.get('pos')||0,SPOTS=qs.get('spots')===null?3:+qs.get('spots');
 document.getElementById('race').textContent='Your total: '+TOTAL.toLocaleString()+' / '+TARGET.toLocaleString()+(POS?' · Position #'+POS:'')+' · Winner spots left: '+SPOTS+'/3';
-var best=0;try{best=+localStorage.getItem('catch_best')||0;}catch(e){}
-var W=380,H=400,basket={x:190,w:84},items=[],score=0,timeLeft=30,playing=false,last=0,spawn=0,keys={};
-var kinds=[{t:'MP4',c:'#ff3b30',v:20},{t:'MP3',c:'#ffb340',v:30},{t:'2GB',c:'#ffffff',v:60},{t:'404',c:'#7a0d08',v:-30,bad:true}];
-function draw(){
- ctx.fillStyle='#050505';ctx.fillRect(0,0,W,H);
- ctx.fillStyle='rgba(255,255,255,.55)';
- for(var i=0;i<45;i++){ctx.fillRect((i*73)%W,(i*97)%H,2,2);}
- var g=ctx.createRadialGradient(190,64,8,190,64,58);
- g.addColorStop(0,'#000');g.addColorStop(.55,'#000');g.addColorStop(.72,'#ff7a1a');g.addColorStop(1,'rgba(255,59,48,0)');
- ctx.fillStyle=g;ctx.beginPath();ctx.arc(190,64,58,0,7);ctx.fill();
- ctx.strokeStyle='rgba(255,170,60,.9)';ctx.lineWidth=3;
- ctx.beginPath();ctx.ellipse(190,64,62,15,0,0,7);ctx.stroke();
- items.forEach(function(it){
-  ctx.fillStyle=it.k.c;ctx.beginPath();
-  if(ctx.roundRect)ctx.roundRect(it.x-27,it.y-16,54,32,16);else ctx.rect(it.x-27,it.y-16,54,32);
-  ctx.fill();
-  ctx.fillStyle=it.k.t==='2GB'?'#111':'#fff';
-  ctx.font='bold 14px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';
-  ctx.fillText(it.k.t,it.x,it.y+1);
+var best=0;try{best=+localStorage.getItem('catch_best15')||0;}catch(e){}
+var W=380,H=400,DUR=15;
+var basket={x:190,w:88},items=[],parts=[],pops=[],score=0,timeLeft=DUR,playing=false,last=0,spawn=0,keys={};
+var combo=0,magnet=0,shake=0,flash=0,t0=performance.now();
+var stars=[];for(var i=0;i<130;i++)stars.push({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.6+.4,p:Math.random()*7,s:6+Math.random()*26});
+var kinds=[{t:'MP4',c:'#ff3b30',v:40},{t:'MP3',c:'#ffb340',v:60},{t:'2GB',c:'#ffffff',v:120},
+           {t:'⭐',c:'#ffd60a',v:150,star:true},{t:'404',c:'#7a0d08',v:-50,bad:true}];
+function mult(){return Math.min(5,1+Math.floor(combo/4));}
+function surge(){return playing&&timeLeft<=5;}
+function bg(now){
+ var t=(now-t0)/1000;
+ var g=ctx.createLinearGradient(0,0,0,H);
+ g.addColorStop(0,surge()?'#2a0605':'#160a14');g.addColorStop(.55,'#07060c');g.addColorStop(1,'#000');
+ ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ // nebula blobs drifting
+ var blobs=[[70,90,120,'255,59,48'],[320,150,130,'255,122,26'],[190,330,150,'120,40,160'],[40,300,90,'255,179,64']];
+ blobs.forEach(function(b,i){
+  var x=b[0]+Math.sin(t*.13+i*1.7)*16,y=b[1]+Math.cos(t*.11+i)*12;
+  var rg=ctx.createRadialGradient(x,y,0,x,y,b[2]);
+  rg.addColorStop(0,'rgba('+b[3]+',.20)');rg.addColorStop(1,'rgba('+b[3]+',0)');
+  ctx.fillStyle=rg;ctx.fillRect(x-b[2],y-b[2],b[2]*2,b[2]*2);
  });
- ctx.fillStyle='#fff';ctx.beginPath();
- if(ctx.roundRect)ctx.roundRect(basket.x-basket.w/2,H-42,basket.w,26,10);else ctx.rect(basket.x-basket.w/2,H-42,basket.w,26);
- ctx.fill();
- ctx.fillStyle='#111';ctx.font='bold 13px system-ui';ctx.textAlign='center';
- ctx.fillText('iDoctor',basket.x,H-28);
- hud.textContent='Run '+score+' · Total '+(TOTAL+score).toLocaleString()+' / '+TARGET.toLocaleString()+' · '+Math.ceil(timeLeft)+'s';
+ // stars: twinkle + parallax fall
+ stars.forEach(function(st){
+  var y=(st.y+t*st.s)%H,tw=.35+.65*Math.abs(Math.sin(t*1.6+st.p));
+  ctx.fillStyle='rgba(255,244,220,'+(tw*.85)+')';
+  ctx.beginPath();ctx.arc(st.x,y,st.r,0,7);ctx.fill();
+ });
+ // black hole: glow, photon ring, rotating accretion arcs, spiral particles
+ var cx=190,cy=62,pulse=1+Math.sin(t*2.2)*.04;
+ var hg=ctx.createRadialGradient(cx,cy,6,cx,cy,86*pulse);
+ hg.addColorStop(0,'#000');hg.addColorStop(.42,'#000');
+ hg.addColorStop(.55,'rgba(255,170,60,.95)');hg.addColorStop(.68,'rgba(255,90,26,.45)');
+ hg.addColorStop(1,'rgba(255,59,48,0)');
+ ctx.fillStyle=hg;ctx.beginPath();ctx.arc(cx,cy,86*pulse,0,7);ctx.fill();
+ ctx.fillStyle='#000';ctx.beginPath();ctx.arc(cx,cy,30*pulse,0,7);ctx.fill();
+ ctx.strokeStyle='rgba(255,214,120,.95)';ctx.lineWidth=2.5;
+ ctx.beginPath();ctx.arc(cx,cy,32*pulse,0,7);ctx.stroke();
+ for(var a=0;a<3;a++){
+  ctx.strokeStyle='rgba(255,'+(150+a*30)+',50,'+(.85-a*.22)+')';
+  ctx.lineWidth=5-a;
+  ctx.beginPath();
+  ctx.ellipse(cx,cy,(58+a*11)*pulse,(14+a*3.4)*pulse,-.08,t*(1.5-a*.35)+a*2.1,t*(1.5-a*.35)+a*2.1+3.6);
+  ctx.stroke();
+ }
+ for(var p=0;p<26;p++){
+  var ang=t*2.4+p*2.4,rad=38+((p*37+t*46)%58);
+  var px=cx+Math.cos(ang)*rad,py=cy+Math.sin(ang)*rad*.30;
+  ctx.fillStyle='rgba(255,190,90,'+(1-rad/110)+')';
+  ctx.beginPath();ctx.arc(px,py,1.7,0,7);ctx.fill();
+ }
+ // horizon grid
+ ctx.strokeStyle='rgba(255,122,26,.16)';ctx.lineWidth=1;
+ for(var gx=-4;gx<=4;gx++){ctx.beginPath();ctx.moveTo(cx+gx*22,H-86);ctx.lineTo(cx+gx*74,H);ctx.stroke();}
+ for(var gy=0;gy<4;gy++){var yy=H-86+gy*gy*7+((t*26)%7);ctx.beginPath();ctx.moveTo(0,yy);ctx.lineTo(W,yy);ctx.stroke();}
+ // vignette
+ var vg=ctx.createRadialGradient(cx,190,120,cx,190,320);
+ vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.55)');
+ ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
+ if(flash>0){ctx.fillStyle='rgba(255,40,30,'+(flash*.28)+')';ctx.fillRect(0,0,W,H);}
+ if(surge()){
+  ctx.fillStyle='rgba(255,59,48,'+(.10+.07*Math.sin(t*10))+')';ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='#ff5040';ctx.font='900 21px system-ui';ctx.textAlign='center';
+  ctx.fillText('⚡ SURGE ×2 ⚡',cx,118);
+ }
+}
+function draw(now){
+ ctx.save();
+ if(shake>0)ctx.translate((Math.random()-.5)*shake*14,(Math.random()-.5)*shake*10);
+ bg(now||performance.now());
+ items.forEach(function(it){
+  ctx.save();ctx.translate(it.x,it.y);ctx.rotate(Math.sin(it.ph)*.14);
+  ctx.shadowColor=it.k.c;ctx.shadowBlur=it.k.star?22:12;
+  ctx.fillStyle=it.k.c;ctx.beginPath();
+  if(ctx.roundRect)ctx.roundRect(-28,-17,56,34,17);else ctx.rect(-28,-17,56,34);
+  ctx.fill();ctx.shadowBlur=0;
+  ctx.fillStyle=(it.k.t==='2GB'||it.k.star)?'#111':'#fff';
+  ctx.font='bold 15px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText(it.k.t,0,1);ctx.restore();
+ });
+ parts.forEach(function(p){
+  ctx.fillStyle='rgba('+p.c+','+Math.max(0,p.life)+')';
+  ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill();
+ });
+ // basket with glow (magnet = gold aura + ring)
+ if(magnet>0){
+  ctx.strokeStyle='rgba(255,214,10,.75)';ctx.lineWidth=2;
+  ctx.beginPath();ctx.ellipse(basket.x,H-30,basket.w/2+16,24,0,0,7);ctx.stroke();
+  ctx.fillStyle='#ffd60a';ctx.font='bold 12px system-ui';ctx.textAlign='center';
+  ctx.fillText('🧲 MAGNET '+magnet.toFixed(1)+'s',basket.x,H-64);
+ }
+ ctx.shadowColor=magnet>0?'#ffd60a':'#ff7a1a';ctx.shadowBlur=18;
+ var bgd=ctx.createLinearGradient(basket.x-basket.w/2,0,basket.x+basket.w/2,0);
+ bgd.addColorStop(0,'#fff');bgd.addColorStop(.5,'#ffe9d6');bgd.addColorStop(1,'#fff');
+ ctx.fillStyle=bgd;ctx.beginPath();
+ if(ctx.roundRect)ctx.roundRect(basket.x-basket.w/2,H-44,basket.w,28,11);else ctx.rect(basket.x-basket.w/2,H-44,basket.w,28);
+ ctx.fill();ctx.shadowBlur=0;
+ ctx.fillStyle='#111';ctx.font='bold 13px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';
+ ctx.fillText('iDoctor',basket.x,H-29);
+ pops.forEach(function(p){
+  ctx.fillStyle=p.c;ctx.font='900 17px system-ui';ctx.textAlign='center';
+  ctx.globalAlpha=Math.max(0,Math.min(1,p.life));
+  ctx.fillText(p.t,p.x,p.y);ctx.globalAlpha=1;
+ });
+ ctx.restore();
+ var m=mult();
+ hud.textContent='Run '+score.toLocaleString()+(combo>1?' · 🔥×'+m+' combo '+combo:'')+
+   ' · Total '+(TOTAL+score).toLocaleString()+' / '+TARGET.toLocaleString()+
+   ' · '+Math.ceil(timeLeft)+'s'+(surge()?' ⚡':'');
  bar.style.width=Math.min(100,(TOTAL+score)/TARGET*100)+'%';
 }
+function burst(x,y,c){
+ for(var i=0;i<14;i++)parts.push({x:x,y:y,vx:(Math.random()-.5)*260,vy:-Math.random()*220-30,
+   r:1.5+Math.random()*2.6,life:.9,c:c});
+}
 function end(){
- playing=false;btn.textContent='▶ Play again';
- if(score>best){best=score;try{localStorage.setItem('catch_best',best);}catch(e){}}
+ playing=false;btn.textContent='▶ Play again — 15s';
+ if(score>best){best=score;try{localStorage.setItem('catch_best15',best);}catch(e){}}
  var newTotal=TOTAL+score;
  if(nonce){
   claim.href='https://t.me/idoctorhub_bot?start=win_'+nonce+'_'+score;
-  claim.textContent='Submit +'+score.toLocaleString()+' points';
+  claim.textContent='Submit +'+score.toLocaleString()+' — show everyone';
   claim.style.display='block';
-  msg.textContent=newTotal>=TARGET&&SPOTS>0?'You reached 10,000! Tap Submit to claim your winner spot 🏆':'Tap Submit to add '+score.toLocaleString()+' to your total — '+(TARGET-newTotal).toLocaleString()+' to go.';
+  msg.textContent=newTotal>=TARGET&&SPOTS>0?'You reached 10,000! Tap Submit to claim your winner spot 🏆':'Tap Submit — your score posts in the bot and iDoctor channel for everyone to see. '+(TARGET-newTotal).toLocaleString()+' to go.';
  }else{
   claim.href='https://t.me/idoctorhub_bot?game=catchdownload';
   claim.textContent='Play in the bot to race';
@@ -86,28 +180,61 @@ function loop(ts){
  if(!playing)return;
  var dt=Math.min(.033,(ts-last)/1000||.016);last=ts;
  timeLeft-=dt;if(timeLeft<=0){timeLeft=0;end();return;}
- if(keys.ArrowLeft)basket.x-=340*dt;
- if(keys.ArrowRight)basket.x+=340*dt;
+ if(magnet>0)magnet-=dt;
+ if(shake>0)shake=Math.max(0,shake-dt*3);
+ if(flash>0)flash=Math.max(0,flash-dt*2.4);
+ if(keys.ArrowLeft)basket.x-=420*dt;
+ if(keys.ArrowRight)basket.x+=420*dt;
  basket.x=Math.max(basket.w/2,Math.min(W-basket.w/2,basket.x));
  spawn-=dt;
- if(spawn<=0){spawn=.55+Math.random()*.35;
-  var r=Math.random(),k=r<.22?kinds[3]:kinds[Math.floor(Math.random()*3)];
-  items.push({x:35+Math.random()*(W-70),y:-20,s:120+Math.random()*110+(30-timeLeft)*3,k:k});
+ if(spawn<=0){
+  spawn=surge() ? .20+Math.random()*.15 : .34+Math.random()*.20;
+  var r=Math.random(),k;
+  if(r<.05)k=kinds[3];                       // ⭐ star 5%
+  else if(r<.25)k=kinds[4];                  // 404 20%
+  else if(r<.42)k=kinds[2];                  // 2GB
+  else if(r<.68)k=kinds[1];                  // MP3
+  else k=kinds[0];                           // MP4
+  items.push({x:36+Math.random()*(W-72),y:-22,ph:Math.random()*7,
+    s:(175+Math.random()*115+(DUR-timeLeft)*9)*(surge()?1.25:1),k:k});
  }
  items=items.filter(function(it){
+  it.ph+=dt*4;
   it.y+=it.s*dt;
-  if(it.y>H-48&&it.y<H-8&&Math.abs(it.x-basket.x)<basket.w/2+24){
-   score=Math.max(0,score+it.k.v);
-   msg.textContent=it.k.bad?'Broken link! -20':'+'+it.k.v+' '+it.k.t;
+  it.x+=Math.sin(it.ph)*26*dt;               // gravity swirl
+  if(magnet>0&&!it.k.bad&&it.y>H-190)        // magnet pull
+   it.x+=(basket.x-it.x)*Math.min(1,dt*7);
+  it.x=Math.max(28,Math.min(W-28,it.x));
+  if(it.y>H-50&&it.y<H-10&&Math.abs(it.x-basket.x)<basket.w/2+24){
+   if(it.k.bad){
+    score=Math.max(0,score+it.k.v);combo=0;shake=1;flash=1;
+    pops.push({x:it.x,y:H-66,t:'404 −50',c:'#ff5040',life:1});
+    burst(it.x,H-44,'255,60,40');
+    msg.textContent='Broken link! Combo reset 💥';
+   }else{
+    combo++;
+    var gain=it.k.v*mult()*(surge()?2:1);
+    score+=gain;
+    if(it.k.star){magnet=3;msg.textContent='⭐ MAGNET on — everything flies to you!';}
+    pops.push({x:it.x,y:H-66,t:'+'+gain+(mult()>1?' ×'+mult():''),c:it.k.star?'#ffd60a':'#ffb340',life:1});
+    burst(it.x,H-44,it.k.star?'255,214,10':'255,170,60');
+   }
    return false;
   }
+  if(it.y>=H+25&&!it.k.bad&&combo>0){combo=0;msg.textContent='Missed — combo reset';}
   return it.y<H+25;
  });
- draw();requestAnimationFrame(loop);
+ parts=parts.filter(function(p){
+  p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=520*dt;p.life-=dt*1.4;return p.life>0;
+ });
+ pops=pops.filter(function(p){p.y-=44*dt;p.life-=dt*1.1;return p.life>0;});
+ draw(ts);requestAnimationFrame(loop);
 }
 function start(){
- score=0;timeLeft=30;items=[];spawn=0;playing=true;last=performance.now();
- btn.textContent='Playing…';claim.style.display='none';msg.textContent='Catch everything except 404 — every point counts toward 10,000!';
+ score=0;timeLeft=DUR;items=[];parts=[];pops=[];spawn=0;combo=0;magnet=0;shake=0;flash=0;
+ playing=true;last=performance.now();
+ btn.textContent='Playing…';claim.style.display='none';
+ msg.textContent='Chain catches for combo ×5 — ⭐ = magnet, last 5s SURGE ×2!';
  draw();requestAnimationFrame(loop);
 }
 btn.addEventListener('click',start);
@@ -120,7 +247,8 @@ canvas.addEventListener('pointermove',move);
 canvas.addEventListener('pointerdown',move);
 window.addEventListener('keydown',function(e){keys[e.key]=true;});
 window.addEventListener('keyup',function(e){keys[e.key]=false;});
-draw();
+// idle animation so the background lives before Play
+(function idle(ts){if(!playing){draw(ts);requestAnimationFrame(idle);}})(performance.now());
 })();
 </script>
 </body>
