@@ -696,12 +696,36 @@ async def api_cancel(request: web.Request) -> web.Response:
     return web.json_response({"ok": True})
 
 
+def _safe_download_name(requested: str | None, original: str) -> str:
+    """User-edited save name (?name=): basename only, original extension
+    always kept, no path traversal / header injection. Falls back to the
+    original filename when the edit is empty or all-unsafe."""
+    orig = Path(str(original or "download")).name
+    stem, dot, ext = orig.rpartition(".")
+    if not dot or not ext.isalnum() or len(ext) > 10:
+        stem, ext = orig, ""
+    base = str(requested or "").replace("\\", "/").split("/")[-1]
+    if ext and base.lower().endswith("." + ext.lower()):
+        base = base[: -(len(ext) + 1)]
+    base = re.sub(r'[\x00-\x1f\x7f/\\:*?"<>|]', "", base)
+    base = re.sub(r"\s+", " ", base).strip(" .")[:120].strip(" .")
+    if not base:
+        base = re.sub(r'[\x00-\x1f\x7f/\\:*?"<>|]', "", stem).strip(" .") or "download"
+    if base.upper() in {"CON", "PRN", "AUX", "NUL"} or re.fullmatch(r"(COM|LPT)[1-9]", base.upper()):
+        base = "_" + base
+    return base + ("." + ext if ext else "")
+
+
 async def api_file(request: web.Request) -> web.StreamResponse:
     job = JOBS.get(request.match_info["job"])
     if not job or job["status"] != "done" or not Path(job["file"]).exists():
         return web.json_response({"error": "File not ready or expired."}, status=404)
+    name = _safe_download_name(request.query.get("name"), job["filename"])
+    ascii_name = name.encode("ascii", "ignore").decode().replace('"', "") or "download"
     return web.FileResponse(job["file"], headers={
-        "Content-Disposition": f'attachment; filename="{job["filename"]}"'})
+        "Content-Disposition": (
+            f'attachment; filename="{ascii_name}"; '
+            f"filename*=UTF-8''{urllib.parse.quote(name)}")})
 
 
 async def cleanup_loop() -> None:
@@ -1477,8 +1501,50 @@ body.app-mode #clipChip{display:block}
 #clipChip button{display:inline-flex;align-items:center;gap:8px;background:rgba(255,59,48,.12);color:#F2EFE9;
  border:1px solid rgba(255,59,48,.45);border-radius:999px;padding:10px 18px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;min-height:44px}
 #clipChip button:active{transform:scale(.96)}
+/* save card */
+#saveCard{display:none;margin-top:18px;background:rgba(18,17,16,.78);-webkit-backdrop-filter:blur(16px) saturate(1.3);
+ backdrop-filter:blur(16px) saturate(1.3);border:1px solid rgba(255,59,48,.38);border-radius:20px;
+ padding:18px 18px calc(18px + env(safe-area-inset-bottom));box-shadow:0 22px 54px rgba(0,0,0,.55);
+ animation:saveIn .5s cubic-bezier(.22,1,.36,1) both;text-align:left}
+#saveCard.show{display:block}
+@keyframes saveIn{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
+.save-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.save-ready{font-family:var(--display);letter-spacing:.18em;font-size:16px;color:#F2EFE9}
+.save-badge{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:#FF3B30;
+ border:1px solid rgba(255,59,48,.55);background:rgba(255,59,48,.10);border-radius:999px;padding:5px 11px;white-space:nowrap}
+.save-name-row{display:flex;align-items:stretch;gap:0}
+#saveName{flex:1;min-width:0;background:rgba(8,8,7,.85);color:#F2EFE9;border:1px solid rgba(242,239,233,.18);
+ border-right:0;border-radius:13px 0 0 13px;padding:13px 14px;font:inherit;font-size:15px;outline:none}
+#saveName:focus{border-color:rgba(255,59,48,.7)}
+.save-ext{display:flex;align-items:center;background:rgba(242,239,233,.07);color:#9A978F;
+ border:1px solid rgba(242,239,233,.18);border-radius:0 13px 13px 0;padding:0 13px;
+ font-family:var(--mono);font-size:13px;white-space:nowrap}
+.save-meta{display:flex;flex-wrap:wrap;gap:6px 14px;margin:11px 2px 15px;font-family:var(--mono);
+ font-size:12px;color:#9A978F;letter-spacing:.04em}
+#saveMain{width:100%;min-height:56px;border:0;border-radius:16px;background:linear-gradient(180deg,#FF5147,#E82E24);
+ color:#fff;font-family:var(--sans);font-size:16.5px;font-weight:700;letter-spacing:.02em;cursor:pointer;
+ box-shadow:0 12px 30px rgba(255,59,48,.32);transition:transform .15s,opacity .2s,background .3s;
+ display:flex;align-items:center;justify-content:center;gap:9px;padding:14px 18px}
+#saveMain:active{transform:scale(.985)}
+#saveMain:disabled{opacity:.68;cursor:wait}
+#saveMain.done{background:linear-gradient(180deg,#27AE60,#1E8A4C);box-shadow:0 12px 30px rgba(39,174,96,.30)}
+#saveMain.pulse{animation:savePulse 1.6s ease-in-out 3}
+@keyframes savePulse{0%,100%{box-shadow:0 12px 30px rgba(255,59,48,.32),0 0 0 0 rgba(255,59,48,.45)}
+ 50%{box-shadow:0 12px 30px rgba(255,59,48,.32),0 0 0 12px rgba(255,59,48,0)}}
+.save-sub{display:flex;gap:8px;margin-top:10px}
+.save-sub button{flex:1;min-height:48px;background:rgba(242,239,233,.06);border:1px solid rgba(242,239,233,.16);
+ color:#F2EFE9;border-radius:14px;font-family:var(--sans);font-size:13.5px;font-weight:600;cursor:pointer;
+ padding:10px 6px;transition:transform .15s,opacity .2s}
+.save-sub button:active{transform:scale(.97)}
+.save-sub button:disabled{opacity:.5;cursor:wait}
+#saveAgain{display:none}
+#saveAgain.show{display:block}
+.spin{display:inline-block;width:17px;height:17px;border-radius:50%;flex:0 0 auto;
+ border:2.5px solid rgba(255,255,255,.35);border-top-color:#fff;animation:saveSpin .7s linear infinite}
+@keyframes saveSpin{to{transform:rotate(360deg)}}
+@media(max-width:420px){.save-sub button{font-size:12.5px;padding:10px 2px}#saveCard{padding:15px}}
 @media(prefers-reduced-motion:reduce){#splash img,#splash b,#splash .sline i,#iosSheet .sheet{animation:none}
- #installPill,#pwaToast,#splash{transition:none}}
+ #installPill,#pwaToast,#splash{transition:none}#saveCard,#saveMain.pulse{animation:none}}
 </style></head><body>
 <a class="skip" href="#download">Skip to downloader</a>
 <div id="loader" role="status" aria-label="Loading idoctorhub">
@@ -1572,7 +1638,20 @@ body.app-mode #clipChip{display:block}
         <span class="badge" id="platform"></span><h3 id="title"></h3><div class="meta" id="meta"></div>
       </div></div>
       <div class="qualities" id="qualities"></div>
-      <a id="save"><button type="button" style="width:100%">Save file</button></a>
+      <div id="saveCard" role="region" aria-label="Save your file">
+        <div class="save-head"><span class="save-ready">✅ READY</span><span class="save-badge" id="saveBadge">FILE</span></div>
+        <div class="save-name-row">
+          <input id="saveName" type="text" maxlength="120" autocomplete="off" spellcheck="false" aria-label="File name">
+          <span class="save-ext" id="saveExt"></span>
+        </div>
+        <div class="save-meta"><span id="saveSize"></span><span>⏳ Server copy expires in 1 hour</span></div>
+        <button id="saveMain" type="button">⬇ Save to device</button>
+        <div class="save-sub">
+          <button id="saveShare" type="button">↗ Share</button>
+          <button id="saveCopy" type="button">⧉ Copy file link</button>
+          <button id="saveAgain" type="button">↻ Save again</button>
+        </div>
+      </div>
     </div>
   </div>
 </section>
@@ -1706,11 +1785,175 @@ const $=id=>document.getElementById(id);let currentUrl="",jobId=null,poller=null
 const fmtDur=s=>s?Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0"):"";
 const fmtSize=b=>b?(b/1048576).toFixed(1)+" MB":"";
 const fmtSpeed=b=>b?(b/1048576).toFixed(1)+" MB/s":"";
+const fmtBytes=b=>!b?"":b<1024?b+" B":b<1048576?(b/1024).toFixed(1)+" KB":
+  b<1073741824?(b/1048576).toFixed(1)+" MB":(b/1073741824).toFixed(2)+" GB";
+/* ---- premium save card ---- */
+let saveState={job:null,filename:"",ext:"",size:0,busy:false,saved:false};
+const SAVE_BLOB_MAX=200*1024*1024;
+const isIOS=()=>/iPad|iPhone|iPod/.test(navigator.userAgent)||
+  (navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+const isStandalone=()=>window.matchMedia("(display-mode: standalone)").matches||
+  navigator.standalone===true||document.body.classList.contains("app-mode");
+function saveMime(ext){return {mp4:"video/mp4",webm:"video/webm",mov:"video/quicktime",mkv:"video/x-matroska",
+  mp3:"audio/mpeg",m4a:"audio/mp4",wav:"audio/wav",ogg:"audio/ogg",jpg:"image/jpeg",jpeg:"image/jpeg",
+  png:"image/png",gif:"image/gif",webp:"image/webp",zip:"application/zip",pdf:"application/pdf",
+  docx:"application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  xlsx:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  pptx:"application/vnd.openxmlformats-officedocument.presentationml.presentation"}[ext]||"application/octet-stream"}
+function cleanSaveBase(v){return String(v||"").replace(/[\\/:*?"<>|\u0000-\u001f\u007f]/g,"")
+  .replace(/\s+/g," ").trim().replace(/^\.+|\.+$/g,"").slice(0,120).trim()}
+function editedSaveName(){let base=cleanSaveBase($("saveName").value);
+  if(saveState.ext&&base.toLowerCase().endsWith("."+saveState.ext.toLowerCase()))
+    base=base.slice(0,-(saveState.ext.length+1)).trim();
+  if(!base)base=cleanSaveBase(saveState.filename.replace(/\.[^.]*$/,""))||"download";
+  return base+(saveState.ext?"."+saveState.ext:"")}
+function saveFileUrl(){return location.origin+"/api/file/"+saveState.job+
+  "?name="+encodeURIComponent(editedSaveName())}
+function saveToast(t,btn,fn){if(window.showPwaToast)window.showPwaToast(t,btn,fn);else showMsg(t)}
+function buzzSave(p){try{if(navigator.vibrate)navigator.vibrate(p)}catch(e){}}
+function saveMainLabel(){$("saveMain").textContent=saveState.saved?"Saved ✓":"⬇ Save to device";
+  $("saveMain").classList.toggle("done",saveState.saved);
+  $("saveAgain").classList.toggle("show",saveState.saved)}
+function setSaveBusy(busy,label){saveState.busy=busy;
+  ["saveMain","saveShare","saveCopy","saveAgain"].forEach(id=>{if($(id))$(id).disabled=busy});
+  if(label)$("saveMain").innerHTML='<span class="spin"></span>'+label}
+function markSaved(msg){saveState.saved=true;setSaveBusy(false);saveMainLabel();buzzSave(20);
+  if(msg)saveToast(msg)}
+function resetSaveCard(){saveState={job:null,filename:"",ext:"",size:0,busy:false,saved:false};
+  const c=$("saveCard");if(c)c.classList.remove("show");
+  ["saveMain","saveShare","saveCopy","saveAgain"].forEach(id=>{if($(id))$(id).disabled=false});
+  if($("saveMain")){$("saveMain").classList.remove("done","pulse");
+    $("saveMain").textContent="⬇ Save to device"}
+  if($("saveAgain"))$("saveAgain").classList.remove("show")}
+function showSaveCard(d){const filename=d.filename||"download";
+  const m=filename.match(/\.([A-Za-z0-9]{1,10})$/),ext=m?m[1].toLowerCase():"";
+  saveState={job:jobId,filename,ext,size:d.size||0,busy:false,saved:false};
+  $("saveName").value=ext?filename.slice(0,-(ext.length+1)):filename;
+  $("saveExt").textContent=ext?"."+ext:"";
+  $("saveBadge").textContent=(ext||"file").toUpperCase();
+  $("saveSize").textContent=fmtBytes(saveState.size);
+  saveMainLabel();$("saveCard").classList.add("show");
+  setTimeout(()=>$("saveCard").scrollIntoView({behavior:
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"center"}),60);
+  if(!isIOS()&&!isStandalone()){
+    const a=document.createElement("a");a.href=saveFileUrl();a.download=editedSaveName();
+    document.body.appendChild(a);a.click();a.remove();
+    markSaved("⬇ Saving to your device…");
+  }else{
+    $("saveMain").classList.add("pulse");buzzSave([15,40,15]);
+    if(isIOS()&&saveState.size>SAVE_BLOB_MAX)
+      saveToast("📦 Big file — Save opens the direct download");
+  }}
+async function fetchSaveBlob(onPct){const res=await fetch(saveFileUrl());
+  if(!res.ok)throw new Error("File not ready or expired.");
+  const total=+res.headers.get("content-length")||saveState.size;
+  const type=res.headers.get("content-type")||saveMime(saveState.ext);
+  if(!res.body||!res.body.getReader)return await res.blob();
+  const reader=res.body.getReader(),chunks=[];let received=0;
+  for(;;){const{done,value}=await reader.read();if(done)break;
+    chunks.push(value);received+=value.byteLength;
+    if(total&&onPct)onPct(Math.min(99,Math.floor(received/total*100)))}
+  if(onPct)onPct(100);
+  return new Blob(chunks,{type})}
+function anchorSave(){const a=document.createElement("a");a.href=saveFileUrl();
+  a.download=editedSaveName();document.body.appendChild(a);a.click();a.remove()}
+async function saveToDevice(){
+  if(!saveState.job||saveState.busy)return;
+  const name=editedSaveName();
+  $("saveName").value=saveState.ext?name.slice(0,-(saveState.ext.length+1)):name;
+  $("saveMain").classList.remove("pulse");
+  if(window.showSaveFilePicker){
+    try{
+      const opts={suggestedName:name};
+      if(saveState.ext){const accept={};accept[saveMime(saveState.ext)]=["."+saveState.ext];
+        opts.types=[{description:saveState.ext.toUpperCase()+" file",accept}]}
+      const handle=await window.showSaveFilePicker(opts);
+      setSaveBusy(true,"Saving… 0%");
+      const res=await fetch(saveFileUrl());
+      if(!res.ok)throw new Error("File not ready or expired.");
+      const writable=await handle.createWritable();
+      const total=+res.headers.get("content-length")||saveState.size;
+      if(res.body&&res.body.pipeTo&&window.TransformStream){
+        let received=0;
+        const ts=new TransformStream({transform(chunk,ctrl){received+=chunk.byteLength;
+          if(total)setSaveBusy(true,"Saving… "+Math.min(99,Math.floor(received/total*100))+"%");
+          ctrl.enqueue(chunk)}});
+        await res.body.pipeThrough(ts).pipeTo(writable);
+      }else if(res.body&&res.body.pipeTo){await res.body.pipeTo(writable)}
+      else{await writable.write(await res.blob());await writable.close()}
+      markSaved("✅ Saved to your device");
+    }catch(e){setSaveBusy(false);saveMainLabel();
+      if(e&&e.name==="AbortError")return;
+      saveToast("⚠ Could not save there","Retry",()=>saveToDevice())}
+    return;
+  }
+  if(isIOS()){
+    if(saveState.size>SAVE_BLOB_MAX){
+      saveToast("📦 Big file — opening direct download");
+      window.open(saveFileUrl(),"_blank");
+      saveState.saved=true;saveMainLabel();return;
+    }
+    try{
+      setSaveBusy(true,"Preparing… 0%");
+      const blob=await fetchSaveBlob(p=>setSaveBusy(true,"Preparing… "+p+"%"));
+      const file=new File([blob],name,{type:blob.type||saveMime(saveState.ext)});
+      setSaveBusy(false);saveMainLabel();
+      if(navigator.canShare&&navigator.canShare({files:[file]})){
+        await navigator.share({files:[file],title:name});
+        markSaved("✅ Saved — check Photos / Files");
+      }else{
+        window.open(saveFileUrl(),"_blank");
+        saveState.saved=true;saveMainLabel();
+        saveToast("↗ Tap Share in the viewer to save it");
+      }
+    }catch(e){setSaveBusy(false);saveMainLabel();
+      if(e&&e.name==="AbortError")return;
+      window.open(saveFileUrl(),"_blank");
+      saveToast("↗ Opening file — tap Share to save it")}
+    return;
+  }
+  anchorSave();markSaved("⬇ Saving to your device…");
+}
+async function shareSave(){
+  if(!saveState.job||saveState.busy)return;
+  const name=editedSaveName();
+  try{
+    if(saveState.size<=SAVE_BLOB_MAX&&navigator.canShare){
+      setSaveBusy(true,"Preparing… 0%");
+      const blob=await fetchSaveBlob(p=>setSaveBusy(true,"Preparing… "+p+"%"));
+      const file=new File([blob],name,{type:blob.type||saveMime(saveState.ext)});
+      setSaveBusy(false);saveMainLabel();
+      if(navigator.canShare({files:[file]})){
+        await navigator.share({files:[file],title:name});buzzSave(15);return;
+      }
+    }
+    if(navigator.share){await navigator.share({title:name,url:saveFileUrl()});buzzSave(15)}
+    else await copySaveLink();
+  }catch(e){setSaveBusy(false);saveMainLabel();
+    if(e&&e.name==="AbortError")return;
+    saveToast("⚠ Share failed","Copy link",()=>copySaveLink())}
+}
+async function copySaveLink(){
+  if(!saveState.job)return;
+  const url=saveFileUrl();
+  try{await navigator.clipboard.writeText(url)}
+  catch(e){const t=document.createElement("textarea");t.value=url;
+    document.body.appendChild(t);t.select();
+    try{document.execCommand("copy")}catch(_){} t.remove()}
+  buzzSave(15);saveToast("⧉ File link copied");
+}
+$("saveMain").onclick=()=>saveToDevice();
+$("saveShare").onclick=()=>shareSave();
+$("saveCopy").onclick=()=>copySaveLink();
+$("saveAgain").onclick=()=>{saveState.saved=false;saveMainLabel();saveToDevice()};
+$("saveName").addEventListener("blur",()=>{const n=editedSaveName();
+  $("saveName").value=saveState.ext?n.slice(0,-(saveState.ext.length+1)):n});
+$("saveName").addEventListener("keydown",e=>{if(e.key==="Enter")saveToDevice()});
 function showMsg(t){$("msg").textContent=t;$("msg").style.display=t?"block":"none"}
 $("paste").onclick=async()=>{try{$("url").value=await navigator.clipboard.readText();syncClear();fetchInfo()}catch(e){$("url").focus()}};
 $("url").addEventListener("keydown",e=>{if(e.key==="Enter")fetchInfo()});
 function syncClear(){$("clear").style.display=$("url").value?"block":"none"}
-$("clear").onclick=()=>{$("url").value="";syncClear();$("result").style.display="none";showMsg("");$("url").focus()};
+$("clear").onclick=()=>{$("url").value="";syncClear();resetSaveCard();$("result").style.display="none";showMsg("");$("url").focus()};
 let autoTimer=null;
 $("url").addEventListener("input",()=>{syncClear();clearTimeout(autoTimer);
   if(/https?:\/\/\S+\./.test($("url").value))autoTimer=setTimeout(fetchInfo,650)});
@@ -1723,7 +1966,7 @@ const box=document.querySelector(".box");
 $("fetch").onclick=fetchInfo;
 async function fetchInfo(){
   const url=$("url").value.trim();if(!url)return showMsg("Paste a link first.");
-  showMsg("");$("result").style.display="none";$("save").style.display="none";$("progress").style.display="none";
+  showMsg("");resetSaveCard();$("result").style.display="none";$("progress").style.display="none";
   $("fetch").disabled=true;$("fetch").textContent="Fetching…";
   try{
     const r=await fetch("/api/probe",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url})});
@@ -1748,7 +1991,7 @@ async function fetchInfo(){
   $("fetch").disabled=false;$("fetch").textContent="Fetch";
 }
 async function startDownload(quality){
-  showMsg("");$("save").style.display="none";$("progress").style.display="block";
+  showMsg("");resetSaveCard();$("progress").style.display="block";
   $("fill").style.width="0";$("pct").textContent="0%";$("cancel").style.display="";$("stage").textContent="Queued…";$("speed").textContent="";
   document.querySelectorAll(".q").forEach(b=>b.disabled=true);
   const r=await fetch("/api/download",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url:currentUrl,quality})});
@@ -1764,8 +2007,7 @@ async function poll(){
   $("speed").textContent=[d.downloaded?fmtSize(d.downloaded)+(d.total?" / "+fmtSize(d.total):""):"",
     fmtSpeed(d.speed),d.eta?"ETA "+mmss(d.eta):""].filter(Boolean).join(" · ");
   if(d.status==="done"){clearInterval(poller);$("fill").style.width="100%";$("pct").textContent="100%";$("stage").textContent="Done ✓ "+fmtSize(d.size);
-    $("save").href="/api/file/"+jobId;$("save").style.display="block";$("cancel").style.display="none";
-    const a=document.createElement("a");a.href="/api/file/"+jobId;a.download="";document.body.appendChild(a);a.click();a.remove();
+    $("cancel").style.display="none";showSaveCard(d);
     document.querySelectorAll(".q").forEach(b=>b.disabled=false)}
   if(d.status==="error"||d.status==="cancelled"){clearInterval(poller);$("progress").style.display="none";
     showMsg(d.status==="cancelled"?"Cancelled.":(d.error||"Download failed."));
@@ -2101,6 +2343,7 @@ catch(e){st.textContent='Could not send. Try again.';fbBtn.disabled=false;fbBtn.
    clearTimeout(toastTimer);
    if(!sticky)toastTimer=setTimeout(function(){toast.classList.remove('show');},3500);
  }
+ window.showPwaToast=showToast;
  window.addEventListener('offline',function(){showToast('📴 You are offline',null,null,true);});
  window.addEventListener('online',function(){showToast('✅ Back online');});
  if(!navigator.onLine)showToast('📴 You are offline',null,null,true);
