@@ -184,6 +184,13 @@ def rate_limited(ip: str, limit: int = 20, window: int = 600) -> bool:
 def platform_of(url: str) -> str:
     host = re.sub(r"^www\.", "", (re.search(r"https?://([^/]+)", url) or [None, ""])[1].lower())
     table = {
+        "music.youtube.com": "YouTube Music",
+        "open.spotify.com": "Spotify", "spotify.link": "Spotify",
+        "music.apple.com": "Apple Music", "deezer.com": "Deezer",
+        "tidal.com": "Tidal", "music.amazon.com": "Amazon Music",
+        "music.amazon.co.uk": "Amazon Music", "jiosaavn.com": "JioSaavn",
+        "anghami.com": "Anghami", "bandcamp.com": "Bandcamp",
+        "audiomack.com": "Audiomack", "mixcloud.com": "Mixcloud",
         "youtube.com": "YouTube", "youtu.be": "YouTube", "tiktok.com": "TikTok",
         "instagram.com": "Instagram", "x.com": "X", "twitter.com": "X",
         "facebook.com": "Facebook", "fb.watch": "Facebook", "reddit.com": "Reddit",
@@ -198,6 +205,671 @@ def platform_of(url: str) -> str:
         if host == key or host.endswith("." + key):
             return name
     return "Web"
+
+
+
+# --- Music links (paste-link only; public metadata -> official-audio
+# match -> MP3 320k with artwork+tags. DRM services are never ripped
+# and no bypass/downloader API is used.) ---
+import html as _html
+import json as _json
+
+_MUSIC_MAX_TRACKS = 25
+_MUSIC_UA = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) "
+             "AppleWebKit/537.36 (KHTML, like Gecko) "
+             "Chrome/124.0 Safari/537.36"}
+_MUSIC_FAIL = "Couldn't read that song link — paste a public track, album or playlist link 🎵"
+_NATIVE_MUSIC_HOSTS = ("music.youtube.com", "bandcamp.com",
+                       "audiomack.com", "mixcloud.com", "soundcloud.com")
+_MUSIC_HOSTS = ("open.spotify.com", "spotify.link", "spotify.com",
+                "music.apple.com", "deezer.com", "deezer.page.link",
+                "tidal.com", "music.amazon.com", "music.amazon.co.uk",
+                "music.amazon.de", "music.amazon.in", "jiosaavn.com",
+                "anghami.com") + _NATIVE_MUSIC_HOSTS
+
+
+def _host_of(url: str) -> str:
+    return (urllib.parse.urlparse(url or "").hostname or "").lower()
+
+
+def is_music_url(url: str) -> bool:
+    host = _host_of(url)
+    return any(host == h or host.endswith("." + h) for h in _MUSIC_HOSTS)
+
+
+def _is_native_music(url: str) -> bool:
+    host = _host_of(url)
+    return any(host == h or host.endswith("." + h)
+               for h in _NATIVE_MUSIC_HOSTS)
+
+
+class _MusicRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        downloader.validate_public_url(newurl)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def _music_get(url: str, limit: int = 2_000_000, timeout: int = 15):
+    """(final_url, bytes) with SSRF guard on every hop."""
+    downloader.validate_public_url(url)
+    req = urllib.request.Request(url, headers=_MUSIC_UA)
+    opener = urllib.request.build_opener(_MusicRedirect())
+    with opener.open(req, timeout=timeout) as r:
+        return r.geturl(), r.read(limit + 1)[:limit]
+
+
+def _music_text(url: str, limit: int = 2_000_000):
+    final, raw = _music_get(url, limit)
+    return final, raw.decode("utf-8", "ignore")
+
+
+def _clean_music(value, limit: int = 160) -> str:
+    return re.sub(r"\s+", " ", _html.unescape(str(value or ""))).strip()[:limit].strip()
+
+
+def _song(title, artist, album=None, year=None, artwork=None, duration=None):
+    title, artist = _clean_music(title), _clean_music(artist)
+    if not title:
+        return None
+    out = {"title": title, "artist": artist}
+    if _clean_music(album):
+        out["album"] = _clean_music(album)
+    m = re.search(r"(19|20)\d{2}", str(year or ""))
+    if m:
+        out["year"] = m.group(0)
+    if artwork and str(artwork).startswith(("http://", "https://")):
+        out["artwork"] = str(artwork)
+    try:
+        if duration and float(duration) > 0:
+            out["duration"] = float(duration)
+    except (TypeError, ValueError):
+        pass
+    return out
+
+
+def _music_info(platform, title, uploader, tracks, duration=None, thumbnail=None):
+    tracks = [t for t in tracks if t][:_MUSIC_MAX_TRACKS]
+    if not tracks:
+        raise DownloadError(_MUSIC_FAIL)
+    return {"platform": platform, "title": _clean_music(title) or tracks[0]["title"],
+            "uploader": _clean_music(uploader) or tracks[0].get("artist", ""),
+            "duration": duration if len(tracks) == 1 else None,
+            "thumbnail": thumbnail or tracks[0].get("artwork"),
+            "tracks": tracks}
+
+
+def _og(html_text: str, prop: str) -> str:
+    m = re.search(rf'<meta[^>]+property="og:{prop}"[^>]+content="([^"]*)"',
+                  html_text or "") or re.search(
+        rf'<meta[^>]+content="([^"]*)"[^>]+property="og:{prop}"', html_text or "")
+    return _clean_music(m.group(1)) if m else ""
+
+
+# Spotify (public embed metadata)
+_SPOTIFY_RE = re.compile(r"spotify\.com/(?:intl-[a-z-]+/)?(track|album|playlist)/([A-Za-z0-9]+)")
+
+
+def _spotify_info(url: str) -> dict:
+    m = _SPOTIFY_RE.search(url or "")
+    if not m:
+        final, _ = _music_text(url)
+        m = _SPOTIFY_RE.search(final)
+    if not m:
+        raise DownloadError(_MUSIC_FAIL)
+    kind, ident = m.group(1), m.group(2)
+    _, page = _music_text(f"https://open.spotify.com/embed/{kind}/{ident}")
+    m2 = re.search(r'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', page, re.S)
+    if not m2:
+        raise DownloadError(_MUSIC_FAIL)
+    try:
+        entity = _json.loads(m2.group(1))["props"]["pageProps"]["state"]["data"]["entity"]
+    except Exception:
+        raise DownloadError(_MUSIC_FAIL)
+    images = ((entity.get("visualIdentity") or {}).get("image")
+              or (entity.get("coverArt") or {}).get("sources") or [])
+    artwork = None
+    for img in images:
+        if isinstance(img, dict) and img.get("url"):
+            artwork = img["url"]
+    if kind == "track":
+        artists = ", ".join(str(a.get("name", "")) for a in entity.get("artists") or []
+                            if isinstance(a, dict))
+        rd = entity.get("releaseDate")
+        song = _song(entity.get("title") or entity.get("name"), artists,
+                     year=rd.get("isoString") if isinstance(rd, dict) else None,
+                     artwork=artwork,
+                     duration=(entity.get("duration") or 0) / 1000 or None)
+        info = _music_info("Spotify", song and song["title"], artists, [song],
+                           duration=song and song.get("duration"), thumbnail=artwork)
+    else:
+        album = entity.get("title") if kind == "album" else None
+        tracks = [_song(i.get("title"), i.get("subtitle"), album=album,
+                        artwork=artwork,
+                        duration=(i.get("duration") or 0) / 1000 or None)
+                  for i in entity.get("trackList") or [] if isinstance(i, dict)]
+        info = _music_info("Spotify", entity.get("title") or entity.get("name"),
+                           entity.get("subtitle"), tracks, thumbnail=artwork)
+    if not info.get("thumbnail"):
+        try:
+            _, text = _music_text("https://open.spotify.com/oembed?url="
+                                  + urllib.parse.quote(
+                                      f"https://open.spotify.com/{kind}/{ident}"))
+            thumb = _json.loads(text).get("thumbnail_url")
+            if thumb:
+                info["thumbnail"] = thumb
+                for t in info["tracks"]:
+                    t.setdefault("artwork", thumb)
+        except Exception:
+            pass
+    return info
+
+
+# Apple Music (public iTunes lookup / playlist page)
+_APPLE_RE = re.compile(r"music\.apple\.com/(?:[a-z]{2}/)?(song|album|playlist)/[^/]+/([A-Za-z0-9.\-]+)")
+
+
+def _itunes_song(row: dict):
+    art = row.get("artworkUrl100") or ""
+    return _song(row.get("trackName"), row.get("artistName"),
+                 album=row.get("collectionName"), year=row.get("releaseDate"),
+                 artwork=art.replace("100x100", "600x600") if art else None,
+                 duration=(row.get("trackTimeMillis") or 0) / 1000 or None)
+
+
+def _apple_info(url: str) -> dict:
+    m = _APPLE_RE.search(url or "")
+    if not m:
+        raise DownloadError(_MUSIC_FAIL)
+    kind, ident = m.group(1), m.group(2)
+    if kind == "playlist":
+        _, page = _music_text(url)
+        title = re.sub(r"\s+on Apple Music$", "", _og(page, "title")) or "Apple Music"
+        artwork = _og(page, "image") or None
+        tracks, seen = [], set()
+
+        def walk(obj):
+            if len(tracks) >= _MUSIC_MAX_TRACKS:
+                return
+            if isinstance(obj, dict):
+                name, artist = obj.get("title") or obj.get("name"), obj.get("artistName")
+                if artist and isinstance(name, str) and len(name) < 200:
+                    key = (name.lower(), str(artist).lower())
+                    if key not in seen:
+                        seen.add(key)
+                        s = _song(name, artist, artwork=artwork)
+                        if s:
+                            tracks.append(s)
+                for v in obj.values():
+                    walk(v)
+            elif isinstance(obj, list):
+                for v in obj:
+                    walk(v)
+
+        m3 = re.search(r'id="serialized-server-data"[^>]*>(.*?)</script>', page, re.S)
+        if m3:
+            try:
+                walk(_json.loads(m3.group(1)))
+            except Exception:
+                pass
+        return _music_info("Apple Music", title, "Apple Music", tracks,
+                           thumbnail=artwork)
+    query = urllib.parse.parse_qs(urllib.parse.urlparse(url).query)
+    track_id = (query.get("i") or [None])[0]
+    lookup_id = track_id or ident
+    # entity=song 400s on a track id; only album lookups take it.
+    _, text = _music_text("https://itunes.apple.com/lookup?id="
+                          + urllib.parse.quote(str(lookup_id))
+                          + ("&entity=song&limit=50" if kind == "album" else ""))
+    results = [r for r in _json.loads(text).get("results") or [] if isinstance(r, dict)]
+    collection = next((r for r in results if r.get("wrapperType") == "collection"), None)
+    rows = [r for r in results if r.get("trackName")]
+    if track_id:
+        rows = [r for r in rows if str(r.get("trackId")) == str(track_id)] or rows
+        rows = rows[:1]
+    tracks = [_itunes_song(r) for r in rows]
+    if len([t for t in tracks if t]) == 1:
+        t = [t for t in tracks if t][0]
+        return _music_info("Apple Music", t["title"], t["artist"], [t],
+                           duration=t.get("duration"))
+    return _music_info("Apple Music",
+                       (collection or {}).get("collectionName") or "Apple Music",
+                       (collection or {}).get("artistName"), tracks)
+
+
+# Deezer (public API, no key)
+_DEEZER_RE = re.compile(r"deezer\.com/(?:[a-z]{2}/)?(track|album|playlist)/(\d+)")
+
+
+def _deezer_song(row: dict, album=None, artwork=None):
+    alb = row.get("album") or {}
+    return _song(row.get("title"), (row.get("artist") or {}).get("name"),
+                 album=album or alb.get("title"),
+                 year=row.get("release_date"),
+                 artwork=artwork or alb.get("cover_xl") or alb.get("cover_big"),
+                 duration=row.get("duration"))
+
+
+def _deezer_info(url: str) -> dict:
+    m = _DEEZER_RE.search(url or "")
+    if not m:
+        final, _ = _music_text(url)
+        m = _DEEZER_RE.search(final)
+    if not m:
+        raise DownloadError(_MUSIC_FAIL)
+    kind, ident = m.group(1), m.group(2)
+    _, text = _music_text(f"https://api.deezer.com/{kind}/{ident}")
+    data = _json.loads(text)
+    if data.get("error"):
+        raise DownloadError(_MUSIC_FAIL)
+    if kind == "track":
+        s = _deezer_song(data)
+        return _music_info("Deezer", s and s["title"], s and s["artist"], [s],
+                           duration=s and s.get("duration"))
+    artwork = data.get("cover_xl") or data.get("cover_big") or data.get("picture_xl")
+    album = data.get("title") if kind == "album" else None
+    _, text = _music_text(f"https://api.deezer.com/{kind}/{ident}/tracks?limit=100")
+    rows = _json.loads(text).get("data") or []
+    tracks = [_deezer_song(r, album=album, artwork=artwork) for r in rows]
+    uploader = (data.get("artist") or {}).get("name") or (data.get("creator") or {}).get("name")
+    return _music_info("Deezer", data.get("title"), uploader, tracks,
+                       thumbnail=artwork)
+
+
+def _itunes_enrich(song: dict) -> dict:
+    """Fill album/artwork/duration from public iTunes search."""
+    try:
+        term = urllib.parse.quote(f"{song.get('artist','')} {song['title']}")
+        _, text = _music_text(
+            f"https://itunes.apple.com/search?term={term}&entity=song&limit=5")
+        for row in _json.loads(text).get("results") or []:
+            if str(row.get("trackName", "")).lower() == song["title"].lower():
+                s = _itunes_song(row)
+                if s:
+                    for k in ("album", "year", "artwork", "duration"):
+                        if s.get(k) and not song.get(k):
+                            song[k] = s[k]
+                break
+    except Exception:
+        pass
+    return song
+
+
+def _itunes_album_tracks(artist: str, album: str) -> list:
+    try:
+        term = urllib.parse.quote(f"{artist} {album}")
+        _, text = _music_text(
+            f"https://itunes.apple.com/search?term={term}&entity=album&limit=5")
+        cid = None
+        for row in _json.loads(text).get("results") or []:
+            if str(row.get("collectionName", "")).lower() == album.lower():
+                cid = row.get("collectionId")
+                break
+        if not cid:
+            return []
+        _, text = _music_text(
+            f"https://itunes.apple.com/lookup?id={cid}&entity=song&limit=50")
+        return [_itunes_song(r) for r in _json.loads(text).get("results") or []
+                if r.get("trackName")]
+    except Exception:
+        return []
+
+
+def _og_music_info(url: str, platform: str) -> dict:
+    """Tidal / Amazon Music / JioSaavn / Anghami: public og metadata."""
+    _, page = _music_text(url)
+    title, desc, image = _og(page, "title"), _og(page, "description"), _og(page, "image")
+    if not title or title.lower() in ("amazon music", "tidal", "jiosaavn", "anghami"):
+        raise DownloadError(_MUSIC_FAIL)
+    title = re.sub(r"\s*[|\-–]\s*(TIDAL|Amazon Music|JioSaavn|Anghami).*$", "", title).strip()
+    artist, name, album = "", title, None
+    low = url.lower()
+    if "tidal.com" in low:
+        # og:title is "Artist - Title"
+        if " - " in title:
+            artist, name = [p.strip() for p in title.split(" - ", 1)]
+        if "/album/" in low:
+            tracks = _itunes_album_tracks(artist, name)
+            if tracks:
+                return _music_info(platform, name, artist, tracks, thumbnail=image or None)
+            raise DownloadError(_MUSIC_FAIL)
+    elif "jiosaavn" in low:
+        m = re.search(r"song by (.+?)(?: from | on JioSaavn|$)", desc, re.I)
+        if m:
+            artist = m.group(1).strip()
+        m = re.search(r"from the (?:album|movie) (.+?)(?:\.|$)", desc, re.I)
+        if m:
+            album = m.group(1).strip()
+        if " - " in name and not album:
+            name, album = [p.strip() for p in name.split(" - ", 1)]
+        if "/album/" in low:
+            tracks = _itunes_album_tracks(artist, name)
+            if tracks:
+                return _music_info(platform, name, artist, tracks, thumbnail=image or None)
+    elif "anghami" in low:
+        if " - " in title:
+            name, artist = [p.strip() for p in title.rsplit(" - ", 1)]
+    else:  # Amazon Music
+        m = re.search(r"by (.+?) on Amazon", desc, re.I)
+        if m:
+            artist = m.group(1).strip()
+        if " - " in title and not artist:
+            name, artist = [p.strip() for p in title.rsplit(" - ", 1)]
+    song = _itunes_enrich(_song(name, artist, album=album,
+                                artwork=image or None) or {})
+    if not song:
+        raise DownloadError(_MUSIC_FAIL)
+    return _music_info(platform, song["title"], song["artist"], [song],
+                       duration=song.get("duration"), thumbnail=image or None)
+
+
+def music_probe(url: str) -> dict:
+    """Metadata for music links; native hosts go through yt-dlp."""
+    host = _host_of(url)
+    try:
+        if "spotify" in host:
+            return _spotify_info(url)
+        if host == "music.apple.com":
+            return _apple_info(url)
+        if "deezer" in host:
+            return _deezer_info(url)
+        if host.endswith("tidal.com"):
+            return _og_music_info(url, "Tidal")
+        if "music.amazon" in host:
+            return _og_music_info(url, "Amazon Music")
+        if host.endswith("jiosaavn.com"):
+            return _og_music_info(url, "JioSaavn")
+        if host.endswith("anghami.com"):
+            return _og_music_info(url, "Anghami")
+        if _is_native_music(url):
+            try:
+                info = downloader.probe(url)
+            except DownloadError:
+                raise DownloadError(_MUSIC_FAIL)
+            title = info.get("title") or "Untitled"
+            artist = info.get("artist") or info.get("uploader") or info.get("channel") or ""
+            song = _song(info.get("track") or title, artist,
+                         album=info.get("album"),
+                         year=info.get("release_year") or info.get("release_date"),
+                         artwork=info.get("thumbnail"),
+                         duration=info.get("duration"))
+            out = _music_info(platform_of(url), title, artist, [song],
+                              duration=info.get("duration"),
+                              thumbnail=info.get("thumbnail"))
+            out["native"] = True
+            return out
+    except DownloadError:
+        raise
+    except Exception:
+        raise DownloadError(_MUSIC_FAIL)
+    raise DownloadError(_MUSIC_FAIL)
+
+
+def _music_options(info: dict) -> list:
+    tracks = info["tracks"]
+    opts = []
+    if len(tracks) > 1:
+        opts.append({"value": "mzip",
+                     "label": f"🎧 All {len(tracks)} tracks · ZIP (MP3 320)"})
+        opts.append({"value": "mmp3", "label": "🎧 First track · MP3 320"})
+    else:
+        opts.append({"value": "mmp3", "label": "🎧 MP3 320"})
+    if info.get("thumbnail"):
+        opts.append({"value": "mart", "label": "📸 Artwork JPG"})
+    if info.get("native") and _host_of(info.get("_url", "")) == "music.youtube.com":
+        opts.append({"value": "best", "label": "⚡ Video best"})
+    return opts
+
+
+def _tokens(text: str) -> set:
+    return {t for t in re.findall(r"[^\W_]+", str(text or "").lower(), re.UNICODE)
+            if len(t) >= 2}
+
+
+def _match_score(entry: dict, song: dict) -> float:
+    title = str(entry.get("title") or "")
+    low = title.lower()
+    score = 0.0
+    want = _tokens(song.get("title")) | _tokens(song.get("artist"))
+    got = _tokens(title) | _tokens(entry.get("uploader") or entry.get("channel"))
+    if want:
+        score += 10 * len(want & got) / len(want)
+    if "official audio" in low:
+        score += 4
+    elif "official" in low:
+        score += 2
+    if str(entry.get("uploader") or "").lower().endswith("- topic"):
+        score += 3
+    if any(k in low for k in ("cover", "karaoke", "instrumental", "sped up",
+                              "slowed", "nightcore", "remix", "reaction",
+                              "tutorial", "live at", "live version")):
+        score -= 5
+    dur, want_dur = entry.get("duration") or 0, song.get("duration") or 0
+    if dur and want_dur:
+        diff = abs(dur - want_dur)
+        score += 4 if diff <= 5 else 2 if diff <= 15 else 0 if diff <= 45 else -6
+    elif dur:
+        score += 3 if 60 <= dur <= 600 else -6 if dur < 30 or dur > 1200 else 0
+    return score
+
+
+def _match_youtube(song: dict) -> list:
+    import yt_dlp
+    query = " ".join(x for x in (song.get("artist"), song.get("title"),
+                                 "official audio") if x)
+    opts = downloader._ydl_opts({"skip_download": True, "extract_flat": True,
+                                 "socket_timeout": 12, "retries": 1,
+                                 "extractor_retries": 1})
+    opts.pop("cookiefile", None)
+    opts.pop("cookiesfrombrowser", None)
+    try:
+        with yt_dlp.YoutubeDL(opts) as ydl:
+            info = ydl.extract_info(f"ytsearch8:{query}", download=False)
+    except Exception:
+        raise DownloadError("Couldn't find that song to download 🎵")
+    entries = [e for e in (info or {}).get("entries") or [] if e]
+    title_tokens = _tokens(song.get("title"))
+
+    def passes(e):
+        if _match_score(e, song) < 5:
+            return False
+        if not title_tokens:
+            return True
+        got = _tokens(e.get("title")) | _tokens(e.get("uploader") or e.get("channel"))
+        return len(title_tokens & got) / len(title_tokens) >= 0.5
+
+    entries = [e for e in entries if passes(e)]
+    if not entries:
+        raise DownloadError("Couldn't find that exact song to download 🎵")
+    urls = []
+    for e in sorted(entries, key=lambda e: _match_score(e, song), reverse=True):
+        u = e.get("url") or e.get("webpage_url")
+        if not u and e.get("id"):
+            u = f"https://www.youtube.com/watch?v={e['id']}"
+        if u and u not in urls:
+            urls.append(u)
+    if not urls:
+        raise DownloadError("Couldn't find that song to download 🎵")
+    return urls[:3]
+
+
+def _safe_music_name(song: dict, ext: str = "mp3") -> str:
+    name = re.sub(r'[\\/:*?"<>|]+', " ",
+                  f"{song.get('artist','')} - {song.get('title','song')}")
+    name = re.sub(r"\s+", " ", name).strip(" .-")[:100].strip(" .-") or "song"
+    return f"{name}.{ext}"
+
+
+def _fetch_artwork(song: dict, out_dir: Path):
+    art = song.get("artwork")
+    if not art:
+        return None
+    try:
+        _, raw = _music_get(art, limit=5_000_000)
+        if len(raw) < 1000 or not (raw[:3] == b"\xff\xd8\xff"
+                                   or raw[:8] == b"\x89PNG\r\n\x1a\n"
+                                   or raw[:4] == b"RIFF"):
+            return None
+        ext = "jpg" if raw[:3] == b"\xff\xd8\xff" else "png" if raw[:4] == b"\x89PNG" else "webp"
+        path = out_dir / f"artwork.{ext}"
+        path.write_bytes(raw)
+        return path
+    except Exception:
+        return None
+
+
+def _retag_mp3(path: Path, song: dict, artwork) -> Path:
+    """One ffmpeg pass: embed artwork + ID3 tags (no mutagen needed)."""
+    import subprocess
+    import media_tools
+    ffmpeg = media_tools.ffmpeg_path()
+    if not ffmpeg:
+        return path
+    out = path.with_name(path.stem + "_tagged.mp3")
+    cmd = [ffmpeg, "-y", "-i", str(path)]
+    if artwork:
+        cmd += ["-i", str(artwork), "-map", "0:a", "-map", "1:v",
+                "-c:v", "mjpeg", "-disposition:v", "attached_pic"]
+    else:
+        cmd += ["-map", "0:a"]
+    cmd += ["-c:a", "copy", "-id3v2_version", "3"]
+    for key, val in (("title", song.get("title")), ("artist", song.get("artist")),
+                     ("album", song.get("album")), ("date", song.get("year"))):
+        if val:
+            cmd += ["-metadata", f"{key}={val}"]
+    if artwork:
+        cmd += ["-metadata:s:v", "title=Album cover",
+                "-metadata:s:v", "comment=Cover (front)"]
+    cmd.append(str(out))
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+        if r.returncode == 0 and out.exists() and out.stat().st_size > 1000:
+            path.unlink(missing_ok=True)
+            return out
+    except Exception:
+        pass
+    out.unlink(missing_ok=True)
+    return path
+
+
+class _StateView(dict):
+    """Per-track progress state that still sees parent cancellation."""
+    def __init__(self, parent):
+        super().__init__()
+        self._parent = parent
+
+    def get(self, key, default=None):
+        if key == "cancelled":
+            return self._parent.get("cancelled", default)
+        return super().get(key, default)
+
+
+def _download_track(song: dict, url: str, native: bool, work: Path,
+                    state: dict) -> Path:
+    work.mkdir(parents=True, exist_ok=True)
+    if state.get("cancelled"):
+        raise DownloadCancelled()
+    if song.get("duration") and song["duration"] > MAX_DURATION_SEC:
+        raise DownloadError(f"Too long — max {MAX_DURATION_SEC // 60} minutes.")
+    artwork = _fetch_artwork(song, work)
+    targets = [url] if native else _match_youtube(song)
+    if state.get("cancelled"):
+        raise DownloadCancelled()
+    path, last_err = None, None
+    for target in targets:
+        try:
+            path = downloader.download(target, "audio", work, state)
+            break
+        except DownloadCancelled:
+            raise
+        except Exception as e:
+            last_err = e
+    if path is None:
+        raise DownloadError(str(last_err)[:200] if last_err else
+                            "Couldn't find that song to download 🎵")
+    path = _retag_mp3(path, song, artwork)
+    if artwork:
+        artwork.unlink(missing_ok=True)
+    final = work / _safe_music_name(song)
+    if path != final:
+        if final.exists():
+            final.unlink()
+        path.replace(final)
+    return final
+
+
+def music_download(url: str, quality: str, out_dir: Path, state: dict) -> Path:
+    out_dir.mkdir(parents=True, exist_ok=True)
+    state.update(stage="Reading song", pct=None, downloaded=0, total=0,
+                 speed=0, eta=None)
+    info = music_probe(url)
+    tracks, native = info["tracks"], bool(info.get("native"))
+    if quality == "mart":
+        song = dict(tracks[0])
+        if not song.get("artwork") and info.get("thumbnail"):
+            song["artwork"] = info["thumbnail"]
+        art = _fetch_artwork(song, out_dir)
+        if not art:
+            raise DownloadError("No artwork found for that song 🎵")
+        if art.suffix != ".jpg":
+            import subprocess
+            import media_tools
+            jpg = out_dir / "artwork.jpg"
+            r = subprocess.run([media_tools.require_ffmpeg(), "-y", "-i", str(art),
+                                str(jpg)], capture_output=True, text=True, timeout=60)
+            if r.returncode != 0 or not jpg.exists():
+                raise DownloadError("No artwork found for that song 🎵")
+            art.unlink(missing_ok=True)
+            art = jpg
+        final = out_dir / _safe_music_name(song, "jpg").replace(".jpg", " artwork.jpg")
+        art.replace(final)
+        state.update(stage="Done", pct=100)
+        return final
+    if quality == "mzip" and len(tracks) > 1:
+        from concurrent.futures import ThreadPoolExecutor
+        chosen = tracks[:_MUSIC_MAX_TRACKS]
+        results, errors, done = {}, [], [0]
+        state.update(stage=f"Downloading music 0/{len(chosen)}", pct=0)
+
+        def one(item):
+            i, song = item
+            try:
+                results[i] = _download_track(
+                    song, url, native, out_dir / f"track{i + 1:02d}",
+                    _StateView(state))
+            except DownloadCancelled:
+                raise
+            except Exception as e:
+                errors.append(str(e))
+            finally:
+                done[0] += 1
+                state.update(stage=f"Downloading music {done[0]}/{len(chosen)}",
+                             pct=round(done[0] / len(chosen) * 100, 1))
+
+        with ThreadPoolExecutor(max_workers=3) as pool:
+            list(pool.map(one, enumerate(chosen)))
+        if state.get("cancelled"):
+            raise DownloadCancelled()
+        paths = [results[i] for i in sorted(results)]
+        if not paths:
+            raise DownloadError(errors[0] if errors else
+                                "Couldn't find that song to download 🎵")
+        if sum(p.stat().st_size for p in paths) > MAX_FILE_MB * 1024 * 1024:
+            raise DownloadError(f"File is over {MAX_FILE_MB} MB — pick a lower quality.")
+        import zipfile
+        zip_name = re.sub(r'[\\/:*?"<>|]+', " ",
+                          f"{info.get('uploader','')} - {info['title']}").strip(" -")
+        zpath = out_dir / f"{(zip_name or 'music')[:100].strip(' .-')}.zip"
+        with zipfile.ZipFile(zpath, "w", zipfile.ZIP_STORED) as z:
+            for i, p in enumerate(paths, 1):
+                z.write(p, f"{i:02d} {p.name}")
+        state.update(stage="Done", pct=100)
+        return zpath
+    state.update(stage="Downloading music", pct=None)
+    path = _download_track(tracks[0], url, native, out_dir / "track01", state)
+    final = out_dir / path.name
+    if path != final:
+        path.replace(final)
+    return final
 
 
 # --- Google Docs / Drive (public links only) ---
@@ -573,6 +1245,25 @@ async def api_probe(request: web.Request) -> web.Response:
             return web.json_response(await asyncio.to_thread(google_probe, url))
         except DownloadError as e:
             return web.json_response({"error": str(e)}, status=400)
+    if is_music_url(url):
+        try:
+            downloader.validate_public_url(url)
+            minfo = await asyncio.wait_for(
+                asyncio.to_thread(music_probe, url), timeout=60)
+        except DownloadError as e:
+            return web.json_response({"error": str(e)}, status=400)
+        except asyncio.TimeoutError:
+            return web.json_response({"error": "That link took too long to read. Try again."}, status=504)
+        mdur = minfo.get("duration")
+        if mdur and mdur > MAX_DURATION_SEC:
+            return web.json_response(
+                {"error": f"Too long — max {MAX_DURATION_SEC // 60} minutes."}, status=400)
+        minfo["_url"] = url
+        return web.json_response({
+            "url": url, "platform": minfo["platform"],
+            "title": minfo["title"], "uploader": minfo["uploader"],
+            "duration": mdur, "thumbnail": minfo.get("thumbnail"),
+            "options": _music_options(minfo)})
     try:
         downloader.validate_public_url(url)
         info = await asyncio.wait_for(asyncio.to_thread(downloader.probe, url), timeout=60)
@@ -617,12 +1308,14 @@ async def run_job(job_id: str, url: str, quality: str) -> None:
         try:
             state["stage"] = "Downloading"
             try:
-                if parse_google(url):
+                if is_music_url(url) and quality in ("mmp3", "mart", "mzip"):
+                    path = await asyncio.to_thread(music_download, url, quality, out_dir, state)
+                elif parse_google(url):
                     path = await asyncio.to_thread(google_download, url, quality, out_dir, state)
                 else:
                     path = await asyncio.to_thread(downloader.download, url, quality, out_dir, state)
             except DownloadError:
-                if not downloader.gallery_candidate(url):
+                if is_music_url(url) or not downloader.gallery_candidate(url):
                     raise
                 files = await asyncio.to_thread(downloader.gallery_download, url, out_dir, state)
                 path = files[0]
@@ -655,7 +1348,7 @@ async def api_download(request: web.Request) -> web.Response:
         return blocked
     url = downloader.extract_url((data.get("url") or "").strip())
     quality = data.get("quality") or "best"
-    if quality not in ("best", "2160p", "1440p", "1080p", "720p", "480p", "360p", "audio",
+    if quality not in ("mmp3", "mart", "mzip", "best", "2160p", "1440p", "1080p", "720p", "480p", "360p", "audio",
                        "gfile", "gfolder", "gpdf", "gdocx", "gtxt", "gxlsx", "gcsv", "gpptx",
                        "gepub", "godt", "grtf", "ghtml", "gods", "gtsv", "godp", "gsvg", "gpng", "gjpg"):
         return web.json_response({"error": "Pick a quality."}, status=400)
