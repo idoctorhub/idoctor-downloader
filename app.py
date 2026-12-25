@@ -196,6 +196,7 @@ def platform_of(url: str) -> str:
         "facebook.com": "Facebook", "fb.watch": "Facebook", "reddit.com": "Reddit",
         "drive.google.com": "Google Drive", "docs.google.com": "Google Docs", "vimeo.com": "Vimeo", "twitch.tv": "Twitch",
         "soundcloud.com": "SoundCloud", "pinterest.com": "Pinterest",
+        "capcut.com": "CapCut", "capcutshare.com": "CapCut",
         "pornhub.com": "Video", "xvideos.com": "Video", "xnxx.com": "Video",
         "xhamster.com": "Video", "redtube.com": "Video", "youporn.com": "Video",
         "spankbang.com": "Video", "eporner.com": "Video", "tube8.com": "Video",
@@ -872,6 +873,526 @@ def music_download(url: str, quality: str, out_dir: Path, state: dict) -> Path:
     return final
 
 
+
+# --- CapCut templates (paste-link only; no Platforms card) ---
+# Root cause of "not save as mp4": yt-dlp's CapCut extractor labels the
+# stream ext="unknown_video" with no codecs, so the generic path saved
+# "<id>.unknown_video" even though the stream itself is an MP4. This
+# route parses the public template page itself, then guarantees the
+# finished file really is H.264+AAC MP4 (faststart) before saving.
+_CAPCUT_FAIL = ("Couldn't read that CapCut template — it may be private, "
+                "removed, or region-blocked. Paste a public CapCut "
+                "template link 🎬")
+_CAPCUT_PAGE_HOSTS = ("capcut.com", "capcutshare.com")
+_CAPCUT_STREAM_HOSTS = ("capcut.com", "capcutshare.com", "capcutcdn.com",
+                        "capcutcdn-us.com", "ibyteimg.com")
+
+
+def is_capcut_url(url: str) -> bool:
+    host = _host_of(url)
+    return any(host == h or host.endswith("." + h)
+               for h in _CAPCUT_PAGE_HOSTS)
+
+
+def _capcut_host_ok(url: str, hosts) -> bool:
+    host = _host_of(url)
+    return any(host == h or host.endswith("." + h) for h in hosts)
+
+
+class _CapcutRedirect(urllib.request.HTTPRedirectHandler):
+    """Follow redirects only inside CapCut domains (SSRF-checked)."""
+    hosts = _CAPCUT_PAGE_HOSTS
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        downloader.validate_public_url(newurl)
+        if not _capcut_host_ok(newurl, self.hosts):
+            raise DownloadError(_CAPCUT_FAIL)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def _capcut_page(url: str):
+    """(final_url, html) for a template page; allowlist + SSRF per hop."""
+    downloader.validate_public_url(url)
+    if not _capcut_host_ok(url, _CAPCUT_PAGE_HOSTS):
+        raise DownloadError(_CAPCUT_FAIL)
+    headers = dict(_MUSIC_UA)
+    headers["Accept-Language"] = "en-US,en;q=0.9"
+    req = urllib.request.Request(url, headers=headers)
+    opener = urllib.request.build_opener(_CapcutRedirect())
+    try:
+        with opener.open(req, timeout=20) as r:
+            raw = r.read(3_000_001)[:3_000_000]
+            return r.geturl(), raw.decode("utf-8", "ignore")
+    except DownloadError:
+        raise
+    except Exception:
+        raise DownloadError(_CAPCUT_FAIL)
+
+
+def _meta_content(page: str, key: str) -> str:
+    m = re.search(rf'<meta[^>]+(?:property|name)="{re.escape(key)}"'
+                  rf'[^>]+content="([^"]*)"', page) or re.search(
+        rf'<meta[^>]+content="([^"]*)"[^>]+(?:property|name)='
+        rf'"{re.escape(key)}"', page)
+    return _html.unescape(m.group(1)).strip() if m else ""
+
+
+def _capcut_duration(value):
+    """JSON-LD duration: milliseconds int, seconds, or ISO-8601 PT.."""
+    if value is None:
+        return None
+    if isinstance(value, str):
+        m = re.fullmatch(r"PT(?:(\d+)H)?(?:(\d+)M)?([\d.]+)?S?", value.strip())
+        if m:
+            secs = (int(m.group(1) or 0) * 3600 + int(m.group(2) or 0) * 60
+                    + float(m.group(3) or 0))
+            return secs or None
+        value = re.sub(r"[^\d.]", "", value)
+        if not value:
+            return None
+    try:
+        num = float(value)
+    except (TypeError, ValueError):
+        return None
+    if num > 1000:  # CapCut JSON-LD reports milliseconds
+        num /= 1000.0
+    return num if num > 0 else None
+
+
+def _capcut_video_score(u: str) -> int:
+    low = u.lower()
+    score = 0
+    if "mime_type=video_mp4" in low:
+        score += 4
+    if any(k in low for k in ("h264", "avc1", "avc")):
+        score += 6
+    if any(k in low for k in ("hevc", "h265", "bytevc", "av1", "vp9")):
+        score -= 6
+    for res, pts in (("1080", 3), ("720", 2), ("540", 1), ("360", 0)):
+        if res in low:
+            score += pts
+            break
+    return score
+
+
+def _capcut_embedded_videos(page: str) -> list:
+    """Fallback: capcutcdn video URLs inside embedded JSON/page text.
+    Only used when JSON-LD + og:video are missing, since a template
+    page also mentions related templates."""
+    text = (page.replace("\\u0026", "&").replace("\\/", "/")
+            .replace("&amp;", "&"))
+    found = []
+    for u in re.findall(r'https?://[^\s"\'<>\\]+', text):
+        u = u.rstrip(").,;]")
+        host = _host_of(u)
+        if "capcutcdn" not in host:
+            continue
+        if "mime_type=video" in u or "/video/" in u:
+            if u not in found:
+                found.append(u)
+    return sorted(found, key=_capcut_video_score, reverse=True)
+
+
+def _find_video_object(node):
+    if isinstance(node, dict):
+        if node.get("@type") == "VideoObject" and node.get("contentUrl"):
+            return node
+        for v in node.values():
+            hit = _find_video_object(v)
+            if hit:
+                return hit
+    elif isinstance(node, list):
+        for v in node:
+            hit = _find_video_object(v)
+            if hit:
+                return hit
+    return None
+
+
+def capcut_probe(url: str) -> dict:
+    """Public template metadata + direct stream URL (fresh each call,
+    signed CDN URLs expire)."""
+    final, page = _capcut_page(url)
+    info = {"platform": "CapCut", "title": "", "uploader": "",
+            "duration": None, "thumbnail": None, "stream": None,
+            "width": None, "height": None}
+    # 1) JSON-LD VideoObject — authoritative for this template.
+    for block in re.findall(
+            r'<script[^>]+application/ld\+json[^>]*>(.*?)</script>',
+            page, re.S):
+        try:
+            video = _find_video_object(_json.loads(block.strip()))
+        except Exception:
+            video = None
+        if not video:
+            continue
+        info["stream"] = str(video.get("contentUrl") or "") or None
+        info["title"] = _clean_music(video.get("name"))
+        thumb = video.get("thumbnailUrl") or video.get("thumbnail")
+        if isinstance(thumb, list):
+            thumb = thumb[0] if thumb else None
+        info["thumbnail"] = thumb or None
+        info["duration"] = _capcut_duration(video.get("duration"))
+        info["width"] = video.get("width")
+        info["height"] = video.get("height")
+        creator = video.get("creator") or video.get("author") or {}
+        if isinstance(creator, dict):
+            info["uploader"] = _clean_music(creator.get("name"))
+        break
+    # 1b) Embedded VideoObject JSON (the ld+json tag itself is a stub;
+    # the full object with contentUrl/duration/creator sits in page JSON).
+    if not info["stream"] or not info["duration"]:
+        m = re.search(r'"contentUrl"\s*:\s*"([^"]+)"', page)
+        if m:
+            seg = page[max(0, m.start() - 2000):m.start() + 2000]
+            if not info["stream"]:
+                try:
+                    info["stream"] = _json.loads(f'"{m.group(1)}"')
+                except Exception:
+                    info["stream"] = m.group(1).replace("\\/", "/")
+            if not info["duration"]:
+                dm = re.search(r'"duration"\s*:\s*(\d+)', seg)
+                if dm:
+                    info["duration"] = _capcut_duration(dm.group(1))
+            for key in ("width", "height"):
+                if not info[key]:
+                    km = re.search(rf'"{key}"\s*:\s*(\d+)', seg)
+                    if km:
+                        info[key] = int(km.group(1))
+            if not info["uploader"]:
+                cm = re.search(r'"creator"\s*:\s*\{\s*"name"\s*:\s*"([^"]*)"',
+                               seg)
+                if cm:
+                    try:
+                        info["uploader"] = _clean_music(
+                            _json.loads(f'"{cm.group(1)}"'))
+                    except Exception:
+                        info["uploader"] = _clean_music(cm.group(1))
+    # 2) OpenGraph / Twitter player.
+    if not info["stream"]:
+        info["stream"] = (_meta_content(page, "og:video:url")
+                          or _meta_content(page, "og:video")
+                          or _meta_content(page, "og:video:secure_url")
+                          or _meta_content(page, "twitter:player:stream")
+                          or None)
+    if not info["title"]:
+        info["title"] = _clean_music(_meta_content(page, "og:title")
+                                     or _meta_content(page, "twitter:title"))
+    if not info["thumbnail"]:
+        info["thumbnail"] = (_meta_content(page, "og:image")
+                             or _meta_content(page, "twitter:image") or None)
+    if not info["duration"]:
+        info["duration"] = _capcut_duration(
+            _meta_content(page, "og:video:duration"))
+    if not info["uploader"]:
+        desc = _meta_content(page, "og:description")
+        m = re.search(r"Check out (.+?)(?:’s|'s) template", desc)
+        if m:
+            info["uploader"] = _clean_music(m.group(1))
+    # 3) Embedded JSON scan, then yt-dlp's CapCut extractor as last resort.
+    if not info["stream"]:
+        embedded = _capcut_embedded_videos(page)
+        if embedded:
+            info["stream"] = embedded[0]
+    if not info["stream"]:
+        try:
+            yinfo = downloader.probe(final)
+            info["stream"] = yinfo.get("url") or None
+            info["title"] = info["title"] or _clean_music(yinfo.get("title"))
+            info["thumbnail"] = info["thumbnail"] or yinfo.get("thumbnail")
+            info["duration"] = info["duration"] or yinfo.get("duration")
+        except Exception:
+            pass
+    if not info["stream"] or not str(info["stream"]).startswith(
+            ("http://", "https://")):
+        raise DownloadError(_CAPCUT_FAIL)
+    downloader.validate_public_url(info["stream"])
+    title = re.sub(r"^CapCut template:\s*", "", info["title"] or "",
+                   flags=re.I)
+    title = re.sub(r"\s*\(\d+\)\s*$", "", title).strip()
+    info["title"] = title or "CapCut template"
+    if info["duration"] and info["duration"] > MAX_DURATION_SEC:
+        raise DownloadError(
+            f"Too long — max {MAX_DURATION_SEC // 60} minutes.")
+    return info
+
+
+def _capcut_options(info: dict) -> list:
+    label = "⚡ MP4"
+    w, h = info.get("width"), info.get("height")
+    if w and h:
+        label += f" · {w}×{h}"
+    return [{"value": "best", "label": label},
+            {"value": "audio", "label": "🎧 MP3 audio"}]
+
+
+def _probe_streams(path: Path) -> dict:
+    """Container/codecs via ffprobe if present, else parse ffmpeg -i
+    (Railway image bundles ffmpeg only, no ffprobe)."""
+    import subprocess
+    import media_tools
+    out = {"format": "", "vcodec": None, "acodec": None, "pix_fmt": "",
+           "duration": None, "width": None, "height": None}
+    probe = media_tools.ffprobe_path()
+    if probe:
+        try:
+            r = subprocess.run(
+                [probe, "-v", "error", "-show_entries",
+                 "stream=codec_type,codec_name,pix_fmt,width,height",
+                 "-show_entries", "format=format_name,duration",
+                 "-of", "json", str(path)],
+                capture_output=True, text=True, timeout=30)
+            data = _json.loads(r.stdout or "{}")
+            fmt = data.get("format") or {}
+            out["format"] = fmt.get("format_name") or ""
+            if fmt.get("duration"):
+                out["duration"] = float(fmt["duration"])
+            for s in data.get("streams") or []:
+                if s.get("codec_type") == "video" and not out["vcodec"]:
+                    out.update(vcodec=s.get("codec_name"),
+                               pix_fmt=s.get("pix_fmt") or "",
+                               width=s.get("width"), height=s.get("height"))
+                elif s.get("codec_type") == "audio" and not out["acodec"]:
+                    out["acodec"] = s.get("codec_name")
+            if out["vcodec"] or out["acodec"]:
+                return out
+        except Exception:
+            pass
+    ffmpeg = media_tools.ffmpeg_path()
+    if not ffmpeg:
+        return out
+    try:
+        err = subprocess.run([ffmpeg, "-i", str(path)],
+                             capture_output=True, text=True,
+                             timeout=30).stderr
+    except Exception:
+        return out
+    m = re.search(r"Input #0, ([^,]+(?:,[^,]+)*), from", err)
+    if m:
+        out["format"] = m.group(1)
+    m = re.search(r"Duration: (\d+):(\d+):([\d.]+)", err)
+    if m:
+        out["duration"] = (int(m.group(1)) * 3600 + int(m.group(2)) * 60
+                           + float(m.group(3)))
+    m = re.search(r"Stream #\d+:\d+.*?: Video: (\w+)[^,]*, (\w+)[^,]*, "
+                  r"(\d+)x(\d+)", err)
+    if m:
+        out.update(vcodec=m.group(1), pix_fmt=m.group(2),
+                   width=int(m.group(3)), height=int(m.group(4)))
+    m = re.search(r"Stream #\d+:\d+.*?: Audio: (\w+)", err)
+    if m:
+        out["acodec"] = m.group(1)
+    return out
+
+
+def _run_ffmpeg(cmd: list, state: dict, duration=None,
+                stage: str = "Converting to MP4") -> bool:
+    """ffmpeg with progress % (time= vs duration) + cancel support."""
+    import subprocess
+    state.update(stage=stage, pct=None)
+    try:
+        proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL,
+                                stderr=subprocess.PIPE, text=True)
+    except Exception:
+        return False
+    deadline = time.time() + max(600, int((duration or 60) * 20))
+    tail = ""
+    try:
+        while True:
+            line = proc.stderr.readline()
+            if not line:
+                break
+            tail = (tail + line)[-2000:]
+            if state.get("cancelled"):
+                proc.kill()
+                raise DownloadCancelled()
+            if time.time() > deadline:
+                proc.kill()
+                return False
+            m = re.search(r"time=(\d+):(\d+):([\d.]+)", line)
+            if m and duration:
+                done = (int(m.group(1)) * 3600 + int(m.group(2)) * 60
+                        + float(m.group(3)))
+                state.update(pct=min(99.0, done / duration * 100))
+    finally:
+        try:
+            proc.wait(timeout=10)
+        except Exception:
+            proc.kill()
+    return proc.returncode == 0
+
+
+def _ensure_mp4(path: Path, out_dir: Path, title: str, state: dict) -> Path:
+    """Guarantee a real H.264+AAC MP4 (faststart) named <title>.mp4.
+    Already-good files are remuxed (copy); HEVC/VP9/AV1/webm/mov/mkv
+    or odd pixel formats are transcoded. Returns the MP4 path, or the
+    original path when it is not a video at all."""
+    import media_tools
+    info = _probe_streams(path)
+    if not info["vcodec"]:
+        return path
+    safe = re.sub(r'[\\/:*?"<>|]+', " ", title or path.stem)
+    safe = re.sub(r"\s+", " ", safe).strip(" .-")[:100].strip(" .-")
+    final = out_dir / f"{safe or 'video'}.mp4"
+    if (final == path and info["vcodec"] == "h264"
+            and info["pix_fmt"] in ("yuv420p", "yuvj420p", "")
+            and info["acodec"] in ("aac", "mp3", None)):
+        return path
+    ffmpeg = media_tools.ffmpeg_path()
+    if not ffmpeg:
+        # No converter: at least name an MP4-container file .mp4.
+        if "mp4" in info["format"] and final != path:
+            path.replace(final)
+            return final
+        return path
+    tmp = out_dir / "_ensure_mp4_tmp.mp4"
+    tmp.unlink(missing_ok=True)
+    good_video = (info["vcodec"] == "h264"
+                  and info["pix_fmt"] in ("yuv420p", "yuvj420p", ""))
+    good_audio = info["acodec"] in ("aac", "mp3", None)
+    attempts = []
+    if good_video and good_audio:
+        attempts.append(["-map", "0:v:0", "-map", "0:a:0?",
+                         "-c", "copy"])
+    elif good_video:
+        attempts.append(["-map", "0:v:0", "-map", "0:a:0?",
+                         "-c:v", "copy", "-c:a", "aac", "-b:a", "160k"])
+    attempts.append(["-map", "0:v:0", "-map", "0:a:0?",
+                     "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2",
+                     "-c:v", "libx264", "-preset", "veryfast",
+                     "-crf", "20", "-pix_fmt", "yuv420p",
+                     "-c:a", "aac", "-b:a", "160k"])
+    for args in attempts:
+        cmd = [ffmpeg, "-y", "-fflags", "+genpts", "-i", str(path),
+               *args, "-movflags", "+faststart", str(tmp)]
+        if (_run_ffmpeg(cmd, state, info["duration"])
+                and tmp.exists() and tmp.stat().st_size > 1000):
+            check = _probe_streams(tmp)
+            if check["vcodec"] == "h264" and check["acodec"] in (
+                    "aac", "mp3", None):
+                if final.exists() and final != path:
+                    final.unlink()
+                tmp.replace(final)
+                if path != final:
+                    path.unlink(missing_ok=True)
+                return final
+        tmp.unlink(missing_ok=True)
+        if state.get("cancelled"):
+            raise DownloadCancelled()
+    raise DownloadError("Couldn't convert that video to MP4 — try again 🎬")
+
+
+def _capcut_stream_download(stream: str, dest: Path, state: dict) -> Path:
+    """Chunked stream fetch with progress, resume-on-drop, size cap."""
+    downloader.validate_public_url(stream)
+    if not _capcut_host_ok(stream, _CAPCUT_STREAM_HOSTS):
+        raise DownloadError(_CAPCUT_FAIL)
+    cap = MAX_FILE_MB * 1024 * 1024
+    headers = dict(_MUSIC_UA)
+    headers["Referer"] = "https://www.capcut.com/"
+    state.update(stage="Downloading", pct=None, downloaded=0, total=0,
+                 speed=0, eta=None)
+    last_err = None
+    for _attempt in range(3):
+        done = dest.stat().st_size if dest.exists() else 0
+        req_headers = dict(headers)
+        if done:
+            req_headers["Range"] = f"bytes={done}-"
+        req = urllib.request.Request(stream, headers=req_headers)
+        handler = _CapcutRedirect()
+        handler.hosts = _CAPCUT_STREAM_HOSTS
+        opener = urllib.request.build_opener(handler)
+        try:
+            with opener.open(req, timeout=30) as r:
+                if done and r.status != 206:
+                    done = 0  # server ignored Range; start over
+                total = 0
+                crange = r.headers.get("Content-Range") or ""
+                m = re.search(r"/(\d+)\s*$", crange)
+                if m:
+                    total = int(m.group(1))
+                elif r.headers.get("Content-Length"):
+                    total = done + int(r.headers["Content-Length"])
+                if total > cap:
+                    raise DownloadError(
+                        f"File is over {MAX_FILE_MB} MB — pick a lower "
+                        "quality.")
+                started, start_done = time.time(), done
+                with open(dest, "ab" if done else "wb") as fh:
+                    while True:
+                        if state.get("cancelled"):
+                            raise DownloadCancelled()
+                        chunk = r.read(256 * 1024)
+                        if not chunk:
+                            break
+                        fh.write(chunk)
+                        done += len(chunk)
+                        if done > cap:
+                            raise DownloadError(
+                                f"File is over {MAX_FILE_MB} MB — pick a "
+                                "lower quality.")
+                        elapsed = max(0.1, time.time() - started)
+                        speed = (done - start_done) / elapsed
+                        state.update(
+                            stage="Downloading", downloaded=done,
+                            total=total, speed=speed,
+                            pct=(done / total * 100) if total else None,
+                            eta=((total - done) / speed
+                                 if total and speed else None))
+            if total and done < total:
+                last_err = DownloadError("incomplete")
+                continue  # resume with Range
+            if done > 1000:
+                return dest
+            last_err = DownloadError("empty")
+        except (DownloadCancelled, DownloadError):
+            raise
+        except Exception as e:  # network drop: resume, then give up
+            last_err = e
+            if state.get("cancelled"):
+                raise DownloadCancelled()
+    raise DownloadError(
+        "Couldn't download that CapCut video — try again in a minute 🎬")
+
+
+def capcut_download(url: str, quality: str, out_dir: Path,
+                    state: dict) -> Path:
+    out_dir.mkdir(parents=True, exist_ok=True)
+    state.update(stage="Reading CapCut template", pct=None)
+    info = capcut_probe(url)  # fresh signed stream URL
+    if state.get("cancelled"):
+        raise DownloadCancelled()
+    raw = out_dir / "_capcut_source.bin"
+    _capcut_stream_download(info["stream"], raw, state)
+    if quality == "audio":
+        import media_tools
+        streams = _probe_streams(raw)
+        if not streams["acodec"]:
+            raw.unlink(missing_ok=True)
+            raise DownloadError("That CapCut template has no audio 🎬")
+        safe = re.sub(r'[\\/:*?"<>|]+', " ", info["title"])
+        safe = re.sub(r"\s+", " ", safe).strip(" .-")[:100].strip(" .-")
+        final = out_dir / f"{safe or 'CapCut template'}.mp3"
+        tmp = out_dir / "_capcut_audio_tmp.mp3"
+        cmd = [media_tools.require_ffmpeg(), "-y", "-i", str(raw),
+               "-vn", "-codec:a", "libmp3lame", "-b:a", "320k", str(tmp)]
+        ok = _run_ffmpeg(cmd, state, streams["duration"],
+                         stage="Converting to MP3")
+        raw.unlink(missing_ok=True)
+        if not ok or not tmp.exists() or tmp.stat().st_size <= 1000:
+            tmp.unlink(missing_ok=True)
+            raise DownloadError("Couldn't make MP3 from that template 🎬")
+        tmp.replace(final)
+        state.update(stage="Done", pct=100)
+        return final
+    path = _ensure_mp4(raw, out_dir, info["title"], state)
+    if path == raw:  # probe saw no video stream: not a real template
+        raw.unlink(missing_ok=True)
+        raise DownloadError(_CAPCUT_FAIL)
+    state.update(stage="Done", pct=100)
+    return path
+
+
 # --- Google Docs / Drive (public links only) ---
 GOOGLE_RE = re.compile(
     r"https?://(docs|drive)\.google\.com/(document|spreadsheets|presentation|forms|drawings|file)/d/([\w-]{10,})"
@@ -1264,6 +1785,21 @@ async def api_probe(request: web.Request) -> web.Response:
             "title": minfo["title"], "uploader": minfo["uploader"],
             "duration": mdur, "thumbnail": minfo.get("thumbnail"),
             "options": _music_options(minfo)})
+    if is_capcut_url(url):
+        try:
+            downloader.validate_public_url(url)
+            cinfo = await asyncio.wait_for(
+                asyncio.to_thread(capcut_probe, url), timeout=60)
+        except DownloadError as e:
+            return web.json_response({"error": str(e)}, status=400)
+        except asyncio.TimeoutError:
+            return web.json_response({"error": "That link took too long to read. Try again."}, status=504)
+        return web.json_response({
+            "url": url, "platform": "CapCut",
+            "title": cinfo["title"], "uploader": cinfo["uploader"],
+            "duration": cinfo["duration"],
+            "thumbnail": cinfo.get("thumbnail"),
+            "options": _capcut_options(cinfo)})
     try:
         downloader.validate_public_url(url)
         info = await asyncio.wait_for(asyncio.to_thread(downloader.probe, url), timeout=60)
@@ -1310,12 +1846,21 @@ async def run_job(job_id: str, url: str, quality: str) -> None:
             try:
                 if is_music_url(url) and quality in ("mmp3", "mart", "mzip"):
                     path = await asyncio.to_thread(music_download, url, quality, out_dir, state)
+                elif is_capcut_url(url):
+                    path = await asyncio.to_thread(capcut_download, url, quality, out_dir, state)
                 elif parse_google(url):
                     path = await asyncio.to_thread(google_download, url, quality, out_dir, state)
                 else:
                     path = await asyncio.to_thread(downloader.download, url, quality, out_dir, state)
+                    if quality != "audio" and path.suffix.lower() not in (
+                            ".mp3", ".jpg", ".jpeg",
+                            ".png", ".webp", ".gif", ".zip"):
+                        # .webm/.mov/.unknown_video, or HEVC inside .mp4:
+                        # save as real H.264 MP4 (no-op when already good)
+                        path = await asyncio.to_thread(
+                            _ensure_mp4, path, out_dir, path.stem, state)
             except DownloadError:
-                if is_music_url(url) or not downloader.gallery_candidate(url):
+                if is_music_url(url) or is_capcut_url(url) or not downloader.gallery_candidate(url):
                     raise
                 files = await asyncio.to_thread(downloader.gallery_download, url, out_dir, state)
                 path = files[0]
