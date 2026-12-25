@@ -174,30 +174,59 @@ function hideProgress(){
 }
 function readClipboard(){
   return new Promise(resolve=>{
-    let done=false;
-    const finish=t=>{ if(!done && t && t.trim()){ done=true; resolve(t.trim()); } };
+    let done=false, tgAnswered=false;
+    const finish=t=>{ if(!done && t && String(t).trim()){ done=true; resolve(String(t).trim()); } };
     const giveUp=()=>{ if(!done){ done=true; resolve(""); } };
-    /* Telegram clipboard first; give the permission prompt time to answer */
+    const webClipboard=()=>{
+      if(navigator.clipboard && navigator.clipboard.readText)
+        navigator.clipboard.readText().then(finish).catch(()=>{});
+    };
     if(tg && tg.readTextFromClipboard){
-      try{ tg.readTextFromClipboard(finish); }catch(e){}
-      setTimeout(()=>{
-        if(done) return;
-        if(navigator.clipboard && navigator.clipboard.readText)
-          navigator.clipboard.readText().then(finish).catch(()=>{});
-        try{ tg.readTextFromClipboard(finish); }catch(e){}
-      },2500);
-    }else if(navigator.clipboard && navigator.clipboard.readText){
-      navigator.clipboard.readText().then(finish).catch(()=>{});
-    }
-    setTimeout(giveUp,8000);
+      /* Telegram may return null on deny — then fall back immediately,
+         don't sit waiting the full timeout */
+      try{ tg.readTextFromClipboard(t=>{
+        tgAnswered=true;
+        if(t && String(t).trim()) finish(t); else webClipboard();
+      }); }catch(e){ webClipboard(); }
+      /* if Telegram never answers (permission prompt ignored), try web too */
+      setTimeout(()=>{ if(!done && !tgAnswered) webClipboard(); },3000);
+    }else webClipboard();
+    setTimeout(giveUp,6000);
   });
 }
-function extractLink(text){
-  const m=(text||"").match(/(https?:\/\/\S+|www\.\S+|[a-z0-9-]+\.[a-z]{2,}\/\S*)/i);
-  if(!m) return null;
-  let u=m[0].replace(/[),.\]}>"']+$/,"");
+/* Copied share text often wraps the real link in words, hashtags, a second
+   profile link, or trailing punctuation. Find every link, clean each one,
+   and prefer a known downloadable platform over a random first match. */
+const KNOWN_HOSTS=["youtube.com","youtu.be","tiktok.com","instagram.com",
+ "facebook.com","fb.watch","x.com","twitter.com","pinterest.","pin.it",
+ "snapchat.com","reddit.com","redd.it","twitch.tv","vimeo.com",
+ "soundcloud.com","spotify.com","music.apple.com","drive.google.com",
+ "docs.google.com","t.me","telegram.me","dailymotion.com","likee.video",
+ "kwai.com","bilibili.com","rumble.com","streamable.com","imgur.com"];
+function cleanLink(u){
+  u=u.replace(/&amp;/gi,"&").replace(/[\u200B-\u200D\uFEFF]/g,"");
+  /* strip wrapping punctuation, but keep balanced ) inside the link */
+  while(/[),.\]}>"'»›|]+$/.test(u)){
+    if(u.endsWith(")") && (u.split("(").length-1) >= (u.split(")").length-1)) break;
+    u=u.slice(0,-1);
+  }
+  u=u.replace(/^[(\[<{"'«‹|]+/,"");
   if(!/^https?:\/\//i.test(u)) u="https://"+u;
-  return u;
+  try{
+    const p=new URL(u);
+    if(!p.hostname.includes(".")) return null;
+    /* drop share-tracking noise that breaks some extractors */
+    ["igsh","igshid","si","feature","fbclid","gclid","_t","_r"].forEach(k=>p.searchParams.delete(k));
+    return p.toString();
+  }catch(e){ return null; }
+}
+function extractLink(text){
+  const raw=String(text||"").replace(/\s+/g," ");
+  const found=raw.match(/(https?:\/\/[^\s<>"']+|www\.[^\s<>"']+|(?:[a-z0-9-]+\.)+(?:com|net|org|io|me|tv|co|be|it|ly|gl|app|video|watch|gg|cc|to|in|pk|uk|de|fr|es|ru|jp|kr|cn|br|au|ca|info|site|online|link|live|stream|media|xyz|top|club|fun|one|pro|dev|page|social|tube|fm|am|fm|sh|st|so|su|mobi|name|biz|ws|bz|ag|sc|vg|tc|gs|ms|bz)(?:\/[^\s<>"']*)?)/gi)||[];
+  const links=[...new Set(found.map(cleanLink).filter(Boolean))];
+  if(!links.length) return null;
+  const known=links.find(u=>KNOWN_HOSTS.some(h=>new URL(u).hostname.includes(h)));
+  return known||links[0];
 }
 async function tapDownload(){
   if(busy) return;
@@ -206,7 +235,9 @@ async function tapDownload(){
   try{ tg && tg.HapticFeedback.impactOccurred("light"); }catch(e){}
   setProgress(2,"Reading clipboard — allow paste if asked");
   const link=extractLink(await readClipboard());
-  if(link){ busy=false; download(link); }
+  if(link){ busy=false;
+    try{ setProgress(4,"Link found: "+new URL(link).hostname.replace(/^www\./,"")); }catch(e){}
+    download(link); }
   else{
     busy=false;
     setProgress(0,"No link found — copy a link, then tap the black hole");
@@ -214,6 +245,13 @@ async function tapDownload(){
   }
 }
 $("stage").addEventListener("click",tapDownload);
+/* Long-press paste anywhere also works if clipboard read is denied */
+document.addEventListener("paste",e=>{
+  if(busy||!PASS) return;
+  const t=(e.clipboardData&&e.clipboardData.getData("text"))||"";
+  const link=extractLink(t);
+  if(link){ e.preventDefault(); download(link); }
+});
 async function download(url){
   busy=true; setProgress(5,"Reading link");
   try{
