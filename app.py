@@ -1276,6 +1276,57 @@ def _capcut_options(info: dict) -> list:
             {"value": "audio", "label": "🎧 MP3 audio"}]
 
 
+def _mp4_magic(path: Path) -> tuple:
+    """(is_mp4_container, brand, head_hex). ISO-BMFF: size(4) 'ftyp'
+    brand(4) at offset 4. Brands: isom/iso2/avc1/mp41/mp42/M4V /dash…
+    QuickTime 'qt  ' is MOV, not MP4 — excluded. This is the ground
+    truth when ffmpeg probing fails on Railway: downloaded CapCut
+    bytes that are really MP4 must never be thrown away."""
+    try:
+        with open(path, "rb") as fh:
+            head = fh.read(16)
+    except Exception:
+        return (False, "", "")
+    brand = head[8:12].decode("latin1", "replace") if len(head) >= 12 else ""
+    ok = len(head) >= 12 and head[4:8] == b"ftyp" and brand != "qt  "
+    return (ok, brand, head.hex())
+
+
+def _parse_ffmpeg_stderr(err: str, out: dict) -> dict:
+    """Parse `ffmpeg -hide_banner -i` stderr variants across builds
+    (system vs imageio-ffmpeg static): stream lines may carry codec
+    tags, language, color metadata between pix_fmt and dimensions,
+    e.g. Stream #0:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661),
+    yuv420p(progressive), tv, bt709, 720x1280, 1000 kb/s, 30 fps."""
+    m = re.search(r"Input #0, ([^,]+(?:,[^,]+)*), from", err or "")
+    if m:
+        out["format"] = m.group(1)
+    m = re.search(r"Duration: (\d+):(\d+):([\d.]+)", err or "")
+    if m:
+        out["duration"] = (int(m.group(1)) * 3600 + int(m.group(2)) * 60
+                           + float(m.group(3)))
+    for line in (err or "").splitlines():
+        if "Video:" in line and not out["vcodec"]:
+            vm = re.search(r"Video:\s*([A-Za-z0-9_]+)", line)
+            if vm:
+                out["vcodec"] = vm.group(1).lower()
+                rest = line[vm.end():]
+                # pix_fmt = first bare token after codec parentheticals
+                pm = re.search(r",\s*([a-z][a-z0-9_]*)(?:\([^)]*\))?\s*,",
+                               rest)
+                if pm:
+                    out["pix_fmt"] = pm.group(1)
+                dm = re.search(r"\b(\d{2,5})x(\d{2,5})\b", rest)
+                if dm:
+                    out["width"] = int(dm.group(1))
+                    out["height"] = int(dm.group(2))
+        elif "Audio:" in line and not out["acodec"]:
+            am = re.search(r"Audio:\s*([A-Za-z0-9_]+)", line)
+            if am:
+                out["acodec"] = am.group(1).lower()
+    return out
+
+
 def _probe_streams(path: Path) -> dict:
     """Container/codecs via ffprobe if present, else parse ffmpeg -i
     (Railway image bundles ffmpeg only, no ffprobe)."""
@@ -1312,27 +1363,14 @@ def _probe_streams(path: Path) -> dict:
     if not ffmpeg:
         return out
     try:
-        err = subprocess.run([ffmpeg, "-i", str(path)],
+        err = subprocess.run([ffmpeg, "-hide_banner", "-i", str(path)],
                              capture_output=True, text=True,
                              timeout=30).stderr
-    except Exception:
+    except Exception as e:
+        print(f"[probe] ffmpeg -i failed {type(e).__name__}: {e}",
+              flush=True)
         return out
-    m = re.search(r"Input #0, ([^,]+(?:,[^,]+)*), from", err)
-    if m:
-        out["format"] = m.group(1)
-    m = re.search(r"Duration: (\d+):(\d+):([\d.]+)", err)
-    if m:
-        out["duration"] = (int(m.group(1)) * 3600 + int(m.group(2)) * 60
-                           + float(m.group(3)))
-    m = re.search(r"Stream #\d+:\d+.*?: Video: (\w+)[^,]*, (\w+)[^,]*, "
-                  r"(\d+)x(\d+)", err)
-    if m:
-        out.update(vcodec=m.group(1), pix_fmt=m.group(2),
-                   width=int(m.group(3)), height=int(m.group(4)))
-    m = re.search(r"Stream #\d+:\d+.*?: Audio: (\w+)", err)
-    if m:
-        out["acodec"] = m.group(1)
-    return out
+    return _parse_ffmpeg_stderr(err, out)
 
 
 def _run_ffmpeg(cmd: list, state: dict, duration=None,
@@ -1369,21 +1407,42 @@ def _run_ffmpeg(cmd: list, state: dict, duration=None,
             proc.wait(timeout=10)
         except Exception:
             proc.kill()
+    state["_ffmpeg_tail"] = tail[-500:]
     return proc.returncode == 0
+
+
+def _deliver_as_mp4(path: Path, final: Path) -> Path:
+    if final == path:
+        return path
+    final.unlink(missing_ok=True)
+    path.replace(final)
+    return final
 
 
 def _ensure_mp4(path: Path, out_dir: Path, title: str, state: dict) -> Path:
     """Guarantee a real H.264+AAC MP4 (faststart) named <title>.mp4.
     Already-good files are remuxed (copy); HEVC/VP9/AV1/webm/mov/mkv
     or odd pixel formats are transcoded. Returns the MP4 path, or the
-    original path when it is not a video at all."""
+    original path when it is not a video at all.
+
+    NEVER fail after bytes are downloaded when the file is actually
+    an MP4 container (ftyp magic): probe misses and remux/transcode
+    failures on Railway deliver the source renamed <title>.mp4."""
     import media_tools
-    info = _probe_streams(path)
-    if not info["vcodec"]:
-        return path
     safe = re.sub(r'[\\/:*?"<>|]+', " ", title or path.stem)
     safe = re.sub(r"\s+", " ", safe).strip(" .-")[:100].strip(" .-")
     final = out_dir / f"{safe or 'video'}.mp4"
+    is_mp4, brand, head_hex = _mp4_magic(path)
+    info = _probe_streams(path)
+    if not info["vcodec"]:
+        if is_mp4:
+            print(f"[ensure_mp4] probe saw no vcodec but ftyp brand="
+                  f"{brand!r} head={head_hex} probe={info} "
+                  f"ffmpeg={media_tools.ffmpeg_path()!r} "
+                  f"exists={bool(media_tools.ffmpeg_path() and Path(media_tools.ffmpeg_path()).exists())}; "
+                  "delivering source as .mp4", flush=True)
+            return _deliver_as_mp4(path, final)
+        return path
     if (final == path and info["vcodec"] == "h264"
             and info["pix_fmt"] in ("yuv420p", "yuvj420p", "")
             and info["acodec"] in ("aac", "mp3", None)):
@@ -1391,9 +1450,8 @@ def _ensure_mp4(path: Path, out_dir: Path, title: str, state: dict) -> Path:
     ffmpeg = media_tools.ffmpeg_path()
     if not ffmpeg:
         # No converter: at least name an MP4-container file .mp4.
-        if "mp4" in info["format"] and final != path:
-            path.replace(final)
-            return final
+        if is_mp4 or "mp4" in info["format"]:
+            return _deliver_as_mp4(path, final)
         return path
     tmp = out_dir / "_ensure_mp4_tmp.mp4"
     tmp.unlink(missing_ok=True)
@@ -1418,17 +1476,32 @@ def _ensure_mp4(path: Path, out_dir: Path, title: str, state: dict) -> Path:
         if (_run_ffmpeg(cmd, state, info["duration"])
                 and tmp.exists() and tmp.stat().st_size > 1000):
             check = _probe_streams(tmp)
-            if check["vcodec"] == "h264" and check["acodec"] in (
-                    "aac", "mp3", None):
+            tmp_mp4, tmp_brand, _ = _mp4_magic(tmp)
+            # Accept verified H.264, or an MP4-container output whose
+            # probe came back empty (broken probe must not discard a
+            # successful remux). Reject only a positively-wrong codec.
+            if tmp_mp4 and (check["vcodec"] in ("h264", None)
+                            and check["acodec"] in ("aac", "mp3", None)):
+                if not check["vcodec"]:
+                    print(f"[ensure_mp4] remux ok, probe empty, ftyp "
+                          f"brand={tmp_brand!r}; delivering", flush=True)
                 if final.exists() and final != path:
                     final.unlink()
                 tmp.replace(final)
                 if path != final:
                     path.unlink(missing_ok=True)
                 return final
+            print(f"[ensure_mp4] attempt output rejected "
+                  f"check={check} ftyp={tmp_mp4}", flush=True)
         tmp.unlink(missing_ok=True)
         if state.get("cancelled"):
             raise DownloadCancelled()
+    if is_mp4:
+        print(f"[ensure_mp4] conversion failed but source is MP4 "
+              f"brand={brand!r} head={head_hex} probe={info} "
+              f"ffmpeg_tail={state.get('_ffmpeg_tail', '')[-300:]!r}; "
+              "delivering source as .mp4", flush=True)
+        return _deliver_as_mp4(path, final)
     raise DownloadError("Couldn't convert that video to MP4 — try again 🎬")
 
 
@@ -1554,18 +1627,36 @@ def capcut_download(url: str, quality: str, out_dir: Path,
         if state.get("cancelled"):
             raise DownloadCancelled()
         print(f"[capcut] stream failed cached={bool(info.get('_cached'))} "
-              f"stale={isinstance(e, _CapcutStreamStale)} err={e}; "
-              "fresh probe retry", flush=True)
-        info = capcut_probe(url, fresh=True)
+              f"stale={isinstance(e, _CapcutStreamStale)} "
+              f"err={type(e).__name__}: {e}; fresh probe retry",
+              flush=True)
+        try:
+            info = capcut_probe(url, fresh=True)
+        except DownloadError as pe:
+            # Stream already failed once; a blocked re-probe is a
+            # download failure, not "template unreadable" confusion.
+            print(f"[capcut] fresh probe failed "
+                  f"{type(pe).__name__}: {pe}", flush=True)
+            raise DownloadError(
+                "Couldn't download that CapCut video — try again "
+                "in a minute 🎬")
         raw.unlink(missing_ok=True)
         _capcut_stream_download(info["stream"], raw, state,
                                 referer=info.get("page_url", ""))
+    # Bytes are complete from here: NEVER surface the template-read
+    # error again. Conversion/probe problems fall back to delivering
+    # the downloaded MP4 container as-is.
+    print(f"[capcut] stream complete bytes="
+          f"{raw.stat().st_size if raw.exists() else 0} "
+          f"magic={_mp4_magic(raw)}", flush=True)
     if quality == "audio":
         import media_tools
         streams = _probe_streams(raw)
-        if not streams["acodec"]:
+        if not streams["acodec"] and not _mp4_magic(raw)[0]:
             raw.unlink(missing_ok=True)
             raise DownloadError("That CapCut template has no audio 🎬")
+        # Probe-empty but MP4 container: still try ffmpeg extraction;
+        # only a real conversion failure errors (below).
         safe = re.sub(r'[\\/:*?"<>|]+', " ", info["title"])
         safe = re.sub(r"\s+", " ", safe).strip(" .-")[:100].strip(" .-")
         final = out_dir / f"{safe or 'CapCut template'}.mp3"
@@ -1581,10 +1672,33 @@ def capcut_download(url: str, quality: str, out_dir: Path,
         tmp.replace(final)
         state.update(stage="Done", pct=100)
         return final
-    path = _ensure_mp4(raw, out_dir, info["title"], state)
-    if path == raw:  # probe saw no video stream: not a real template
+    try:
+        path = _ensure_mp4(raw, out_dir, info["title"], state)
+    except DownloadCancelled:
+        raise
+    except Exception as e:
+        print(f"[capcut] ensure_mp4 failed after download "
+              f"{type(e).__name__}: {e} magic={_mp4_magic(raw)}",
+              flush=True)
+        if raw.exists() and raw.stat().st_size > 1000 \
+                and _mp4_magic(raw)[0]:
+            safe = re.sub(r'[\\/:*?"<>|]+', " ", info["title"])
+            safe = re.sub(r"\s+", " ", safe).strip(" .-")[:100]
+            path = _deliver_as_mp4(
+                raw, out_dir / f"{safe or 'CapCut template'}.mp4")
+        else:
+            raise DownloadError(
+                "Couldn't convert that CapCut video to MP4 — "
+                "try again 🎬")
+    if path == raw:
+        # Only reachable when bytes are NOT an MP4 container and no
+        # video stream was probed: genuinely not a template video.
+        print(f"[capcut] downloaded bytes not MP4/video "
+              f"magic={_mp4_magic(raw)}", flush=True)
         raw.unlink(missing_ok=True)
-        raise DownloadError(_CAPCUT_FAIL)
+        raise DownloadError(
+            "That CapCut link didn't give a video file — paste a "
+            "public CapCut template link 🎬")
     state.update(stage="Done", pct=100)
     return path
 
