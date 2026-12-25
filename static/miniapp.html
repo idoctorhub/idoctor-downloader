@@ -72,6 +72,20 @@ html,body{height:100%;background:#000;overflow:hidden;font-family:system-ui,-app
 #joinGate a{display:block;text-decoration:none;padding:15px;border-radius:15px;font-weight:800;font-size:15px;margin-top:10px}
 #joinGate .ch{background:#0d0d0f;border:1px solid var(--line);color:var(--ink)}
 #joinGate .bot{background:linear-gradient(135deg,#FF3B30,#FF7A2F);color:#fff}
+#sheet{position:fixed;inset:0;z-index:15;display:none;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.66);backdrop-filter:blur(8px)}
+#sheet.show{display:flex}
+#sheet .card{background:#101012;border:1px solid rgba(255,255,255,.14);border-bottom:0;border-radius:26px 26px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));width:100%;max-width:480px;max-height:86vh;overflow:auto;animation:sheetUp .32s cubic-bezier(.2,1.2,.4,1) both}
+@keyframes sheetUp{from{transform:translateY(46px);opacity:.4}to{transform:none;opacity:1}}
+#sheetThumb{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:16px;background:#000;display:none;margin-bottom:12px}
+#sheetTitle{font-size:16px;font-weight:800;line-height:1.35;overflow-wrap:anywhere}
+#sheetMeta{color:var(--muted);font-size:12.5px;margin:5px 0 14px;overflow-wrap:anywhere}
+.qgrid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.qbtn{min-height:54px;border-radius:15px;border:1px solid var(--line);background:#0d0d0f;color:var(--ink);font-family:inherit;font-size:14.5px;font-weight:800;cursor:pointer;padding:10px 8px}
+.qbtn:active{transform:scale(.98)}
+.qbtn.best{grid-column:1/-1;background:linear-gradient(135deg,#FF3B30,#FF7A2F);color:#fff;border:0;font-size:16px;min-height:58px}
+.qbtn.gallery{background:linear-gradient(135deg,#FF3B30,#FF7A2F);color:#fff;border:0;grid-column:1/-1;font-size:16px;min-height:58px}
+.qbtn:disabled{opacity:.55}
+#sheetNote{color:var(--muted);font-size:12.5px;text-align:center;margin-top:12px;line-height:1.55;min-height:18px}
 </style></head>
 <body>
 <div id="title"><h1>iDoctor<span>.</span></h1></div>
@@ -117,6 +131,12 @@ html,body{height:100%;background:#000;overflow:hidden;font-family:system-ui,-app
 <a class="ch" href="https://t.me/iDoctorhub_feedback">💬 Join iDoctor's Feedback</a>
 <a class="ch" href="https://t.me/iDoctorNews">📰 Join iDoctor News</a>
 <a class="bot" href="https://t.me/idoctorhub_bot">🤖 Open iDoctor Bot</a>
+</div></div>
+<div id="sheet"><div class="card">
+<img id="sheetThumb" alt="">
+<div id="sheetTitle"></div><div id="sheetMeta"></div>
+<div class="qgrid" id="sheetBtns"></div>
+<div id="sheetNote"></div>
 </div></div>
 <nav id="appnav"><span id="pillArrow"></span><button data-screen="download" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M4 20h16"/></svg>Download</button><button data-screen="support"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>Support</button></nav>
 <script>
@@ -228,6 +248,29 @@ function extractLink(text){
   const known=links.find(u=>KNOWN_HOSTS.some(h=>new URL(u).hostname.includes(h)));
   return known||links[0];
 }
+let currentLink="", currentInfo=null, lastJob=null;
+function fmtSize(n){ if(!n) return ""; const u=["B","KB","MB","GB"]; let i=0;
+  while(n>=1024&&i<3){n/=1024;i++;} return n.toFixed(n>=100?0:1)+" "+u[i]; }
+function fmtDur(s){ if(!s) return ""; s=Math.round(s);
+  return Math.floor(s/60)+":"+String(s%60).padStart(2,"0"); }
+function showSheet(title,meta,thumb,buttons,note){
+  $("sheetTitle").textContent=title||"iDoctor";
+  $("sheetMeta").textContent=meta||"";
+  const th=$("sheetThumb");
+  if(thumb){ th.src=thumb; th.style.display="block"; th.onerror=()=>th.style.display="none"; }
+  else th.style.display="none";
+  const box=$("sheetBtns"); box.innerHTML="";
+  buttons.forEach(([label,cls,fn])=>{
+    const b=document.createElement("button");
+    b.className="qbtn"+(cls?" "+cls:""); b.textContent=label;
+    b.onclick=()=>{ buzz(); fn(b); }; box.appendChild(b);
+  });
+  $("sheetNote").textContent=note||"";
+  $("sheet").classList.add("show");
+}
+function hideSheet(){ $("sheet").classList.remove("show"); }
+$("sheet").addEventListener("click",e=>{ if(e.target===$("sheet")&&!busy) hideSheet(); });
+
 async function tapDownload(){
   if(busy) return;
   if(!PASS){ showJoin(false); return; }
@@ -235,11 +278,9 @@ async function tapDownload(){
   try{ tg && tg.HapticFeedback.impactOccurred("light"); }catch(e){}
   setProgress(2,"Reading clipboard — allow paste if asked");
   const link=extractLink(await readClipboard());
-  if(link){ busy=false;
-    try{ setProgress(4,"Link found: "+new URL(link).hostname.replace(/^www\./,"")); }catch(e){}
-    download(link); }
+  busy=false;
+  if(link) openQualities(link);
   else{
-    busy=false;
     setProgress(0,"No link found — copy a link, then tap the black hole");
     setTimeout(hideProgress,3500);
   }
@@ -250,13 +291,97 @@ document.addEventListener("paste",e=>{
   if(busy||!PASS) return;
   const t=(e.clipboardData&&e.clipboardData.getData("text"))||"";
   const link=extractLink(t);
-  if(link){ e.preventDefault(); download(link); }
+  if(link){ e.preventDefault(); openQualities(link); }
 });
-async function download(url){
-  busy=true; setProgress(5,"Reading link");
+async function openQualities(link){
+  currentLink=link; busy=true;
+  try{ setProgress(6,"Reading link: "+new URL(link).hostname.replace(/^www\./,"")); }catch(e){ setProgress(6,"Reading link"); }
+  let d=null;
+  try{
+    const r=await fetch("/api/probe",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({url:link,miniapp:true,pass:PASS,tg_user_id:TG_UID})});
+    d=await r.json();
+    if(d.join_required){ busy=false; hideProgress(); showJoin(true); return; }
+    if(!r.ok||d.error) d=null;
+  }catch(e){ d=null; }
+  busy=false; hideProgress();
+  currentInfo=d;
+  let qs;
+  if(d&&d.options&&d.options.length) qs=d.options.map(o=>[o.value,o.label]);
+  else if(d){
+    const hs=(d.heights&&d.heights.length?d.heights:[1080,720,480,360])
+      .filter(h=>[2160,1440,1080,720,480,360].includes(h));
+    qs=[["best","⚡ Best quality"]];
+    hs.forEach(h=>{ const sz=d.sizes&&d.sizes[h]?" · "+fmtSize(d.sizes[h]):"";
+      qs.push([h+"p",(h>=2160?"4K ":h>=1440?"2K ":"")+h+"p"+sz]); });
+    qs.push(["audio","🎧 MP3 audio"]);
+  }else qs=[["best","⚡ Best quality"],["1080p","1080p"],["720p","720p"],["480p","480p"],["audio","🎧 MP3 audio"]];
+  const seen=new Set(); qs=qs.filter(([q])=>!seen.has(q)&&seen.add(q));
+  const buttons=qs.map(([q,label],i)=>[label,i===0?"best":"",()=>{ hideSheet(); download(link,q); }]);
+  buttons.push(["✕ Cancel","",()=>hideSheet()]);
+  showSheet(d?d.title:"Choose quality",
+    d?[d.platform,d.uploader,fmtDur(d.duration)].filter(Boolean).join(" · "):link,
+    d&&d.thumbnail,buttons,"Best = highest quality that plays in your gallery 📱");
+}
+function mimeFor(name){
+  const ext=(name||"").split(".").pop().toLowerCase();
+  return {mp4:"video/mp4",mov:"video/quicktime",webm:"video/webm",mkv:"video/x-matroska",
+    mp3:"audio/mpeg",m4a:"audio/mp4",jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",
+    gif:"image/gif",webp:"image/webp"}[ext]||"application/octet-stream";
+}
+function saveFile(job,filename){
+  const fileUrl=location.origin+"/api/file/"+job;
+  if(tg&&tg.downloadFile){
+    try{ tg.downloadFile({url:fileUrl,file_name:filename||"idoctor-download"},ok=>{
+      $("sheetNote").textContent=ok===false?
+        "Save did not finish — tap Save again.":"Saved ✓ Check your Downloads / Gallery.";
+    }); return; }catch(e){}
+  }
+  const a=document.createElement("a");
+  a.href=fileUrl; a.download=filename||""; document.body.appendChild(a); a.click(); a.remove();
+  $("sheetNote").textContent="Saving… check your Downloads / Gallery.";
+}
+async function saveToGallery(job,filename,btn){
+  const fileUrl=location.origin+"/api/file/"+job;
+  btn.disabled=true;
+  try{
+    $("sheetNote").textContent="Preparing gallery save…";
+    const r=await fetch(fileUrl);
+    if(!r.ok) throw new Error("file");
+    const blob=await r.blob();
+    const file=new File([blob],filename||"idoctor-download",{type:mimeFor(filename)});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      await navigator.share({files:[file],title:filename||"iDoctor"});
+      $("sheetNote").textContent="Pick “Save Video / Save Image” to put it in your Gallery 📱";
+    }else{
+      $("sheetNote").textContent="Gallery share not available here — saving as file instead.";
+      saveFile(job,filename);
+    }
+  }catch(e){
+    if(e&&e.name==="AbortError") $("sheetNote").textContent="Gallery save cancelled.";
+    else{ $("sheetNote").textContent="Gallery save failed — saving as file instead."; saveFile(job,filename); }
+  }
+  btn.disabled=false;
+}
+function showDone(job,j){
+  lastJob={job,filename:j.filename||"idoctor-download"};
+  const isMedia=/\.(mp4|mov|webm|mkv|jpg|jpeg|png|gif|webp)$/i.test(lastJob.filename);
+  const buttons=[];
+  if(isMedia) buttons.push(["📱 Save to Gallery","gallery",b=>saveToGallery(job,lastJob.filename,b)]);
+  buttons.push(["⬇️ Save File","",()=>saveFile(job,lastJob.filename)]);
+  buttons.push(["🔁 Another quality","",()=>{ hideSheet(); openQualities(currentLink); }]);
+  buttons.push(["✓ Done","",()=>hideSheet()]);
+  showSheet("Done ✓ "+(j.filename||""),
+    [fmtSize(j.size),currentInfo&&currentInfo.platform].filter(Boolean).join(" · "),
+    currentInfo&&currentInfo.thumbnail,buttons,
+    isMedia?"Save to Gallery opens the share sheet — tap Save Video/Image 📱":"");
+  try{ tg&&tg.HapticFeedback.notificationOccurred("success"); }catch(e){}
+}
+async function download(url,quality){
+  busy=true; setProgress(5,"Starting "+(quality==="best"?"best quality":quality));
   try{
     const r=await fetch("/api/download",{method:"POST",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({url,quality:"best",miniapp:true,pass:PASS,tg_user_id:TG_UID})});
+      body:JSON.stringify({url,quality:quality||"best",miniapp:true,pass:PASS,tg_user_id:TG_UID})});
     const d=await r.json();
     if(d.join_required){ busy=false; hideProgress(); showJoin(true); return; }
     if(!r.ok||d.error) throw new Error(d.error||"Download failed.");
@@ -269,21 +394,11 @@ async function download(url){
         setTimeout(hideProgress,4000); return; }
       try{
         const j=await (await fetch("/api/job/"+job)).json();
-        setProgress(Math.max(Math.round(j.pct||j.progress||0),5),j.stage||"Downloading");
+        setProgress(Math.max(Math.round(j.pct||j.progress||0),5),
+          (j.stage||"Downloading")+(j.total?" · "+fmtSize(j.downloaded||0)+" / "+fmtSize(j.total):""));
         if(j.done||j.status==="done"||j.file){
           clearInterval(poll); setProgress(100,"Done ✓"); busy=false;
-          const fileUrl=location.origin+"/api/file/"+job;
-          if(tg && tg.downloadFile){
-            try{ tg.downloadFile({url:fileUrl,file_name:(j.filename||"idoctor-download")},ok=>{
-              if(ok===false){ setProgress(0,"Save did not finish — tap the black hole to download again.");
-                setTimeout(hideProgress,4500); }
-            }); }
-            catch(e){ location.href=fileUrl; }
-          }else{
-            const a=document.createElement("a");
-            a.href=fileUrl; a.download=""; document.body.appendChild(a); a.click(); a.remove();
-          }
-          setTimeout(hideProgress,4000);
+          setTimeout(()=>{ hideProgress(); showDone(job,j); },350);
         }else if(j.error||j.status==="error"){
           clearInterval(poll); busy=false; setProgress(0,j.error||"Download failed.");
           setTimeout(hideProgress,4000);
