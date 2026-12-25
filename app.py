@@ -15,8 +15,10 @@ import os
 import re
 import secrets
 import shutil
+import threading
 import time
 import urllib.parse
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -886,6 +888,61 @@ _CAPCUT_FAIL = ("Couldn't read that CapCut template — it may be private, "
 _CAPCUT_PAGE_HOSTS = ("capcut.com", "capcutshare.com")
 _CAPCUT_STREAM_HOSTS = ("capcut.com", "capcutshare.com", "capcutcdn.com",
                         "capcutcdn-us.com", "ibyteimg.com")
+# Live bug: probe succeeded, then capcut_download re-fetched the page
+# seconds later and CapCut blocked/rate-limited that second fetch from
+# the Railway IP. Cache the probe (incl. signed stream) briefly so the
+# download click reuses it; re-probe only on miss/expiry/stale stream.
+_CAPCUT_CACHE: dict = {}
+_CAPCUT_CACHE_LOCK = threading.Lock()
+_CAPCUT_CACHE_TTL = 600
+_CAPCUT_CACHE_MAX = 64
+
+
+def _capcut_key(url: str) -> str:
+    """Normalized cache key: template id when present, else path."""
+    try:
+        parts = urllib.parse.urlsplit(url or "")
+    except Exception:
+        return (url or "").strip().lower()
+    path = re.sub(r"/+$", "", parts.path or "")
+    m = re.search(r"/template-detail/(?:[^/]+/)?(\d{6,})", path)
+    if m:
+        return "capcut:" + m.group(1)
+    path = re.sub(r"^/[a-z]{2}(?:-[a-z]{2})?(?=/template-detail/)", "",
+                  path, flags=re.I)
+    return "capcut:" + (parts.netloc.lower() + path.lower())
+
+
+def _capcut_cache_get(url: str):
+    key, now = _capcut_key(url), time.time()
+    with _CAPCUT_CACHE_LOCK:
+        hit = _CAPCUT_CACHE.get(key)
+        if hit and now - hit[0] < _CAPCUT_CACHE_TTL:
+            return dict(hit[1])
+        _CAPCUT_CACHE.pop(key, None)
+    return None
+
+
+def _capcut_cache_put(url: str, info: dict) -> None:
+    now = time.time()
+    with _CAPCUT_CACHE_LOCK:
+        for k in [k for k, v in _CAPCUT_CACHE.items()
+                  if now - v[0] >= _CAPCUT_CACHE_TTL]:
+            _CAPCUT_CACHE.pop(k, None)
+        _CAPCUT_CACHE[_capcut_key(url)] = (now, dict(info))
+        while len(_CAPCUT_CACHE) > _CAPCUT_CACHE_MAX:
+            _CAPCUT_CACHE.pop(next(iter(_CAPCUT_CACHE)), None)
+
+
+def _capcut_alt_locale(url: str):
+    """Same template without locale prefix (/ur-pk/template-detail/..)."""
+    alt = re.sub(r"^(https?://[^/]+)/[a-z]{2}(?:-[a-z]{2})?"
+                 r"(?=/template-detail/)", r"\1", url or "", flags=re.I)
+    return alt if alt != url else None
+
+
+class _CapcutStreamStale(DownloadError):
+    """Signed stream rejected (401/403/404/410): fresh probe may fix."""
 
 
 def is_capcut_url(url: str) -> bool:
@@ -896,7 +953,12 @@ def is_capcut_url(url: str) -> bool:
 
 def _capcut_host_ok(url: str, hosts) -> bool:
     host = _host_of(url)
-    return any(host == h or host.endswith("." + h) for h in hosts)
+    # ByteDance CDN hosts also come as v16-capcutcdn.com /
+    # v16-capcutcdn-us.com (hyphen, not subdomain) — allow -<cdn host>
+    # for CDN entries only, never for page hosts.
+    return any(host == h or host.endswith("." + h)
+               or ("capcutcdn" in h and host.endswith("-" + h))
+               for h in hosts)
 
 
 class _CapcutRedirect(urllib.request.HTTPRedirectHandler):
@@ -916,7 +978,14 @@ def _capcut_page(url: str):
     if not _capcut_host_ok(url, _CAPCUT_PAGE_HOSTS):
         raise DownloadError(_CAPCUT_FAIL)
     headers = dict(_MUSIC_UA)
-    headers["Accept-Language"] = "en-US,en;q=0.9"
+    headers.update({
+        "Accept": "text/html,application/xhtml+xml,application/xml;"
+                  "q=0.9,image/avif,image/webp,*/*;q=0.8",
+        "Accept-Language": "en-US,en;q=0.9",
+        "Upgrade-Insecure-Requests": "1",
+        "Sec-Fetch-Dest": "document", "Sec-Fetch-Mode": "navigate",
+        "Sec-Fetch-Site": "none", "Sec-Fetch-User": "?1",
+    })
     req = urllib.request.Request(url, headers=headers)
     opener = urllib.request.build_opener(_CapcutRedirect())
     try:
@@ -925,7 +994,10 @@ def _capcut_page(url: str):
             return r.geturl(), raw.decode("utf-8", "ignore")
     except DownloadError:
         raise
-    except Exception:
+    except Exception as e:
+        print(f"[capcut] page fetch failed host={_host_of(url)} "
+              f"err={type(e).__name__}:"
+              f"{getattr(e, 'code', '')}", flush=True)
         raise DownloadError(_CAPCUT_FAIL)
 
 
@@ -1009,13 +1081,12 @@ def _find_video_object(node):
     return None
 
 
-def capcut_probe(url: str) -> dict:
-    """Public template metadata + direct stream URL (fresh each call,
-    signed CDN URLs expire)."""
+def _capcut_probe_page(url: str) -> dict:
+    """One page fetch + parse. Raises DownloadError on any failure."""
     final, page = _capcut_page(url)
     info = {"platform": "CapCut", "title": "", "uploader": "",
             "duration": None, "thumbnail": None, "stream": None,
-            "width": None, "height": None}
+            "width": None, "height": None, "page_url": final}
     # 1) JSON-LD VideoObject — authoritative for this template.
     for block in re.findall(
             r'<script[^>]+application/ld\+json[^>]*>(.*?)</script>',
@@ -1096,13 +1167,16 @@ def capcut_probe(url: str) -> dict:
             info["stream"] = embedded[0]
     if not info["stream"]:
         try:
-            yinfo = downloader.probe(final)
-            info["stream"] = yinfo.get("url") or None
-            info["title"] = info["title"] or _clean_music(yinfo.get("title"))
+            yinfo = _capcut_ytdlp_probe(final)
+            info["stream"] = yinfo.get("stream")
+            info["title"] = info["title"] or yinfo.get("title", "")
             info["thumbnail"] = info["thumbnail"] or yinfo.get("thumbnail")
             info["duration"] = info["duration"] or yinfo.get("duration")
-        except Exception:
-            pass
+            info["width"] = info["width"] or yinfo.get("width")
+            info["height"] = info["height"] or yinfo.get("height")
+        except Exception as e:
+            print(f"[capcut] yt-dlp fallback failed "
+                  f"err={type(e).__name__}", flush=True)
     if not info["stream"] or not str(info["stream"]).startswith(
             ("http://", "https://")):
         raise DownloadError(_CAPCUT_FAIL)
@@ -1115,6 +1189,82 @@ def capcut_probe(url: str) -> dict:
         raise DownloadError(
             f"Too long — max {MAX_DURATION_SEC // 60} minutes.")
     return info
+
+
+def _capcut_ytdlp_probe(url: str) -> dict:
+    """yt-dlp CapCut extractor fallback. Its stream lives in
+    formats[].url (ext=unknown_video, codecs None) — info["url"] is
+    not the stream, which is why this fallback never saved live."""
+    yinfo = downloader.probe(url)
+    cands = []
+    for f in yinfo.get("formats") or []:
+        u = f.get("url")
+        if u and _capcut_host_ok(u, _CAPCUT_STREAM_HOSTS):
+            cands.append(((_capcut_video_score(u)
+                            + (2 if f.get("ext") == "mp4" else 0)
+                            + min(3, (f.get("height") or 0) // 360)), f))
+    top = yinfo.get("url")
+    # info["url"] is usually the template page itself — only trust it
+    # as a stream when it is on a CDN host, not capcut.com.
+    if top and _capcut_host_ok(top, ("capcutcdn.com", "capcutcdn-us.com",
+                                     "ibyteimg.com")):
+        cands.append((_capcut_video_score(top), yinfo))
+    if not cands:
+        raise DownloadError(_CAPCUT_FAIL)
+    best = max(cands, key=lambda c: c[0])[1]
+    return {"platform": "CapCut", "stream": best.get("url"),
+            "title": _clean_music(yinfo.get("title")),
+            "uploader": _clean_music(yinfo.get("uploader")),
+            "thumbnail": yinfo.get("thumbnail"),
+            "duration": yinfo.get("duration"),
+            "width": best.get("width") or yinfo.get("width"),
+            "height": best.get("height") or yinfo.get("height"),
+            "page_url": url}
+
+
+def capcut_probe(url: str, fresh: bool = False) -> dict:
+    """Cached probe first; page -> alt-locale page -> yt-dlp.
+    Every fallback runs even when the page fetch itself is blocked."""
+    if not fresh:
+        hit = _capcut_cache_get(url)
+        if hit:
+            hit["_cached"] = True
+            return hit
+    errors = []
+    for candidate in [url, _capcut_alt_locale(url)]:
+        if not candidate:
+            continue
+        try:
+            info = _capcut_probe_page(candidate)
+            break
+        except DownloadError as e:
+            if str(e).startswith("Too long"):
+                raise
+            errors.append(f"page:{candidate == url}")
+            print(f"[capcut] probe page failed alt={candidate != url} "
+                  f"err={e}", flush=True)
+    else:
+        info = None
+    if info is None:
+        try:
+            info = _capcut_ytdlp_probe(url)
+            if not info.get("stream"):
+                raise DownloadError(_CAPCUT_FAIL)
+            downloader.validate_public_url(info["stream"])
+            info["title"] = info.get("title") or "CapCut template"
+            if info.get("duration") and \
+                    info["duration"] > MAX_DURATION_SEC:
+                raise DownloadError(
+                    f"Too long — max {MAX_DURATION_SEC // 60} minutes.")
+        except DownloadError as e:
+            if str(e).startswith("Too long"):
+                raise
+            print(f"[capcut] all probe fallbacks failed {errors} "
+                  f"ytdlp={e}", flush=True)
+            raise DownloadError(_CAPCUT_FAIL)
+    info.pop("_cached", None)
+    _capcut_cache_put(url, info)
+    return dict(info)
 
 
 def _capcut_options(info: dict) -> list:
@@ -1282,14 +1432,26 @@ def _ensure_mp4(path: Path, out_dir: Path, title: str, state: dict) -> Path:
     raise DownloadError("Couldn't convert that video to MP4 — try again 🎬")
 
 
-def _capcut_stream_download(stream: str, dest: Path, state: dict) -> Path:
-    """Chunked stream fetch with progress, resume-on-drop, size cap."""
+def _capcut_stream_download(stream: str, dest: Path, state: dict,
+                            referer: str = "") -> Path:
+    """Chunked stream fetch with progress, resume-on-drop, size cap.
+    Stale signed URL (401/403/404/410) raises _CapcutStreamStale so
+    the caller re-probes once instead of retrying a dead URL."""
     downloader.validate_public_url(stream)
     if not _capcut_host_ok(stream, _CAPCUT_STREAM_HOSTS):
         raise DownloadError(_CAPCUT_FAIL)
     cap = MAX_FILE_MB * 1024 * 1024
     headers = dict(_MUSIC_UA)
-    headers["Referer"] = "https://www.capcut.com/"
+    headers.update({
+        "Referer": referer if _capcut_host_ok(referer or "",
+                                              _CAPCUT_PAGE_HOSTS)
+        else "https://www.capcut.com/",
+        "Accept": "video/mp4,video/*;q=0.9,*/*;q=0.8",
+        "Accept-Language": "en-US,en;q=0.9",
+        "Accept-Encoding": "identity",
+        "Sec-Fetch-Dest": "video", "Sec-Fetch-Mode": "no-cors",
+        "Sec-Fetch-Site": "cross-site",
+    })
     state.update(stage="Downloading", pct=None, downloaded=0, total=0,
                  speed=0, eta=None)
     last_err = None
@@ -1347,6 +1509,25 @@ def _capcut_stream_download(stream: str, dest: Path, state: dict) -> Path:
             last_err = DownloadError("empty")
         except (DownloadCancelled, DownloadError):
             raise
+        except urllib.error.HTTPError as e:
+            print(f"[capcut] stream HTTP {e.code} "
+                  f"host={_host_of(stream)} done={done}", flush=True)
+            if e.code in (401, 403, 404, 410):
+                raise _CapcutStreamStale(_CAPCUT_FAIL)
+            if e.code == 416 and done:
+                # Range past end: already complete, or restart clean.
+                crange = (e.headers.get("Content-Range") or "") \
+                    if e.headers else ""
+                m = re.search(r"\*/(\d+)", crange)
+                if m and done >= int(m.group(1)) > 1000:
+                    return dest
+                dest.unlink(missing_ok=True)
+                last_err = e
+                continue
+            last_err = e  # 429/5xx: retry with resume
+            if state.get("cancelled"):
+                raise DownloadCancelled()
+            time.sleep(1.5)
         except Exception as e:  # network drop: resume, then give up
             last_err = e
             if state.get("cancelled"):
@@ -1359,11 +1540,26 @@ def capcut_download(url: str, quality: str, out_dir: Path,
                     state: dict) -> Path:
     out_dir.mkdir(parents=True, exist_ok=True)
     state.update(stage="Reading CapCut template", pct=None)
-    info = capcut_probe(url)  # fresh signed stream URL
+    # Cached probe first: re-fetching the page seconds after a good
+    # probe is what CapCut blocks live. Fresh probe only if the
+    # cached stream itself is rejected / download fails.
+    info = capcut_probe(url)
     if state.get("cancelled"):
         raise DownloadCancelled()
     raw = out_dir / "_capcut_source.bin"
-    _capcut_stream_download(info["stream"], raw, state)
+    try:
+        _capcut_stream_download(info["stream"], raw, state,
+                                referer=info.get("page_url", ""))
+    except DownloadError as e:
+        if state.get("cancelled"):
+            raise DownloadCancelled()
+        print(f"[capcut] stream failed cached={bool(info.get('_cached'))} "
+              f"stale={isinstance(e, _CapcutStreamStale)} err={e}; "
+              "fresh probe retry", flush=True)
+        info = capcut_probe(url, fresh=True)
+        raw.unlink(missing_ok=True)
+        _capcut_stream_download(info["stream"], raw, state,
+                                referer=info.get("page_url", ""))
     if quality == "audio":
         import media_tools
         streams = _probe_streams(raw)
