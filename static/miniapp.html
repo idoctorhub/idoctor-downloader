@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<title>iDoctor Mini App</title>
+<title>Batman Mini App</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -88,16 +88,16 @@ html,body{height:100%;background:#000;overflow:hidden;font-family:system-ui,-app
 #sheetNote{color:var(--muted);font-size:12.5px;text-align:center;margin-top:12px;line-height:1.55;min-height:18px}
 </style></head>
 <body>
-<div id="title"><h1>iDoctor<span>.</span></h1></div>
+<div id="title"><h1>Batman<span>.</span></h1></div>
 <div id="taptext">Tap to download</div>
 <div id="stage"><div class="hole"><div class="ring"></div><div class="ring2"></div>
-<div class="core"><img src="/static/logo.svg" alt="iDoctor"></div></div></div>
+<div class="core"><img src="/static/logo.svg" alt="Batman"></div></div></div>
 <div id="prog"><div class="row"><span id="label">Downloading</span><b><span id="pct">0</span>%</b></div>
 <div id="track"><div id="bar"></div></div></div>
 <section id="screen-support">
   <div class="wrap">
     <div class="brand" style="text-align:center">Support<span>.</span></div>
-    <p class="hint">iDoctor is <b>free for everyone</b>.<br>Support with Telegram Stars if you like.</p>
+    <p class="hint">Batman is <b>free for everyone</b>.<br>Support with Telegram Stars if you like.</p>
     <div class="amounts">
       <button class="amount" data-amt="10"><b>⭐</b> 10<small>Stars</small></button>
       <button class="amount" data-amt="25"><b>⭐</b> 25<small>Stars</small></button>
@@ -110,7 +110,7 @@ html,body{height:100%;background:#000;overflow:hidden;font-family:system-ui,-app
     </div>
     <div id="supStatus">Tap an amount — pay right here in the Mini App.</div>
     <footer style="margin-top:30px">
-      © 2026 idoctorhub. All rights reserved.<br>
+      © 2026 Batman. All rights reserved.<br>
       Developed for <svg width="24" height="16" viewBox="0 0 30 20" role="img" aria-label="Flag of Pakistan" style="vertical-align:-2px;border:1px solid rgba(242,239,233,.3);border-radius:2px"><rect width="30" height="20" fill="#01411C"/><rect width="7.5" height="20" fill="#F2EFE9"/><circle cx="19.5" cy="10" r="4.6" fill="#F2EFE9"/><circle cx="21.3" cy="9" r="3.9" fill="#01411C"/><path d="M23.6 5.2l.7 1.9 2 .1-1.6 1.2.5 1.9-1.6-1.1-1.6 1.1.5-1.9-1.6-1.2 2-.1z" fill="#F2EFE9"/></svg> with ❤️ by 🌍
     </footer>
   </div>
@@ -120,17 +120,17 @@ html,body{height:100%;background:#000;overflow:hidden;font-family:system-ui,-app
     <div class="heart">💙</div>
     <h2>Thank you!</h2>
     <div class="amt" id="thanksAmt">⭐ 10</div>
-    <p>Your support keeps iDoctor free for everyone ✨</p>
+    <p>Your support keeps Batman free for everyone ✨</p>
     <button id="thanksClose">Close</button>
   </div>
 </div>
 
 <div id="joinGate"><div class="card">
-<h2>🩺 iDoctor</h2>
-<p id="joinMsg">Join both channels, then open the Mini App from the iDoctor bot 👇</p>
-<a class="ch" href="https://t.me/iDoctorhub_feedback">💬 Join iDoctor's Feedback</a>
-<a class="ch" href="https://t.me/iDoctorNews">📰 Join iDoctor News</a>
-<a class="bot" href="https://t.me/idoctorhub_bot">🤖 Open iDoctor Bot</a>
+<h2>🦇 Batman</h2>
+<p id="joinMsg">Join both channels, then open the Mini App from the iBatman bot 👇</p>
+<a class="ch" href="https://t.me/iDoctorhub_feedback">💬 Join Batman Feedback</a>
+<a class="ch" href="https://t.me/iDoctorNews">📰 Join Batman News</a>
+<a class="bot" href="https://t.me/idoctorhub_bot">🤖 Open iBatman Bot</a>
 </div></div>
 <div id="sheet"><div class="card">
 <img id="sheetThumb" alt="">
@@ -151,7 +151,7 @@ const TG_UID = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user
   && tg.initDataUnsafe.user.id) || null;
 function showJoin(expired){
   if(expired) $("joinMsg").textContent =
-    "Your pass expired — open the Mini App again from the iDoctor bot 👇";
+    "Your pass expired — open the Mini App again from the iBatman bot 👇";
   $("joinGate").classList.add("show");
   $("taptext").style.display="none";
 }
@@ -254,7 +254,7 @@ function fmtSize(n){ if(!n) return ""; const u=["B","KB","MB","GB"]; let i=0;
 function fmtDur(s){ if(!s) return ""; s=Math.round(s);
   return Math.floor(s/60)+":"+String(s%60).padStart(2,"0"); }
 function showSheet(title,meta,thumb,buttons,note){
-  $("sheetTitle").textContent=title||"iDoctor";
+  $("sheetTitle").textContent=title||"Batman";
   $("sheetMeta").textContent=meta||"";
   const th=$("sheetThumb");
   if(thumb){ th.src=thumb; th.style.display="block"; th.onerror=()=>th.style.display="none"; }
@@ -351,7 +351,7 @@ async function saveToGallery(job,filename,btn){
     const blob=await r.blob();
     const file=new File([blob],filename||"idoctor-download",{type:mimeFor(filename)});
     if(navigator.canShare&&navigator.canShare({files:[file]})){
-      await navigator.share({files:[file],title:filename||"iDoctor"});
+      await navigator.share({files:[file],title:filename||"Batman"});
       $("sheetNote").textContent="Pick “Save Video / Save Image” to put it in your Gallery 📱";
     }else{
       $("sheetNote").textContent="Gallery share not available here — saving as file instead.";
