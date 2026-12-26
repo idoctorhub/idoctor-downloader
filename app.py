@@ -1868,7 +1868,7 @@ def google_probe(url: str) -> dict:
                 else _google_export_url(kind, file_id, exports[0][2]))
         except DownloadError:
             raise DownloadError("That Google file is private. Share it with the "
-                                "idoctorhub Google account, or set sharing to "
+                                "Batman Google account, or set sharing to "
                                 "'Anyone with the link', then try again.")
         except Exception:
             pass
@@ -1905,7 +1905,7 @@ def _google_open(target: str, extra_headers: dict | None = None):
     if "text/html" in (r.headers.get("Content-Type") or "").lower():
         r.close()
         raise DownloadError("That Google file is private. Share it with the "
-                            "idoctorhub Google account, or set sharing to "
+                            "Batman Google account, or set sharing to "
                             "'Anyone with the link', then try again.")
     return r
 
@@ -2045,7 +2045,7 @@ def google_download(url: str, quality: str, out_dir: Path, state: dict) -> Path:
         name, total = _google_head(target)
     except DownloadError:
         raise DownloadError("That Google file is private. Share it with the "
-                            "idoctorhub Google account, or set sharing to "
+                            "Batman Google account, or set sharing to "
                             "'Anyone with the link', then try again.")
     except Exception:
         pass
@@ -2176,7 +2176,7 @@ async def run_job(job_id: str, url: str, quality: str) -> None:
                 path = files[0]
                 if len(files) > 1:
                     import zipfile
-                    zpath = out_dir / "idoctor-media.zip"
+                    zpath = out_dir / "batman-media.zip"
                     with zipfile.ZipFile(zpath, "w", zipfile.ZIP_DEFLATED) as z:
                         for f in files:
                             z.write(f, f.name)
@@ -2291,7 +2291,7 @@ FEEDBACK_QUEUE: list[dict] = []
 _FEEDBACK_SECRET_HASH = "b9c25c52b0da895997b83fbe89320f42ba5b997ce5133c39fd8d2a8153f8ac8b"
 
 async def api_feedback(request: web.Request) -> web.Response:
-    """Website feedback -> iDoctor Feedback group via the bot.
+    """Website feedback -> Batman Feedback group via the bot.
     Needs BOT_TOKEN + FEEDBACK_CHAT_ID secrets in Railway env."""
     ip = request.remote or "?"
     now = time.time()
@@ -2547,9 +2547,9 @@ INDEX_HTML = r"""<!DOCTYPE html>
 <link rel="manifest" href="/manifest.json">
 <script>(function(){try{var q=new URLSearchParams(location.search);
 var st=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
-if(q.get('app')==='0'){try{localStorage.removeItem('idoctor-app')}catch(e){}}
-else if(q.get('app')==='1'){try{localStorage.setItem('idoctor-app','1')}catch(e){}}
-var saved=false;try{saved=localStorage.getItem('idoctor-app')==='1'}catch(e){}
+if(q.get('app')==='0'){try{localStorage.removeItem('batman-app')}catch(e){}}
+else if(q.get('app')==='1'){try{localStorage.setItem('batman-app','1')}catch(e){}}
+var saved=false;try{saved=localStorage.getItem('batman-app')==='1'}catch(e){}
 if(st||q.get('app')==='1'||saved)document.documentElement.classList.add('app-mode');
 if(st)document.documentElement.classList.add('standalone');
 }catch(e){}})();</script>
@@ -3733,7 +3733,7 @@ $("cancel").onclick=()=>{if(jobId)fetch("/api/job/"+jobId+"/cancel",{method:"POS
   backdrop.position.z=-22;
   scene.add(backdrop);
 
-  /* 3D logo object: the idoctorhub robot mark as minimal line geometry,
+  /* 3D logo object: the Batman mark as minimal line geometry,
      two extruded layers, slow rotation, cursor-follow tilt */
   var reel=new THREE.Group();
   var lineMat=new THREE.LineBasicMaterial({color:0xF2EFE9,transparent:true,opacity:0.5});
@@ -3864,9 +3864,9 @@ catch(e){st.textContent='Could not send. Try again.';fbBtn.disabled=false;fbBtn.
  var lsSet=function(k,v){try{localStorage.setItem(k,v)}catch(e){}};
  var lsDel=function(k){try{localStorage.removeItem(k)}catch(e){}};
  var standalone=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
- if(params.get('app')==='0'&&!standalone)lsDel('idoctor-app');
- var appMode=standalone||params.get('app')==='1'||(params.get('app')!=='0'&&lsGet('idoctor-app')==='1');
- if(params.get('app')==='1')lsSet('idoctor-app','1');
+ if(params.get('app')==='0'&&!standalone)lsDel('batman-app');
+ var appMode=standalone||params.get('app')==='1'||(params.get('app')!=='0'&&lsGet('batman-app')==='1');
+ if(params.get('app')==='1')lsSet('batman-app','1');
  if(!appMode)document.documentElement.classList.remove('app-mode');
  function buzz(){try{if(navigator.vibrate)navigator.vibrate(10)}catch(e){}}
  /* splash on standalone launch */
@@ -3895,7 +3895,7 @@ catch(e){st.textContent='Could not send. Try again.';fbBtn.disabled=false;fbBtn.
        b.classList.toggle('on',b.dataset.appTab===t);});});
    var exitBtn=document.getElementById('appExit');
    if(exitBtn&&!standalone){exitBtn.classList.add('show');
-     exitBtn.addEventListener('click',function(){buzz();lsDel('idoctor-app');
+     exitBtn.addEventListener('click',function(){buzz();lsDel('batman-app');
        location.href='/?app=0#top';});}
    if(window.visualViewport){var vvH=window.visualViewport.height;
      window.visualViewport.addEventListener('resize',function(){
@@ -3985,7 +3985,7 @@ catch(e){st.textContent='Could not send. Try again.';fbBtn.disabled=false;fbBtn.
  }
  /* install vibes */
  var pill=document.getElementById('installPill'),installPrompt=null;
- var dismissedAt=parseInt(lsGet('idoctor-install-dismissed')||'0',10)||0;
+ var dismissedAt=parseInt(lsGet('batman-install-dismissed')||'0',10)||0;
  var snoozed=Date.now()-dismissedAt<14*24*60*60*1000;
  function maybeShowPill(){if(pill&&!standalone&&!appMode&&!snoozed)pill.classList.add('show');}
  function hidePill(){if(pill)pill.classList.remove('show');}
@@ -4015,14 +4015,14 @@ catch(e){st.textContent='Could not send. Try again.';fbBtn.disabled=false;fbBtn.
  if(goBtn)goBtn.addEventListener('click',doInstall);
  var xBtn=document.getElementById('installX');
  if(xBtn)xBtn.addEventListener('click',function(){
-   lsSet('idoctor-install-dismissed',String(Date.now()));snoozed=true;hidePill();});
+   lsSet('batman-install-dismissed',String(Date.now()));snoozed=true;hidePill();});
  var iosSheet=document.getElementById('iosSheet');
  if(iosSheet)iosSheet.addEventListener('click',function(e){
    if(e.target===iosSheet)iosSheet.classList.remove('show');});
  var iosOk=document.getElementById('iosOk');
  if(iosOk)iosOk.addEventListener('click',function(){
    document.getElementById('iosSheet').classList.remove('show');
-   lsSet('idoctor-install-dismissed',String(Date.now()));snoozed=true;});
+   lsSet('batman-install-dismissed',String(Date.now()));snoozed=true;});
  document.addEventListener('click',function(e){
    if(e.target&&e.target.id==='installApp')doInstall();});
  window.addEventListener('appinstalled',function(){
