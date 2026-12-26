@@ -332,7 +332,7 @@ function mimeFor(name){
 function saveFile(job,filename){
   const fileUrl=location.origin+"/api/file/"+job;
   if(tg&&tg.downloadFile){
-    try{ tg.downloadFile({url:fileUrl,file_name:filename||"idoctor-download"},ok=>{
+    try{ tg.downloadFile({url:fileUrl,file_name:filename||"batman-download"},ok=>{
       $("sheetNote").textContent=ok===false?
         "Save did not finish — tap Save again.":"Saved ✓ Check your Downloads / Gallery.";
     }); return; }catch(e){}
@@ -349,7 +349,7 @@ async function saveToGallery(job,filename,btn){
     const r=await fetch(fileUrl);
     if(!r.ok) throw new Error("file");
     const blob=await r.blob();
-    const file=new File([blob],filename||"idoctor-download",{type:mimeFor(filename)});
+    const file=new File([blob],filename||"batman-download",{type:mimeFor(filename)});
     if(navigator.canShare&&navigator.canShare({files:[file]})){
       await navigator.share({files:[file],title:filename||"Batman"});
       $("sheetNote").textContent="Pick “Save Video / Save Image” to put it in your Gallery 📱";
@@ -364,7 +364,7 @@ async function saveToGallery(job,filename,btn){
   btn.disabled=false;
 }
 function showDone(job,j){
-  lastJob={job,filename:j.filename||"idoctor-download"};
+  lastJob={job,filename:j.filename||"batman-download"};
   const isMedia=/\.(mp4|mov|webm|mkv|jpg|jpeg|png|gif|webp)$/i.test(lastJob.filename);
   const buttons=[];
   if(isMedia) buttons.push(["📱 Save to Gallery","gallery",b=>saveToGallery(job,lastJob.filename,b)]);
