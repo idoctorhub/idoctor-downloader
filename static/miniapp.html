@@ -91,7 +91,7 @@ html,body{height:100%;background:#000;overflow:hidden;font-family:system-ui,-app
 <div id="title"><h1>Batman<span>.</span></h1></div>
 <div id="taptext">Tap to download</div>
 <div id="stage"><div class="hole"><div class="ring"></div><div class="ring2"></div>
-<div class="core"><img src="/static/batman-app-logo.png" alt="Batman"></div></div></div>
+<div class="core"><img src="/static/batman-app-logo.png?v=3" alt="Batman"></div></div></div>
 <div id="prog"><div class="row"><span id="label">Downloading</span><b><span id="pct">0</span>%</b></div>
 <div id="track"><div id="bar"></div></div></div>
 <section id="screen-support">
@@ -260,13 +260,14 @@ function showSheet(title,meta,thumb,buttons,note){
   if(thumb){ th.src=thumb; th.style.display="block"; th.onerror=()=>th.style.display="none"; }
   else th.style.display="none";
   const box=$("sheetBtns"); box.innerHTML="";
-  buttons.forEach(([label,cls,fn])=>{
+  const els=buttons.map(([label,cls,fn])=>{
     const b=document.createElement("button");
     b.className="qbtn"+(cls?" "+cls:""); b.textContent=label;
-    b.onclick=()=>{ buzz(); fn(b); }; box.appendChild(b);
+    b.onclick=()=>{ buzz(); fn(b); }; box.appendChild(b); return b;
   });
   $("sheetNote").textContent=note||"";
   $("sheet").classList.add("show");
+  return els;
 }
 function hideSheet(){ $("sheet").classList.remove("show"); }
 $("sheet").addEventListener("click",e=>{ if(e.target===$("sheet")&&!busy) hideSheet(); });
@@ -329,39 +330,76 @@ function mimeFor(name){
     mp3:"audio/mpeg",m4a:"audio/mp4",jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",
     gif:"image/gif",webp:"image/webp"}[ext]||"application/octet-stream";
 }
-function saveFile(job,filename){
+function saveFile(job,filename,auto){
+  /* Returns a promise: true if the file save was handed off/finished. */
   const fileUrl=location.origin+"/api/file/"+job;
   if(tg&&tg.downloadFile){
-    try{ tg.downloadFile({url:fileUrl,file_name:filename||"batman-download"},ok=>{
-      $("sheetNote").textContent=ok===false?
-        "Save did not finish — tap Save again.":"Saved ✓ Check your Downloads / Gallery.";
-    }); return; }catch(e){}
+    return new Promise(resolve=>{
+      let settled=false;
+      const done=ok=>{ if(!settled){ settled=true; resolve(ok); } };
+      try{ tg.downloadFile({url:fileUrl,file_name:filename||"batman-download"},ok=>{
+        if(ok===false){
+          $("sheetNote").textContent=auto?
+            "Auto-save was blocked — tap Save to Gallery / Save File.":
+            "Save did not finish — tap Save again.";
+          done(false);
+        }else{
+          $("sheetNote").textContent="Saved \u2713 Check your Downloads / Gallery.";
+          done(true);
+        }
+      }); }catch(e){ done(false); }
+      /* very large files can take a while; only give up after 2 min */
+      setTimeout(()=>done(false),120000);
+    });
   }
-  const a=document.createElement("a");
-  a.href=fileUrl; a.download=filename||""; document.body.appendChild(a); a.click(); a.remove();
-  $("sheetNote").textContent="Saving… check your Downloads / Gallery.";
-}
-async function saveToGallery(job,filename,btn){
-  const fileUrl=location.origin+"/api/file/"+job;
-  btn.disabled=true;
   try{
-    $("sheetNote").textContent="Preparing gallery save…";
+    const a=document.createElement("a");
+    a.href=fileUrl; a.download=filename||""; document.body.appendChild(a); a.click(); a.remove();
+    $("sheetNote").textContent="Saved \u2713 Check your Downloads / Gallery.";
+    return Promise.resolve(true);
+  }catch(e){
+    $("sheetNote").textContent="Auto-save was blocked — tap Save to Gallery / Save File.";
+    return Promise.resolve(false);
+  }
+}
+async function saveToGallery(job,filename,btn,auto){
+  const fileUrl=location.origin+"/api/file/"+job;
+  if(btn) btn.disabled=true;
+  try{
+    $("sheetNote").textContent="Saving to gallery\u2026";
     const r=await fetch(fileUrl);
     if(!r.ok) throw new Error("file");
     const blob=await r.blob();
     const file=new File([blob],filename||"batman-download",{type:mimeFor(filename)});
     if(navigator.canShare&&navigator.canShare({files:[file]})){
+      /* Without a tap, some browsers block share (NotAllowedError) —
+         the catch below then auto-saves the file instead. */
       await navigator.share({files:[file],title:filename||"Batman"});
-      $("sheetNote").textContent="Pick “Save Video / Save Image” to put it in your Gallery 📱";
+      $("sheetNote").textContent="Pick \u201cSave Video / Save Image\u201d to put it in your Gallery \uD83D\uDCF1";
     }else{
-      $("sheetNote").textContent="Gallery share not available here — saving as file instead.";
-      saveFile(job,filename);
+      /* No gallery share here: save the file automatically. */
+      await saveFile(job,filename,auto);
     }
   }catch(e){
-    if(e&&e.name==="AbortError") $("sheetNote").textContent="Gallery save cancelled.";
-    else{ $("sheetNote").textContent="Gallery save failed — saving as file instead."; saveFile(job,filename); }
+    if(e&&e.name==="AbortError"){
+      /* Share sheet opened and the user closed it: respect that. */
+      $("sheetNote").textContent="Tap Save to Gallery to save it \uD83D\uDCF1";
+    }else{
+      /* Blocked (no user gesture) or failed: auto-save as file. */
+      await saveFile(job,filename,auto);
+    }
   }
-  btn.disabled=false;
+  if(btn) btn.disabled=false;
+}
+let autoSavedJob=null;
+async function autoSave(job,filename,isMedia,btn){
+  if(autoSavedJob===job) return;
+  autoSavedJob=job;
+  busy=true;
+  try{
+    if(isMedia) await saveToGallery(job,filename,btn,true);
+    else{ $("sheetNote").textContent="Saving\u2026"; await saveFile(job,filename,true); }
+  }finally{ busy=false; }
 }
 function showDone(job,j){
   lastJob={job,filename:j.filename||"batman-download"};
@@ -371,11 +409,14 @@ function showDone(job,j){
   buttons.push(["⬇️ Save File","",()=>saveFile(job,lastJob.filename)]);
   buttons.push(["🔁 Another quality","",()=>{ hideSheet(); openQualities(currentLink); }]);
   buttons.push(["✓ Done","",()=>hideSheet()]);
-  showSheet("Done ✓ "+(j.filename||""),
+  const els=showSheet("Done ✓ "+(j.filename||""),
     [fmtSize(j.size),currentInfo&&currentInfo.platform].filter(Boolean).join(" · "),
     currentInfo&&currentInfo.thumbnail,buttons,
-    isMedia?"Save to Gallery opens the share sheet — tap Save Video/Image 📱":"");
+    isMedia?"Saving to gallery…":"Saving…");
   try{ tg&&tg.HapticFeedback.notificationOccurred("success"); }catch(e){}
+  /* ish: save automatically when the download completes, no tap needed.
+     Manual buttons stay as backup if auto-save is blocked. */
+  autoSave(job,lastJob.filename,isMedia,isMedia?els[0]:null);
 }
 async function download(url,quality){
   busy=true; setProgress(5,"Starting "+(quality==="best"?"best quality":quality));
