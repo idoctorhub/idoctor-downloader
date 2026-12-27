@@ -28,6 +28,56 @@ import downloader
 from downloader import DownloadCancelled, DownloadError
 
 BASE = Path(__file__).parent
+
+# 📱 Mini App disabled 1 hour (ish 2026-12-27 21:51 PKT:
+# "1 ghnta kalye mini app ko disable karo"). Time-based
+# auto-expire: after this unix time /app serves miniapp.html
+# again automatically, NO redeploy needed to restore.
+# 1798393860 = 2026-12-27 22:51:00 Asia/Karachi.
+# /ad (ads in bot) and website downloaders stay working.
+MINIAPP_DISABLED_UNTIL = 1798393860
+
+_MINIAPP_MAINTENANCE_HTML = """<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>📱 Mini App</title>
+<style>
+body{margin:0;min-height:100vh;display:flex;align-items:center;
+justify-content:center;background:#000;color:#fff;
+font-family:system-ui,-apple-system,sans-serif;text-align:center}
+.card{padding:32px 24px;max-width:340px}
+h1{font-size:22px;margin:0 0 12px}
+p{color:#bbb;line-height:1.5;margin:0 0 20px}
+a{display:inline-block;background:#fff;color:#000;font-weight:700;
+text-decoration:none;padding:12px 22px;border-radius:12px}
+</style></head><body><div class="card">
+<h1>📱 Mini App temporarily disabled</h1>
+<p>Back in 1 hour — by 10:51 PM PKT.<br>
+Downloaders in the bot keep working 👇</p>
+<a href="https://t.me/idoctorhub_bot">🦇 Back to Bot</a>
+</div>
+<script>
+// Auto-reload once the disable window ends.
+var left = 1798393860 - Math.floor(Date.now()/1000);
+if (left > 0) setTimeout(function(){location.reload()},
+  (left + 2) * 1000);
+</script>
+</body></html>"""
+
+
+async def miniapp_page(request):
+    """📱 /app — maintenance page during the 1-hour disable
+    window, real Mini App automatically after it expires."""
+    if time.time() < MINIAPP_DISABLED_UNTIL:
+        return web.Response(
+            text=_MINIAPP_MAINTENANCE_HTML,
+            content_type="text/html",
+            headers={"Cache-Control": "no-cache"})
+    return web.FileResponse(
+        BASE / "static" / "miniapp.html",
+        headers={"Cache-Control": "no-cache"})
+
+
 DOWNLOADS = BASE / "downloads"
 DOWNLOADS.mkdir(exist_ok=True)
 
@@ -2942,7 +2992,11 @@ def main() -> None:
     app.router.add_get("/icon-maskable-512.jpg", lambda r: web.FileResponse(BASE / "static" / "batman-icon-maskable-512.png", headers={"Cache-Control": "public, max-age=604800"}))
     app.router.add_get("/favicon.ico", lambda r: web.FileResponse(BASE / "static" / "favicon.ico"))
     app.router.add_get("/health", lambda r: web.json_response({"ok": True, "service": "Batman Downloader"}))
-    app.router.add_get("/app", lambda r: web.FileResponse(BASE / "static" / "miniapp.html", headers={"Cache-Control": "no-cache"}))
+    app.router.add_get("/app", miniapp_page)
+    # Direct static path gets the same maintenance gate
+    # during the disable window (route added before
+    # add_static below, so it wins).
+    app.router.add_get("/static/miniapp.html", miniapp_page)
     # Ad-only page (ish 2026-12-27 20:38): bot web_app sheet,
     # website overlay and Mini App all open THIS page, so the
     # ad plays on the surface the user is already on.
