@@ -331,7 +331,7 @@ async def api_adpass_reward(request: web.Request):
     uid, signed = _adpass_uid(data)
     if uid is None:
         return web.json_response(
-            {"error": "Open the Mini App from the iBatman bot."},
+            {"error": "Open the ad page from the iBatman bot."},
             status=400)
     exp = time.time() + ADPASS_TTL_SEC
     with _ADPASS_LOCK:
@@ -2624,20 +2624,15 @@ AD_HTML = r"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>📱 Watch Ad — Batman</title>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <!-- AD NETWORKS (ish 2026-12-27): OnClicka primary
-     (Spot 6157602, TMA Rewarded, ready instantly),
-     AdsGram fallback (block 68390, in moderation).
-     Monetag fix ho to transfer = swap showOnClickaAd().
-     Used by bot web_app sheet + website overlay iframe. -->
+     (Spot 6157602, Rewarded), AdsGram fallback
+     (block 68390, in moderation). Monetag fix ho to
+     transfer = swap showOnClickaAd().
+     Plain web page: open URL, watch ad, pass active,
+     back to bot. Nothing else. -->
 <script src="https://js.onclckmn.com/static/onclicka.js" data-admpid="6157602"></script>
 <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
 <style>
-/* 📱 Telegraph Instant-View style (ish 2026-12-27 21:33):
-   clean article page inside the chat sheet — no Mini App
-   UI/home/nav/branding. (Real Telegraph IV cannot run
-   ad JS; this web_app sheet is the closest Telegram
-   allows.) */
 *{box-sizing:border-box;margin:0}
 body{background:#0e0e0e;color:#f4efe6;
  font:17px/1.65 Georgia,'Times New Roman',serif;
@@ -2648,12 +2643,13 @@ body{background:#0e0e0e;color:#f4efe6;
 h2{font-size:30px;line-height:1.25;margin-bottom:14px;font-weight:700}
 p{color:#b8b0a0;margin-bottom:18px}
 .rule{border:0;border-top:1px solid #2a2a2a;margin:22px 0}
-button{position:fixed;left:22px;right:22px;bottom:calc(18px + env(safe-area-inset-bottom));
- max-width:596px;margin:0 auto;padding:16px;border:0;border-radius:12px;
- font:700 17px system-ui,sans-serif;background:#e9d6ae;color:#000;cursor:pointer;
- z-index:9999}
+button,a#rewarded-ad-btn{position:fixed;left:22px;right:22px;
+ bottom:calc(18px + env(safe-area-inset-bottom));max-width:596px;
+ margin:0 auto;padding:16px;border:0;border-radius:12px;
+ font:700 17px system-ui,sans-serif;background:#e9d6ae;color:#000;
+ cursor:pointer;z-index:9999;text-align:center;text-decoration:none;
+ display:block}
 button:disabled{opacity:.55}
-a#rewarded-ad-btn{position:fixed;left:22px;right:22px;bottom:calc(18px + env(safe-area-inset-bottom));max-width:596px;margin:0 auto;padding:16px;border-radius:12px;font:700 17px system-ui,sans-serif;background:#e9d6ae;color:#000;text-align:center;text-decoration:none;z-index:9999}
 #adDebug{display:none;font:11px system-ui,sans-serif;opacity:.65;
  margin-top:14px;word-break:break-word}
 </style></head><body>
@@ -2666,26 +2662,16 @@ a#rewarded-ad-btn{position:fixed;left:22px;right:22px;bottom:calc(18px + env(saf
 </article>
 <button id="rewarded-ad-btn">📱 Watch Ad</button>
 <script>
-const tg = window.Telegram && Telegram.WebApp;
-if (tg){ tg.ready(); tg.expand();
-  try{ tg.setHeaderColor("#000000"); tg.setBackgroundColor("#000000");
-       tg.disableVerticalSwipes && tg.disableVerticalSwipes(); }catch(e){} }
 const $ = id => document.getElementById(id);
 const Q = new URLSearchParams(location.search);
 const PASS = Q.get("pass") || "";
-/* surface: bot (web_app sheet in bot chat) | website
-   (overlay iframe on the site) | miniapp. Ad opens on the
-   SAME surface the user is on — never redirects away. */
-const SURFACE = Q.get("surface") || (tg && tg.initData ? "bot" : "website");
 const ADTEST = Q.get("adtest") || "";
-const TG_UID = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user
-  && tg.initDataUnsafe.user.id) || null;
 let adBusy = false, adController = null, adNoFill = false;
 
 async function adpassApi(path){
   const r = await fetch(path,{method:"POST",
     headers:{"Content-Type":"application/json"},
-    body:JSON.stringify({pass:PASS,tg_user_id:TG_UID})});
+    body:JSON.stringify({pass:PASS})});
   return r.json();
 }
 function adDebug(text){
@@ -2694,12 +2680,9 @@ function adDebug(text){
   d.textContent = "🔧 " + text;
 }
 function adErrorText(e){
-  /* Clean user message only — never raw network error.
-     OnClicka primary; AdsGram block 68390 in moderation
-     = "Block is not active" until AdsGram activates it. */
   const desc = String((e && (e.description || e.message)) || e || "");
   adDebug("Ad status: " + (desc || "unknown error")
-    + " · OnClicka Spot 6157602 · AdsGram block 68390 · surface " + SURFACE);
+    + " · OnClicka Spot 6157602 · AdsGram block 68390");
   if(/skip|close/i.test(desc) && !/OnClicka:/.test(desc))
     return "Ad was skipped — watch it fully to activate your 1-day pass 👇";
   if(adNoFill || /no banner|not found|no ad|no fill|OnClicka:/i.test(desc))
@@ -2710,101 +2693,25 @@ function adErrorText(e){
     return "Ad could not load — check connection, tap Watch Ad again 👇";
   return "Ad did not finish — tap Watch Ad to activate your 1-day pass 👇";
 }
-
-/* 🦇 Back to Bot (ish 2026-12-27 21:30 "button kam nhi
-   krta"): close the web_app sheet; if close() is a no-op
-   (browser / direct link), fall back to the bot link.
-   Native MainButton too, so a tap always lands. */
-function backToBot(){
-  adDebug("Back to Bot tapped");
-  try{ tg && tg.HapticFeedback.impactOccurred("light"); }catch(e){}
-  let closed = false;
-  try{ if(tg && tg.close){ tg.close(); closed = true; } }catch(e){}
-  setTimeout(() => {
-    if(document.visibilityState === "visible"){
-      try{ if(tg && tg.openTelegramLink){
-        tg.openTelegramLink("https://t.me/idoctorhub_bot");
-        return; } }catch(e){}
-      location.href = "https://t.me/idoctorhub_bot";
-    }
-  }, closed ? 600 : 50);
-}
-function bindBackToBot(b){
-  /* ish 2026-12-27 21:43: plain anchor href so Back to
-     Bot works even if JS/tg.close fails. JS close is a
-     bonus attempt, never the only path. */
-  b.disabled = false;
-  b.style.pointerEvents = "auto";
-  b.style.zIndex = "9999";
-  if(b.tagName !== "A"){
-    const a = document.createElement("a");
-    a.href = "https://t.me/idoctorhub_bot";
-    a.id = b.id; a.className = b.className;
-    a.textContent = b.textContent;
-    a.style.cssText = b.style.cssText;
-    a.style.display = "block"; a.style.textAlign = "center";
-    a.style.textDecoration = "none";
-    b.replaceWith(a); b = a;
-  }else{
-    b.href = "https://t.me/idoctorhub_bot";
-  }
-  b.onclick = function(ev){
-    try{ if(tg && tg.close){ ev.preventDefault();
-      tg.close();
-      setTimeout(()=>{ if(document.visibilityState==="visible")
-        location.href="https://t.me/idoctorhub_bot"; },600);
-      return false; } }catch(e){}
-    /* no tg: anchor href navigates normally */
-  };
-  try{
-    if(tg && tg.MainButton){
-      tg.MainButton.setText("🦇 Back to Bot");
-      try{ tg.MainButton.offClick(backToBot); }catch(e){}
-      tg.MainButton.onClick(backToBot);
-      tg.MainButton.show();
-    }
-  }catch(e){}
-}
-function doneCard(title, msg, btnText, onBtn){
-  $("adTitle").textContent = title;
-  $("adMsg").textContent = msg;
+function passActiveCard(msg){
+  $("adTitle").textContent = "✅ Pass Active";
+  $("adMsg").textContent = msg ||
+    "📱 Pass active 1 day — go back to the iBatman bot 👇";
   const b = $("rewarded-ad-btn");
-  b.disabled = false; b.textContent = btnText;
-  if(onBtn === backToBot) bindBackToBot(b);
-  else b.onclick = onBtn;
+  const a = document.createElement("a");
+  a.href = "https://t.me/idoctorhub_bot";
+  a.id = "rewarded-ad-btn";
+  a.textContent = "🦇 Back to Bot";
+  b.replaceWith(a);
 }
 function finish(){
-  /* reward done: return to the SAME surface */
   try{ localStorage.setItem("batman-adpass-exp",
     String(Date.now() + 24*3600*1000)); }catch(e){}
-  try{ tg && tg.HapticFeedback.notificationOccurred("success"); }catch(e){}
-  if(SURFACE === "website"){
-    if(window.parent !== window){
-      parent.postMessage("batman-ad-done", location.origin);
-      doneCard("✅ Pass Active",
-        "1-day pass active 📱 Continue on the website 👇",
-        "🦇 Continue", () =>
-          parent.postMessage("batman-ad-done", location.origin));
-    }else{
-      doneCard("✅ Pass Active",
-        "1-day pass active 📱 Continue on the website 👇",
-        "🦇 Continue", () => location.href = "/");
-    }
-  }else if(SURFACE === "miniapp"){
-    doneCard("✅ Pass Active",
-      "1-day pass active 📱 Continue in the Mini App 👇",
-      "📱 Continue", () =>
-        location.href = "/app" + (PASS ? "?pass=" + PASS : ""));
-  }else{                              /* bot sheet */
-    doneCard("✅ Pass Active",
-      "1-day pass active 📱 Go back to the iBatman bot 👇",
-      "🦇 Back to Bot", backToBot);
-  }
+  passActiveCard();
 }
-/* === ad networks (ish 2026-12-27): OnClicka primary
-   (Spot 6157602, TMA Rewarded, no moderation), AdsGram
-   fallback (block 68390, still in moderation). Monetag
-   later = swap showOnClickaAd() only. === */
+/* === ad networks: OnClicka primary (Spot 6157602),
+   AdsGram fallback (block 68390). Monetag later =
+   swap showOnClickaAd() only. === */
 let ocShow = null, ocInit = null;
 async function initOnClicka(){
   if(typeof window.show_6157602 === "function")
@@ -2829,7 +2736,7 @@ async function initOnClicka(){
   return ocShow;
 }
 async function showOnClickaAd(){
-  const show = await initOnClicka();   /* show_6157602 */
+  const show = await initOnClicka();
   adDebug("OnClicka: showing Spot 6157602…");
   const res = await show();            /* resolve = rewarded */
   if(res === false || (res && res.done === false))
@@ -2851,8 +2758,6 @@ async function showAdsGramAd(){
   adDebug("AdsGram: reward OK · block 68390");
 }
 async function showNetworkAd(){
-  try{ tg && tg.expand && tg.expand();
-    tg && tg.requestFullscreen && tg.requestFullscreen(); }catch(e){}
   const _alert = window.alert;      /* no raw SDK popup */
   window.alert = m => adDebug("Ad SDK: " + String(m).slice(0,120));
   try{
@@ -2868,29 +2773,26 @@ async function showNetworkAd(){
         throw new Error("OnClicka: " + d1 + " | AdsGram: " + d2);
       }
     }
-  }finally{ window.alert = _alert;
-    try{ tg && tg.exitFullscreen && tg.exitFullscreen(); }catch(e){} }
+  }finally{ window.alert = _alert; }
 }
 async function showAd(){
   if(adBusy) return;
   adBusy = true; adNoFill = false;
-  $("rewarded-ad-btn").disabled = true;
+  const b = $("rewarded-ad-btn");
+  b.disabled = true;
   $("adMsg").textContent = "Loading ad…";
   try{
     await showNetworkAd();
     if(ADTEST === "debug"){         /* test ad: no pass */
-      doneCard("✅ Test Ad OK",
-        "Test ad worked 📱 Real ads use the same button.",
-        "🦇 Back to Bot", backToBot);
+      passActiveCard("Test ad worked 📱 Real ads use the same button.");
       adBusy = false; return;
     }
-    if(PASS || TG_UID){             /* bot/miniapp: server pass */
+    if(PASS){
       const d = await adpassApi("/api/adpass/reward");
       if(!d.active) throw new Error("reward");
-    }                               /* website: local 1-day pass */
+    }
     finish();
   }catch(e){
-    const b = $("rewarded-ad-btn");
     b.disabled = false; b.textContent = "📱 Watch Ad";
     b.onclick = showAd;
     $("adMsg").textContent = adErrorText(e);
@@ -2903,30 +2805,22 @@ $("rewarded-ad-btn").onclick = showAd;
     $("adTitle").textContent = ADTEST === "debug"
       ? "📱 Test Ad" : "📱 Preview Ad";
     $("adMsg").textContent = ADTEST === "debug"
-      ? "Owner test mode — test ad 👇"
-      : "Owner preview — you are exempt, this is the real ad users see 👇";
-    showAd(); return;
+      ? "Owner test mode — tap Watch Ad 👇"
+      : "Owner preview — you are exempt, tap Watch Ad to see the real ad 👇";
+    return;                         /* tap to watch */
   }
-  if(PASS || TG_UID){
+  if(PASS){
     let st = null;
     try{ st = await adpassApi("/api/adpass/status"); }catch(e){}
-    if(st && st.active && !st.exempt){ finish(); return; }
-    if(st && st.exempt && SURFACE !== "website"){
-      doneCard("✅ Pass Active",
-        "You are exempt 📱 Go back to the iBatman bot 👇",
-        "🦇 Back to Bot", backToBot);
+    if(st && st.active){ finish(); return; }
+    if(st && st.exempt){
+      passActiveCard("You are exempt 📱 Go back to the iBatman bot 👇");
       return;
     }
-  }else if(SURFACE === "website"){
-    try{
-      if(Number(localStorage.getItem("batman-adpass-exp")||0)
-          > Date.now()){ finish(); return; }
-    }catch(e){}
   }
-  showAd();                         /* ad auto-shows, same surface */
+  /* otherwise: 📱 Watch Ad button waits for tap */
 })();
-</script></body></html>
-"""
+</script></body></html>"""
 
 def main() -> None:
     app = web.Application(client_max_size=1024 * 1024)
@@ -2999,7 +2893,7 @@ def main() -> None:
     app.router.add_get("/static/miniapp.html", miniapp_page)
     # Ad-only page (ish 2026-12-27 20:38): bot web_app sheet,
     # website overlay and Mini App all open THIS page, so the
-    # ad plays on the surface the user is already on.
+    # plain ad page: watch ad, pass active, back to bot.
     app.router.add_get("/ad", lambda r: web.Response(text=AD_HTML, content_type="text/html", headers={"Cache-Control": "no-cache"}))
     app.router.add_get("/", lambda r: web.Response(text=INDEX_HTML, content_type="text/html", headers={"Cache-Control": "no-cache"}))
     app.router.add_get("/static/logo.jpg", lambda r: web.FileResponse(BASE / "static" / "batman-icon-192.png"))
@@ -4546,7 +4440,7 @@ catch(e){st.textContent='Could not send. Try again.';fbBtn.disabled=false;fbBtn.
     pending=resume;
     var adtest=new URLSearchParams(location.search).get("adtest")||"";
     document.getElementById("adFrame").src=
-      "/ad?surface=website"+(adtest?"&adtest="+encodeURIComponent(adtest):"");
+      "/ad"+(adtest?"&adtest="+encodeURIComponent(adtest):"");
     document.getElementById("adOverlay").classList.add("show");
   }
   function closeGate(done){
