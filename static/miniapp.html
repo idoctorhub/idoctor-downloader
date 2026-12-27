@@ -254,14 +254,14 @@ h2.sec b{color:var(--gold)}
 <div id="thanks" role="dialog" aria-modal="true"><div class="ovcard">
   <img src="/static/batman-app-logo.png?v=3" alt="Batman">
   <h2>Thank you!</h2><div class="amt" id="thanksAmt">⭐ 10</div>
-  <p>Your support keeps Batman free for everyone ✨</p>
+  <p>Your support keeps Batman free for everyone 📱</p>
   <button class="bigbtn bot" id="thanksClose">Close</button>
 </div></div>
 
 <div id="adGate"><div class="ovcard">
   <img src="/static/batman-app-logo.png?v=3" alt="Batman">
   <h2 id="adTitle">📱 1-Day Pass</h2>
-  <p id="adMsg">Watch one short ad — your pass stays active for 1 day, bot + Mini App both ✨</p>
+  <p id="adMsg">Watch one short ad — your pass stays active for 1 day, bot + Mini App both 📱</p>
   <button class="bigbtn bot" id="rewarded-ad-btn">📱 Watch Ad</button>
   <p id="adDebug" style="display:none;font-size:11px;opacity:.65;margin-top:12px;word-break:break-word"></p>
   <a class="ch" href="https://t.me/idoctorhub_bot">Open iBatman Bot</a>
@@ -422,7 +422,7 @@ async function showAd(){
       /* test ad only proves integration; never grants a pass */
       $("adTitle").textContent = "✅ Test Ad OK";
       $("adMsg").textContent =
-        "Test ad worked ✨ Real ads use the same button.";
+        "Test ad worked 📱 Real ads use the same button.";
       const b = $("rewarded-ad-btn");
       b.disabled = false; b.textContent = "🦇 Back to Bot";
       b.onclick = () => { if(tg && tg.close) tg.close();
@@ -435,7 +435,7 @@ async function showAd(){
     if(MODE === "renew"){
       $("adTitle").textContent = "✅ Pass Active";
       $("adMsg").textContent =
-        "1-day pass active ✨ Go back to the iBatman bot 👇";
+        "1-day pass active 📱 Go back to the iBatman bot 👇";
       const b = $("rewarded-ad-btn");
       b.disabled = false; b.textContent = "🦇 Back to Bot";
       b.onclick = () => { if(tg && tg.close) tg.close();
@@ -470,7 +470,7 @@ $("rewarded-ad-btn").onclick = showAd;
   if(st && (st.active || st.exempt)){
     if(MODE === "renew" && st.active && !st.exempt){
       $("adTitle").textContent = "✅ Pass Active";
-      showAdGate("1-day pass already active ✨ Go back to the iBatman bot 👇");
+      showAdGate("1-day pass already active 📱 Go back to the iBatman bot 👇");
       const b = $("rewarded-ad-btn");
       b.textContent = "🦇 Back to Bot";
       b.onclick = () => { if(tg && tg.close) tg.close();
