@@ -86,10 +86,69 @@ html,body{height:100%;background:#000;overflow:hidden;font-family:system-ui,-app
 .qbtn.gallery{background:linear-gradient(135deg,#F5C518,#D9A400);color:#000;border:0;grid-column:1/-1;font-size:16px;min-height:58px}
 .qbtn:disabled{opacity:.55}
 #sheetNote{color:var(--muted);font-size:12.5px;text-align:center;margin-top:12px;line-height:1.55;min-height:18px}
+
+/* ===== GOTHAM VIBES — full Batman redesign (Dark Knight) ===== */
+:root{--bat:#F5C518;--bat2:#FFE066;--glass:rgba(13,13,18,.78);--edge:rgba(245,197,24,.28)}
+html,body{background:#030304}
+#gotham{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;
+ background:radial-gradient(120% 70% at 50% -10%,#1a1a22 0%,#0a0a0e 42%,#030304 78%)}
+#gotham .stars{position:absolute;inset:0;opacity:.7;
+ background-image:radial-gradient(1px 1px at 12% 18%,#fff9,transparent),radial-gradient(1px 1px at 28% 9%,#fffc,transparent),radial-gradient(1.5px 1.5px at 44% 22%,#fff8,transparent),radial-gradient(1px 1px at 63% 12%,#fffb,transparent),radial-gradient(1px 1px at 78% 26%,#fff7,transparent),radial-gradient(1.5px 1.5px at 88% 8%,#fffa,transparent),radial-gradient(1px 1px at 6% 38%,#fff6,transparent),radial-gradient(1px 1px at 93% 42%,#fff6,transparent)}
+#gotham .beam{position:absolute;top:-12vh;left:50%;width:64vw;height:78vh;transform:translateX(-50%);
+ background:linear-gradient(to bottom,rgba(245,197,24,.20),rgba(245,197,24,.07) 55%,transparent 92%);
+ clip-path:polygon(42% 0,58% 0,100% 100%,0 100%);filter:blur(14px);animation:beamSway 9s ease-in-out infinite alternate}
+@keyframes beamSway{from{transform:translateX(-54%) rotate(-2deg)}to{transform:translateX(-46%) rotate(2deg)}}
+#gotham .moon{position:absolute;top:9%;right:10%;width:74px;height:74px;border-radius:50%;
+ background:radial-gradient(circle at 42% 40%,#fffbe8,#f5e6b8 55%,#d9c27a);
+ box-shadow:0 0 34px 10px rgba(245,230,184,.35),0 0 90px 34px rgba(245,197,24,.14);opacity:.92}
+#gotham .haze{position:absolute;left:-10%;right:-10%;bottom:8vh;height:26vh;
+ background:radial-gradient(60% 100% at 50% 100%,rgba(245,197,24,.13),transparent 70%);filter:blur(8px)}
+#gotham .skyline{position:absolute;left:0;right:0;bottom:0;width:100%;height:24vh;min-height:130px}
+#gotham .bats{position:absolute;inset:0}
+#gotham .bats svg{position:absolute;fill:#000;opacity:.85;animation:fly 16s linear infinite}
+#gotham .bats svg:nth-child(1){width:30px;top:16%;left:-8%}
+#gotham .bats svg:nth-child(2){width:20px;top:24%;left:-8%;animation-delay:5s;animation-duration:20s}
+#gotham .bats svg:nth-child(3){width:24px;top:11%;left:-8%;animation-delay:10s;animation-duration:18s}
+@keyframes fly{0%{transform:translate(0,0)}25%{transform:translate(32vw,-3vh)}55%{transform:translate(62vw,2vh)}100%{transform:translate(118vw,-4vh)}}
+#stage{background:transparent;z-index:1}
+.hole{width:min(76vw,330px);height:min(76vw,330px)}
+.hole .ring{background:conic-gradient(from 0deg,transparent 0deg,var(--bat) 55deg,var(--bat2) 110deg,#fff8d6 155deg,transparent 210deg,#6b5200 270deg,transparent 360deg);filter:blur(9px)}
+.hole .core{inset:15%;box-shadow:0 0 0 3px rgba(245,197,24,.55),0 0 60px 14px rgba(245,197,24,.30),0 24px 60px rgba(0,0,0,.8),inset 0 0 50px #000}
+#title h1{font-size:38px;letter-spacing:.34em;text-indent:.34em;font-weight:900;text-shadow:0 0 26px rgba(245,197,24,.35),0 4px 18px #000}
+#title .batmark{display:block;width:64px;margin:0 auto 8px;fill:var(--bat);filter:drop-shadow(0 0 12px rgba(245,197,24,.65))}
+#taptext{color:rgba(255,224,102,.85);letter-spacing:.22em;text-shadow:0 2px 12px #000}
+#prog{z-index:6;background:var(--glass);border:1px solid var(--edge);border-radius:18px;padding:14px 16px;backdrop-filter:blur(16px);box-shadow:0 18px 44px rgba(0,0,0,.7)}
+#track{height:10px;background:rgba(245,197,24,.14);border:1px solid rgba(245,197,24,.22)}
+#bar{background:linear-gradient(90deg,#8a6d00,var(--bat),var(--bat2));box-shadow:0 0 16px rgba(245,197,24,.75)}
+#pct{color:var(--bat)}
+#screen-support{background:transparent;z-index:4}
+.brand{font-size:34px;letter-spacing:.18em;text-transform:uppercase;font-weight:900;text-shadow:0 0 22px rgba(245,197,24,.3)}
+.amount,.custom input{background:var(--glass);border:1px solid var(--edge);backdrop-filter:blur(14px);border-radius:14px;clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,14px 100%,0 calc(100% - 14px))}
+.amount:active{border-color:var(--bat)}
+.custom button,#thanks button{background:linear-gradient(135deg,var(--bat),#D9A400);box-shadow:0 10px 28px rgba(245,197,24,.35);border-radius:14px}
+#appnav{background:rgba(8,8,11,.86);border:1px solid var(--edge);box-shadow:0 18px 44px rgba(0,0,0,.75),0 0 24px rgba(245,197,24,.12)}
+#pillArrow{background:linear-gradient(135deg,var(--bat),#D9A400);box-shadow:0 8px 24px rgba(245,197,24,.5)}
+#pillArrow::after{border-bottom-color:var(--bat)}
+#appnav button.active{color:#000}
+#joinGate,#sheet,#thanks{background:rgba(2,2,4,.72)}
+#joinGate .card,#sheet .card,#thanks .card{background:linear-gradient(180deg,rgba(22,22,28,.94),rgba(8,8,11,.96));border:1px solid var(--edge);box-shadow:0 24px 60px rgba(0,0,0,.8),0 0 34px rgba(245,197,24,.10);backdrop-filter:blur(18px)}
+#joinGate .card,#thanks .card{border-radius:18px;clip-path:polygon(0 0,calc(100% - 20px) 0,100% 20px,100% 100%,20px 100%,0 calc(100% - 20px))}
+#sheet .card{border-radius:22px 22px 0 0;border-top:2px solid var(--bat)}
+#joinGate h2,#thanks h2{letter-spacing:.14em;text-transform:uppercase}
+#joinGate .ch{background:rgba(255,255,255,.04);border:1px solid var(--edge);border-radius:13px}
+#joinGate .bot{background:linear-gradient(135deg,var(--bat),#D9A400);box-shadow:0 12px 30px rgba(245,197,24,.35);border-radius:13px}
+.qbtn{background:rgba(255,255,255,.04);border:1px solid var(--edge);border-radius:13px}
+.qbtn.best,.qbtn.gallery{background:linear-gradient(135deg,var(--bat),#D9A400);box-shadow:0 12px 30px rgba(245,197,24,.32)}
+#sheetThumb{border:1px solid var(--edge);border-radius:13px}
+#sheetTitle{letter-spacing:.02em}
+#thanks .heart{filter:drop-shadow(0 0 16px rgba(245,197,24,.6))}
 </style></head>
 <body>
-<div id="title"><h1>Batman<span>.</span></h1></div>
-<div id="taptext">Tap to download</div>
+<div id="gotham" aria-hidden="true"><div class="stars"></div><div class="moon"></div><div class="beam"></div><div class="haze"></div><div class="bats"><svg viewBox="0 0 100 42"><path d="M50 16c-3-4-8-6-13-5C33 6 27 3 20 4c3 3 4 7 3 11C16 12 8 14 2 20c7-1 12 1 16 5 2 6 7 10 14 11-1-4 0-8 3-11 4 3 9 5 15 5s11-2 15-5c3 3 4 7 3 11 7-1 12-5 14-11 4-4 9-6 16-5-6-6-14-8-21-5-1-4 0-8 3-11-7-1-13 2-17 7-5-1-10 1-13 5z"/></svg><svg viewBox="0 0 100 42"><path d="M50 16c-3-4-8-6-13-5C33 6 27 3 20 4c3 3 4 7 3 11C16 12 8 14 2 20c7-1 12 1 16 5 2 6 7 10 14 11-1-4 0-8 3-11 4 3 9 5 15 5s11-2 15-5c3 3 4 7 3 11 7-1 12-5 14-11 4-4 9-6 16-5-6-6-14-8-21-5-1-4 0-8 3-11-7-1-13 2-17 7-5-1-10 1-13 5z"/></svg><svg viewBox="0 0 100 42"><path d="M50 16c-3-4-8-6-13-5C33 6 27 3 20 4c3 3 4 7 3 11C16 12 8 14 2 20c7-1 12 1 16 5 2 6 7 10 14 11-1-4 0-8 3-11 4 3 9 5 15 5s11-2 15-5c3 3 4 7 3 11 7-1 12-5 14-11 4-4 9-6 16-5-6-6-14-8-21-5-1-4 0-8 3-11-7-1-13 2-17 7-5-1-10 1-13 5z"/></svg></div><svg class="skyline" viewBox="0 0 800 220" preserveAspectRatio="none" aria-hidden="true">
+<path fill="#050507" d="M0 220V150h38V96h10V78h8v18h26v54h30V70h14V44h10v26h34v92h36V110h28V84h12v-16h8v16h30v78h34V58h16V30h10v28h36v104h38V118h30V88h14V66h8v22h28v74h36V76h34V50h12V28h8v22h32v112h36V104h30V80h12v24h28v58h34V92h32V64h14V42h8v22h30v98h36V126h28v94z"/>
+<g fill="#F5C518" opacity=".75"><rect x="52" y="112" width="5" height="7"/><rect x="128" y="92" width="5" height="7"/><rect x="150" y="126" width="5" height="7"/><rect x="238" y="104" width="5" height="7"/><rect x="330" y="84" width="5" height="7"/><rect x="356" y="130" width="5" height="7"/><rect x="448" y="108" width="5" height="7"/><rect x="540" y="96" width="5" height="7"/><rect x="566" y="138" width="5" height="7"/><rect x="652" y="88" width="5" height="7"/><rect x="712" y="120" width="5" height="7"/><rect x="86" y="140" width="5" height="7"/><rect x="492" y="146" width="5" height="7"/><rect x="606" y="122" width="5" height="7"/></g></svg></div>
+<div id="title"><svg class="batmark" viewBox="0 0 100 42" aria-hidden="true"><path d="M50 16c-3-4-8-6-13-5C33 6 27 3 20 4c3 3 4 7 3 11C16 12 8 14 2 20c7-1 12 1 16 5 2 6 7 10 14 11-1-4 0-8 3-11 4 3 9 5 15 5s11-2 15-5c3 3 4 7 3 11 7-1 12-5 14-11 4-4 9-6 16-5-6-6-14-8-21-5-1-4 0-8 3-11-7-1-13 2-17 7-5-1-10 1-13 5z"/></svg><h1>Batman<span>.</span></h1></div>
+<div id="taptext">🦇 Tap the signal to download</div>
 <div id="stage"><div class="hole"><div class="ring"></div><div class="ring2"></div>
 <div class="core"><img src="/static/batman-app-logo.png?v=3" alt="Batman"></div></div></div>
 <div id="prog"><div class="row"><span id="label">Downloading</span><b><span id="pct">0</span>%</b></div>
@@ -97,7 +156,7 @@ html,body{height:100%;background:#000;overflow:hidden;font-family:system-ui,-app
 <section id="screen-support">
   <div class="wrap">
     <div class="brand" style="text-align:center">Support<span>.</span></div>
-    <p class="hint">Batman is <b>free for everyone</b>.<br>Support with Telegram Stars if you like.</p>
+    <p class="hint">Gotham runs <b>free for everyone</b>.<br>Support with Telegram Stars if you like.</p>
     <div class="amounts">
       <button class="amount" data-amt="10"><b>⭐</b> 10<small>Stars</small></button>
       <button class="amount" data-amt="25"><b>⭐</b> 25<small>Stars</small></button>
@@ -117,10 +176,10 @@ html,body{height:100%;background:#000;overflow:hidden;font-family:system-ui,-app
 </section>
 <div id="thanks" role="dialog" aria-modal="true">
   <div class="card">
-    <div class="heart">💙</div>
+    <div class="heart">🦇</div>
     <h2>Thank you!</h2>
     <div class="amt" id="thanksAmt">⭐ 10</div>
-    <p>Your support keeps Batman free for everyone ✨</p>
+    <p>Your support keeps Gotham free for everyone 🦇</p>
     <button id="thanksClose">Close</button>
   </div>
 </div>
@@ -312,11 +371,11 @@ async function openQualities(link){
   else if(d){
     const hs=(d.heights&&d.heights.length?d.heights:[1080,720,480,360])
       .filter(h=>[2160,1440,1080,720,480,360].includes(h));
-    qs=[["best","⚡ Best quality"]];
+    qs=[["best","🦇 Best quality"]];
     hs.forEach(h=>{ const sz=d.sizes&&d.sizes[h]?" · "+fmtSize(d.sizes[h]):"";
       qs.push([h+"p",(h>=2160?"4K ":h>=1440?"2K ":"")+h+"p"+sz]); });
     qs.push(["audio","🎧 MP3 audio"]);
-  }else qs=[["best","⚡ Best quality"],["1080p","1080p"],["720p","720p"],["480p","480p"],["audio","🎧 MP3 audio"]];
+  }else qs=[["best","🦇 Best quality"],["1080p","1080p"],["720p","720p"],["480p","480p"],["audio","🎧 MP3 audio"]];
   const seen=new Set(); qs=qs.filter(([q])=>!seen.has(q)&&seen.add(q));
   const buttons=qs.map(([q,label],i)=>[label,i===0?"best":"",()=>{ hideSheet(); download(link,q); }]);
   buttons.push(["✕ Cancel","",()=>hideSheet()]);
