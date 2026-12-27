@@ -2598,7 +2598,7 @@ button:disabled{opacity:.55}
 <div class="card">
   <img src="/static/batman-app-logo.png?v=3" alt="Batman">
   <h2 id="adTitle">📱 1-Day Pass</h2>
-  <p id="adMsg">Watch one short ad — 1 day all downloaders unlocked ✨</p>
+  <p id="adMsg">Watch one short ad — 1 day all downloaders unlocked 📱</p>
   <button id="rewarded-ad-btn">📱 Watch Ad</button>
   <p id="adDebug"></p>
 </div>
@@ -2662,22 +2662,22 @@ function finish(){
     if(window.parent !== window){
       parent.postMessage("batman-ad-done", location.origin);
       doneCard("✅ Pass Active",
-        "1-day pass active ✨ Continue on the website 👇",
+        "1-day pass active 📱 Continue on the website 👇",
         "🦇 Continue", () =>
           parent.postMessage("batman-ad-done", location.origin));
     }else{
       doneCard("✅ Pass Active",
-        "1-day pass active ✨ Continue on the website 👇",
+        "1-day pass active 📱 Continue on the website 👇",
         "🦇 Continue", () => location.href = "/");
     }
   }else if(SURFACE === "miniapp"){
     doneCard("✅ Pass Active",
-      "1-day pass active ✨ Continue in the Mini App 👇",
+      "1-day pass active 📱 Continue in the Mini App 👇",
       "📱 Continue", () =>
         location.href = "/app" + (PASS ? "?pass=" + PASS : ""));
   }else{                              /* bot sheet */
     doneCard("✅ Pass Active",
-      "1-day pass active ✨ Go back to the iBatman bot 👇",
+      "1-day pass active 📱 Go back to the iBatman bot 👇",
       "🦇 Back to Bot", () => { if(tg && tg.close) tg.close();
         else location.href = "https://t.me/idoctorhub_bot"; });
   }
@@ -2761,7 +2761,7 @@ async function showAd(){
     await showNetworkAd();
     if(ADTEST === "debug"){         /* test ad: no pass */
       doneCard("✅ Test Ad OK",
-        "Test ad worked ✨ Real ads use the same button.",
+        "Test ad worked 📱 Real ads use the same button.",
         "🦇 Back to Bot", () => { if(tg && tg.close) tg.close();
           else location.href = "https://t.me/idoctorhub_bot"; });
       adBusy = false; return;
@@ -2795,7 +2795,7 @@ $("rewarded-ad-btn").onclick = showAd;
     if(st && st.active && !st.exempt){ finish(); return; }
     if(st && st.exempt && SURFACE !== "website"){
       doneCard("✅ Pass Active",
-        "You are exempt ✨ Go back to the iBatman bot 👇",
+        "You are exempt 📱 Go back to the iBatman bot 👇",
         "🦇 Back to Bot", () => { if(tg && tg.close) tg.close();
           else location.href = "https://t.me/idoctorhub_bot"; });
       return;
@@ -4333,11 +4333,11 @@ catch(e){st.textContent='Could not send. Try again.';fbBtn.disabled=false;fbBtn.
      function watch(w){if(!w)return;
        w.addEventListener('statechange',function(){
          if(w.state==='installed'&&navigator.serviceWorker.controller){
-           showToast('✨ Update ready','Refresh',function(){
+           showToast('📱 Update ready','Refresh',function(){
              if(reg.waiting)reg.waiting.postMessage({type:'SKIP_WAITING'});},true);
          }});}
      if(reg.waiting&&navigator.serviceWorker.controller){
-       showToast('✨ Update ready','Refresh',function(){
+       showToast('📱 Update ready','Refresh',function(){
          reg.waiting.postMessage({type:'SKIP_WAITING'});},true);}
      reg.addEventListener('updatefound',function(){watch(reg.installing);});
      var lastCheck=Date.now();
