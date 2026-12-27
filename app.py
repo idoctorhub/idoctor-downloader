@@ -173,20 +173,20 @@ def miniapp_gate(request: web.Request, data: dict):
             {"error": "Join both channels, then open the Mini App "
                       "from the iBatman bot.",
              "join_required": True}, status=403)
-    # AdsGram 7-day ad pass (ish 2026-12-27): signed bot pass
+    # AdsGram 1-day ad pass (ish 2026-12-27): signed bot pass
     # proves membership; downloads ALSO need an active ad pass
-    # (watch one rewarded ad -> 7 days). Owner + tester exempt.
+    # (watch one rewarded ad -> 1 day). Owner + tester exempt.
     if not adpass_active(uid):
         return web.json_response(
-            {"error": "Watch one ad to activate your 7-day pass 👇",
+            {"error": "Watch one ad to activate your 1-day pass 👇",
              "ad_required": True}, status=403)
     return None
 
 
-# ---------- AdsGram 7-day ad pass (ish 2026-12-27) ----------
-# "start up me direct ads show and 7 day pass active; bot pass
+# ---------- AdsGram 1-day ad pass (ish 2026-12-27) ----------
+# "start up me direct ads show and 1 day pass active; bot pass
 # bhi 7 din, ad dekh kar renew." One rewarded ad (AdsGram
-# block 68390, in the Mini App) activates a 7-day pass for
+# block 68390, in the Mini App) activates a 1-day pass for
 # BOTH the Mini App and the bot. This server is the shared
 # store: Mini App reports the reward here, the bot asks here
 # (signed with its Ed25519 pass key, verified above).
@@ -202,7 +202,7 @@ def miniapp_gate(request: web.Request, data: dict):
 import json as _adpass_json
 import threading as _adpass_threading
 
-ADPASS_TTL_SEC = 7 * 24 * 3600
+ADPASS_TTL_SEC = 24 * 3600  # 1 day (ish 2026-12-27 19:21)
 ADPASS_EXEMPT = {8619010885, 9033049332}  # owner + tester
 _ADPASS_FILE = BASE / "adpass.json"
 _ADPASS_LOCK = _adpass_threading.Lock()
@@ -288,7 +288,7 @@ async def api_adpass_reward(request: web.Request):
         _adpass_save()
     return web.json_response({
         "active": True, "signed": signed,
-        "expires_at": int(exp), "days": 7})
+        "expires_at": int(exp), "days": 1})
 
 
 def rate_limited(ip: str, limit: int = 20, window: int = 600) -> bool:
