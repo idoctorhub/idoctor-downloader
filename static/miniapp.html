@@ -259,9 +259,9 @@ h2.sec b{color:var(--gold)}
 
 <div id="adGate"><div class="ovcard">
   <img src="/static/batman-app-logo.png?v=3" alt="Batman">
-  <h2 id="adTitle">🦇 1-Day Pass</h2>
+  <h2 id="adTitle">📱 1-Day Pass</h2>
   <p id="adMsg">Watch one short ad — your pass stays active for 1 day, bot + Mini App both ✨</p>
-  <button class="bigbtn bot" id="watchAdBtn">▶ Watch Ad</button>
+  <button class="bigbtn bot" id="watchAdBtn">📱 Watch Ad</button>
   <p id="adDebug" style="display:none;font-size:11px;opacity:.65;margin-top:12px;word-break:break-word"></p>
   <a class="ch" href="https://t.me/idoctorhub_bot">Open iBatman Bot</a>
 </div></div>
@@ -330,7 +330,7 @@ function adErrorText(e){
   adDebug("AdsGram status: " + (desc || "unknown error")
     + " · block 68390 · platform 63418");
   if(/not active|moderation|not approved|inactive/i.test(desc))
-    return "🎬 Ad is being activated — please try again in a little while 👇";
+    return "📱 Ad is being activated — please try again in a little while 👇";
   if(adNoFill || /no banner|not found|no ad|no fill/i.test(desc))
     return "No ad available right now — tap Watch Ad to try again 👇";
   if(/not loaded|adsgram|network|fetch/i.test(desc))
@@ -397,7 +397,7 @@ async function showAd(){
     }
   }catch(e){
     $("watchAdBtn").disabled = false;
-    $("watchAdBtn").textContent = "▶ Watch Ad";
+    $("watchAdBtn").textContent = "📱 Watch Ad";
     $("watchAdBtn").onclick = showAd;
     showAdGate(adErrorText(e));
   }
@@ -408,7 +408,7 @@ $("watchAdBtn").onclick = showAd;
   if(ADTEST){
     /* owner preview: force gate even though exempt/active */
     $("adTitle").textContent = ADTEST === "debug"
-      ? "🧪 Test Ad" : "▶ Preview Ad";
+      ? "📱 Test Ad" : "📱 Preview Ad";
     showAdGate(ADTEST === "debug"
       ? "Owner test mode — AdsGram test ad 👇"
       : "Owner preview — you are exempt, this is the real ad users see 👇");
