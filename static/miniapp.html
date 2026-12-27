@@ -3,6 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Batman Mini App</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://js.onclckmn.com/static/onclicka.js" data-admpid="6157602"></script>
 <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -261,7 +262,7 @@ h2.sec b{color:var(--gold)}
   <img src="/static/batman-app-logo.png?v=3" alt="Batman">
   <h2 id="adTitle">📱 1-Day Pass</h2>
   <p id="adMsg">Watch one short ad — your pass stays active for 1 day, bot + Mini App both ✨</p>
-  <button class="bigbtn bot" id="watchAdBtn">📱 Watch Ad</button>
+  <button class="bigbtn bot" id="rewarded-ad-btn">📱 Watch Ad</button>
   <p id="adDebug" style="display:none;font-size:11px;opacity:.65;margin-top:12px;word-break:break-word"></p>
   <a class="ch" href="https://t.me/idoctorhub_bot">Open iBatman Bot</a>
 </div></div>
@@ -291,7 +292,8 @@ function showJoin(expired){
   $("joinGate").classList.add("show");
 }
 
-/* ---------- AdsGram 1-day ad pass (ish 2026-12-27) ----------
+/* ---------- 1-day ad pass (ish 2026-12-27) ----------
+   OnClicka primary (Spot 6157602), AdsGram fallback.
    Startup: valid 1-day pass = no ad. No/expired pass = ad
    shows directly; reward activates 1 day (bot + Mini App).
    Ad fail/skip = gate with Watch Ad retry. Owner exempt
@@ -323,57 +325,105 @@ function adDebug(text){
   d.textContent = "🔧 " + text;
 }
 function adErrorText(e){
-  /* Clean user message only — never raw AdsGram error.
-     Block 68390 / platform 63418 in moderation =
-     "Block is not active" until AdsGram activates it. */
+  /* Clean user message only — never raw network error.
+     OnClicka primary; AdsGram block 68390 in moderation
+     = "Block is not active" until AdsGram activates it. */
   const desc = String((e && (e.description || e.message)) || e || "");
-  adDebug("AdsGram status: " + (desc || "unknown error")
-    + " · block 68390 · platform 63418");
+  adDebug("Ad status: " + (desc || "unknown error")
+    + " · OnClicka Spot 6157602 · AdsGram block 68390");
+  if(/skip|close/i.test(desc) && !/OnClicka:/.test(desc))
+    return "Ad was skipped — watch it fully to activate your 1-day pass 👇";
+  if(adNoFill || /no banner|not found|no ad|no fill|OnClicka:/i.test(desc))
+    return "No ad available right now — tap Watch Ad to try again 👇";
   if(/not active|moderation|not approved|inactive/i.test(desc))
     return "📱 Ad is being activated — please try again in a little while 👇";
-  if(adNoFill || /no banner|not found|no ad|no fill/i.test(desc))
-    return "No ad available right now — tap Watch Ad to try again 👇";
-  if(/not loaded|adsgram|network|fetch/i.test(desc))
+  if(/not loaded|adsgram|onclicka|network|fetch/i.test(desc))
     return "Ad could not load — check connection, tap Watch Ad again 👇";
-  if(/skip|close/i.test(desc))
-    return "Ad was skipped — watch it fully to activate your 1-day pass 👇";
   return "Ad did not finish — tap Watch Ad to activate your 1-day pass 👇";
+}
+/* === ad networks (ish 2026-12-27): OnClicka primary
+   (Spot 6157602, TMA Rewarded, no moderation), AdsGram
+   fallback (block 68390, still in moderation). Monetag
+   later = swap showOnClickaAd() only. === */
+let ocShow = null, ocInit = null;
+async function initOnClicka(){
+  if(typeof window.show_6157602 === "function")
+    return window.show_6157602;
+  if(ocShow) return ocShow;
+  for(let i=0; i<80 && typeof window.initCdTma !== "function"; i++)
+    await new Promise(r=>setTimeout(r,100));
+  if(typeof window.initCdTma !== "function")
+    throw new Error("OnClicka script not loaded");
+  if(!ocInit){
+    ocInit = Promise.resolve(window.initCdTma({id:"6157602"}))
+      .then(show=>{
+        if(typeof show === "function") window.show_6157602 = show;
+        return show;
+      });
+  }
+  const show = await ocInit;
+  ocShow = (typeof show === "function") ? show
+    : (typeof window.show_6157602 === "function"
+       ? window.show_6157602 : null);
+  if(!ocShow) throw new Error("OnClicka show not ready");
+  return ocShow;
+}
+async function showOnClickaAd(){
+  const show = await initOnClicka();   /* show_6157602 */
+  adDebug("OnClicka: showing Spot 6157602…");
+  const res = await show();            /* resolve = rewarded */
+  if(res === false || (res && res.done === false))
+    throw new Error("OnClicka ad closed early");
+  adDebug("OnClicka: reward OK · Spot 6157602");
+}
+async function showAdsGramAd(){
+  for(let i=0; i<60 && !window.Adsgram; i++)
+    await new Promise(r=>setTimeout(r,100));
+  if(!window.Adsgram) throw new Error("Adsgram script not loaded");
+  if(!adController){
+    adController = window.Adsgram.init(
+      {blockId:"68390", debug: ADTEST === "debug"});
+    try{ adController.addEventListener("onBannerNotFound",
+      ()=>{ adNoFill = true; }); }catch(e){}
+  }
+  const res = await adController.show();
+  if(res && res.done === false) throw res;
+  adDebug("AdsGram: reward OK · block 68390");
+}
+async function showNetworkAd(){
+  try{ tg && tg.expand && tg.expand();
+    tg && tg.requestFullscreen && tg.requestFullscreen(); }catch(e){}
+  const _alert = window.alert;      /* no raw SDK popup */
+  window.alert = m => adDebug("Ad SDK: " + String(m).slice(0,120));
+  try{
+    if(ADTEST === "debug"){ await showAdsGramAd(); return; }
+    try{ await showOnClickaAd(); return; }
+    catch(e1){
+      const d1 = String((e1 && (e1.description || e1.message)) || e1);
+      adDebug("OnClicka failed: " + d1
+        + " · Spot 6157602 — trying AdsGram fallback…");
+      try{ await showAdsGramAd(); }
+      catch(e2){
+        const d2 = String((e2 && (e2.description || e2.message)) || e2);
+        throw new Error("OnClicka: " + d1 + " | AdsGram: " + d2);
+      }
+    }
+  }finally{ window.alert = _alert;
+    try{ tg && tg.exitFullscreen && tg.exitFullscreen(); }catch(e){} }
 }
 async function showAd(){
   if(adBusy) return;
   adBusy = true; buzz(); adNoFill = false;
-  $("watchAdBtn").disabled = true;
+  $("rewarded-ad-btn").disabled = true;
   $("adMsg").textContent = "Loading ad…";
   try{
-    /* sad.min.js is in <head>; wait briefly if slow network */
-    for(let i=0; i<60 && !window.Adsgram; i++)
-      await new Promise(r=>setTimeout(r,100));
-    if(!window.Adsgram) throw new Error("Adsgram script not loaded");
-    if(!adController){
-      adController = window.Adsgram.init(
-        {blockId:"68390", debug: ADTEST === "debug"});
-      try{
-        adController.addEventListener("onBannerNotFound",
-          ()=>{ adNoFill = true; });
-      }catch(e){}
-    }
-    /* full-screen proper presentation inside bot web_app;
-       suppress any raw SDK alert popup during the ad */
-    try{ tg && tg.expand && tg.expand();
-      tg && tg.requestFullscreen && tg.requestFullscreen(); }catch(e){}
-    const _alert = window.alert;
-    window.alert = m => adDebug("AdsGram: " + String(m).slice(0,120));
-    let res;
-    try{ res = await adController.show(); }
-    finally{ window.alert = _alert;
-      try{ tg && tg.exitFullscreen && tg.exitFullscreen(); }catch(e){} }
-    if(res && res.done === false) throw res;
+    await showNetworkAd();
     if(ADTEST === "debug"){
       /* test ad only proves integration; never grants a pass */
       $("adTitle").textContent = "✅ Test Ad OK";
       $("adMsg").textContent =
-        "AdsGram test ad worked ✨ Real ads use the same button.";
-      const b = $("watchAdBtn");
+        "Test ad worked ✨ Real ads use the same button.";
+      const b = $("rewarded-ad-btn");
       b.disabled = false; b.textContent = "🦇 Back to Bot";
       b.onclick = () => { if(tg && tg.close) tg.close();
         else location.href = "https://t.me/idoctorhub_bot"; };
@@ -386,7 +436,7 @@ async function showAd(){
       $("adTitle").textContent = "✅ Pass Active";
       $("adMsg").textContent =
         "1-day pass active ✨ Go back to the iBatman bot 👇";
-      const b = $("watchAdBtn");
+      const b = $("rewarded-ad-btn");
       b.disabled = false; b.textContent = "🦇 Back to Bot";
       b.onclick = () => { if(tg && tg.close) tg.close();
         else location.href = "https://t.me/idoctorhub_bot"; };
@@ -396,21 +446,21 @@ async function showAd(){
       hideAdGate(); showJoin(false);
     }
   }catch(e){
-    $("watchAdBtn").disabled = false;
-    $("watchAdBtn").textContent = "📱 Watch Ad";
-    $("watchAdBtn").onclick = showAd;
+    $("rewarded-ad-btn").disabled = false;
+    $("rewarded-ad-btn").textContent = "📱 Watch Ad";
+    $("rewarded-ad-btn").onclick = showAd;
     showAdGate(adErrorText(e));
   }
   adBusy = false;
 }
-$("watchAdBtn").onclick = showAd;
+$("rewarded-ad-btn").onclick = showAd;
 (async function checkAdPass(){
   if(ADTEST){
     /* owner preview: force gate even though exempt/active */
     $("adTitle").textContent = ADTEST === "debug"
       ? "📱 Test Ad" : "📱 Preview Ad";
     showAdGate(ADTEST === "debug"
-      ? "Owner test mode — AdsGram test ad 👇"
+      ? "Owner test mode — test ad 👇"
       : "Owner preview — you are exempt, this is the real ad users see 👇");
     showAd();
     return;
@@ -421,7 +471,7 @@ $("watchAdBtn").onclick = showAd;
     if(MODE === "renew" && st.active && !st.exempt){
       $("adTitle").textContent = "✅ Pass Active";
       showAdGate("1-day pass already active ✨ Go back to the iBatman bot 👇");
-      const b = $("watchAdBtn");
+      const b = $("rewarded-ad-btn");
       b.textContent = "🦇 Back to Bot";
       b.onclick = () => { if(tg && tg.close) tg.close();
         else location.href = "https://t.me/idoctorhub_bot"; };
