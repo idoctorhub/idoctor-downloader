@@ -262,6 +262,7 @@ h2.sec b{color:var(--gold)}
   <h2 id="adTitle">🦇 1-Day Pass</h2>
   <p id="adMsg">Watch one short ad — your pass stays active for 1 day, bot + Mini App both ✨</p>
   <button class="bigbtn bot" id="watchAdBtn">▶ Watch Ad</button>
+  <p id="adDebug" style="display:none;font-size:11px;opacity:.65;margin-top:12px;word-break:break-word"></p>
   <a class="ch" href="https://t.me/idoctorhub_bot">Open iBatman Bot</a>
 </div></div>
 
@@ -314,16 +315,29 @@ function showAdGate(msg){
   $("adGate").classList.add("show");
 }
 function hideAdGate(){ $("adGate").classList.remove("show"); }
+function adDebug(text){
+  /* owner-only exact status (adtest); users never see raw */
+  if(!ADTEST) return;
+  const d = $("adDebug");
+  d.style.display = "block";
+  d.textContent = "🔧 " + text;
+}
 function adErrorText(e){
-  const desc = String((e && (e.description || e.message)) || "");
+  /* Clean user message only — never raw AdsGram error.
+     Block 68390 / platform 63418 in moderation =
+     "Block is not active" until AdsGram activates it. */
+  const desc = String((e && (e.description || e.message)) || e || "");
+  adDebug("AdsGram status: " + (desc || "unknown error")
+    + " · block 68390 · platform 63418");
+  if(/not active|moderation|not approved|inactive/i.test(desc))
+    return "🎬 Ad is being activated — please try again in a little while 👇";
   if(adNoFill || /no banner|not found|no ad|no fill/i.test(desc))
     return "No ad available right now — tap Watch Ad to try again 👇";
-  if(/not loaded|adsgram/i.test(desc))
+  if(/not loaded|adsgram|network|fetch/i.test(desc))
     return "Ad could not load — check connection, tap Watch Ad again 👇";
   if(/skip|close/i.test(desc))
     return "Ad was skipped — watch it fully to activate your 1-day pass 👇";
-  return "Ad did not finish" + (desc ? " (" + desc.slice(0,80) + ")" : "")
-    + " — tap Watch Ad to activate your 1-day pass 👇";
+  return "Ad did not finish — tap Watch Ad to activate your 1-day pass 👇";
 }
 async function showAd(){
   if(adBusy) return;
@@ -343,7 +357,16 @@ async function showAd(){
           ()=>{ adNoFill = true; });
       }catch(e){}
     }
-    const res = await adController.show();
+    /* full-screen proper presentation inside bot web_app;
+       suppress any raw SDK alert popup during the ad */
+    try{ tg && tg.expand && tg.expand();
+      tg && tg.requestFullscreen && tg.requestFullscreen(); }catch(e){}
+    const _alert = window.alert;
+    window.alert = m => adDebug("AdsGram: " + String(m).slice(0,120));
+    let res;
+    try{ res = await adController.show(); }
+    finally{ window.alert = _alert;
+      try{ tg && tg.exitFullscreen && tg.exitFullscreen(); }catch(e){} }
     if(res && res.done === false) throw res;
     if(ADTEST === "debug"){
       /* test ad only proves integration; never grants a pass */
