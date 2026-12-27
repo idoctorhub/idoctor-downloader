@@ -3,6 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Batman Mini App</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://sad.adsgram.ai/js/sad.min.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -105,8 +106,9 @@ h2.sec b{color:var(--gold)}
 .nav button.on{color:var(--gold)}
 .nav button.on:before{content:"";position:absolute;top:-9px;width:34px;height:3px;background:var(--gold);transform:skewX(-24deg)}
 /* overlays */
-#thanks,#joinGate{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;background:#000;padding:24px}
-#thanks.show,#joinGate.show{display:flex}
+#thanks,#joinGate,#adGate{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;background:#000;padding:24px}
+#thanks.show,#joinGate.show,#adGate.show{display:flex}
+#adGate{z-index:21}
 .ovcard{background:var(--panel);border:1px solid var(--line);clip-path:var(--cut);padding:28px 24px 22px;text-align:center;max-width:360px;width:100%}
 .ovcard img{width:84px;height:84px;border-radius:50%;object-fit:cover;object-position:50% 42%;margin:0 auto 14px;display:block}
 .ovcard h2{font-family:Oswald,sans-serif;text-transform:uppercase;letter-spacing:.24em;font-size:20px;margin-bottom:8px}
@@ -255,6 +257,14 @@ h2.sec b{color:var(--gold)}
   <button class="bigbtn bot" id="thanksClose">Close</button>
 </div></div>
 
+<div id="adGate"><div class="ovcard">
+  <img src="/static/batman-app-logo.png?v=3" alt="Batman">
+  <h2 id="adTitle">🦇 7-Day Pass</h2>
+  <p id="adMsg">Watch one short ad — your pass stays active for 7 days, bot + Mini App both ✨</p>
+  <button class="bigbtn bot" id="watchAdBtn">▶ Watch Ad</button>
+  <a class="ch" href="https://t.me/idoctorhub_bot">Open iBatman Bot</a>
+</div></div>
+
 <div id="joinGate"><div class="ovcard">
   <img src="/static/batman-app-logo.png?v=3" alt="Batman">
   <h2>🦇 Batman</h2>
@@ -279,7 +289,70 @@ function showJoin(expired){
     "Your pass expired — open the Mini App again from the iBatman bot 👇";
   $("joinGate").classList.add("show");
 }
-if(!PASS) showJoin(false);
+
+/* ---------- AdsGram 7-day ad pass (ish 2026-12-27) ----------
+   Startup: valid 7-day pass = no ad. No/expired pass = ad
+   shows directly; reward activates 7 days (bot + Mini App).
+   Ad fail/skip = gate with Watch Ad retry. Owner exempt
+   (server says exempt). mode=renew (from bot Watch Ad
+   button): after reward, back-to-bot success card. */
+const MODE = new URLSearchParams(location.search).get("mode") || "";
+let adBusy = false, adController = null;
+async function adpassApi(path){
+  const r = await fetch(path,{method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({pass:PASS,tg_user_id:TG_UID})});
+  return r.json();
+}
+function showAdGate(msg){
+  if(msg) $("adMsg").textContent = msg;
+  $("adGate").classList.add("show");
+}
+function hideAdGate(){ $("adGate").classList.remove("show"); }
+async function showAd(){
+  if(adBusy) return;
+  adBusy = true; buzz();
+  $("watchAdBtn").disabled = true;
+  $("adMsg").textContent = "Loading ad…";
+  try{
+    if(!window.Adsgram) throw new Error("adsgram");
+    if(!adController)
+      adController = window.Adsgram.init({blockId:"68390"});
+    await adController.show();
+    const d = await adpassApi("/api/adpass/reward");
+    if(!d.active) throw new Error("reward");
+    try{ tg && tg.HapticFeedback.notificationOccurred("success"); }catch(e){}
+    if(MODE === "renew"){
+      $("adTitle").textContent = "✅ Pass Active";
+      $("adMsg").textContent =
+        "7-day pass active ✨ Go back to the iBatman bot 👇";
+      const b = $("watchAdBtn");
+      b.disabled = false; b.textContent = "🦇 Back to Bot";
+      b.onclick = () => { if(tg && tg.close) tg.close();
+        else location.href = "https://t.me/idoctorhub_bot"; };
+    }else if(PASS){
+      hideAdGate();
+    }else{
+      hideAdGate(); showJoin(false);
+    }
+  }catch(e){
+    $("watchAdBtn").disabled = false;
+    showAdGate("Ad did not finish — tap Watch Ad to activate your 7-day pass 👇");
+  }
+  adBusy = false;
+}
+$("watchAdBtn").onclick = showAd;
+(async function checkAdPass(){
+  let st = null;
+  try{ st = await adpassApi("/api/adpass/status"); }catch(e){}
+  if(st && (st.active || st.exempt)){
+    if(PASS || st.exempt) return;      /* enter, no ad */
+    showJoin(false); return;           /* ad pass ok, need bot pass */
+  }
+  if(!PASS && !TG_UID){ showJoin(false); return; }
+  showAdGate();                        /* gate behind the ad */
+  showAd();                            /* direct ad on startup */
+})();
 
 /* ---------- navigation ---------- */
 function openScreen(id){
@@ -504,6 +577,7 @@ async function startDownload(link){
     const r=await fetch("/api/probe",{method:"POST",headers:{"Content-Type":"application/json"},
       body:JSON.stringify({url:link,miniapp:true,pass:PASS,tg_user_id:TG_UID})});
     d=await r.json();
+    if(d.ad_required){ busy=false; setActive(false); showAdGate(); showAd(); return; }
     if(d.join_required){ busy=false; setActive(false); showJoin(true); return; }
     if(!r.ok||d.error) d=null;
   }catch(e){ d=null; }
@@ -618,6 +692,7 @@ async function download(url,quality){
     const r=await fetch("/api/download",{method:"POST",headers:{"Content-Type":"application/json"},
       body:JSON.stringify({url,quality:quality||"best",miniapp:true,pass:PASS,tg_user_id:TG_UID})});
     const d=await r.json();
+    if(d.ad_required){ busy=false; setActive(false); showAdGate(); showAd(); return; }
     if(d.join_required){ busy=false; setActive(false); showJoin(true); return; }
     if(!r.ok||d.error) throw new Error(d.error||"Download failed.");
     const job=d.job||d.job_id;
