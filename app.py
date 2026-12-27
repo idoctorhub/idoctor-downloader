@@ -2624,14 +2624,12 @@ AD_HTML = r"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>📱 Watch Ad — Batman</title>
-<!-- AD NETWORKS (ish 2026-12-27): OnClicka primary
-     (Spot 6157602, Rewarded), AdsGram fallback
-     (block 68390, in moderation). Monetag fix ho to
-     transfer = swap showOnClickaAd().
-     Plain web page: open URL, watch ad, pass active,
-     back to bot. Nothing else. -->
-<script src="https://js.onclckmn.com/static/onclicka.js" data-admpid="6157602"></script>
-<script src="https://sad.adsgram.ai/js/sad.min.js"></script>
+<!-- AD NETWORK (ish 2026-12-27): OnClicka WEBSITE popunder
+     Spot 6157613, AD Code 477712. Plain web page: tap
+     Watch Ad, popunder opens, 10s countdown, pass active
+     1 day, back to bot. TMA spot untouched elsewhere.
+     Monetag later = swap this script + showPopunderAd(). -->
+<script async src="https://js.onclckmn.com/static/onclicka.js" data-admpid="477712"></script>
 <style>
 *{box-sizing:border-box;margin:0}
 body{background:#0e0e0e;color:#f4efe6;
@@ -2666,7 +2664,7 @@ const $ = id => document.getElementById(id);
 const Q = new URLSearchParams(location.search);
 const PASS = Q.get("pass") || "";
 const ADTEST = Q.get("adtest") || "";
-let adBusy = false, adController = null, adNoFill = false;
+let adBusy = false, adAttempts = 0;
 
 async function adpassApi(path){
   const r = await fetch(path,{method:"POST",
@@ -2675,23 +2673,9 @@ async function adpassApi(path){
   return r.json();
 }
 function adDebug(text){
-  if(!ADTEST) return;               /* owner-only exact status */
+  if(ADTEST !== "debug") return;
   const d = $("adDebug"); d.style.display = "block";
   d.textContent = "🔧 " + text;
-}
-function adErrorText(e){
-  const desc = String((e && (e.description || e.message)) || e || "");
-  adDebug("Ad status: " + (desc || "unknown error")
-    + " · OnClicka Spot 6157602 · AdsGram block 68390");
-  if(/skip|close/i.test(desc) && !/OnClicka:/.test(desc))
-    return "Ad was skipped — watch it fully to activate your 1-day pass 👇";
-  if(adNoFill || /no banner|not found|no ad|no fill|OnClicka:/i.test(desc))
-    return "No ad available right now — tap Watch Ad to try again 👇";
-  if(/not active|moderation|not approved|inactive/i.test(desc))
-    return "📱 Ad is being activated — please try again in a little while 👇";
-  if(/not loaded|adsgram|onclicka|network|fetch/i.test(desc))
-    return "Ad could not load — check connection, tap Watch Ad again 👇";
-  return "Ad did not finish — tap Watch Ad to activate your 1-day pass 👇";
 }
 function passActiveCard(msg){
   $("adTitle").textContent = "✅ Pass Active";
@@ -2709,81 +2693,56 @@ function finish(){
     String(Date.now() + 24*3600*1000)); }catch(e){}
   passActiveCard();
 }
-/* === ad networks: OnClicka primary (Spot 6157602),
-   AdsGram fallback (block 68390). Monetag later =
-   swap showOnClickaAd() only. === */
-let ocShow = null, ocInit = null;
-async function initOnClicka(){
-  if(typeof window.show_6157602 === "function")
-    return window.show_6157602;
-  if(ocShow) return ocShow;
-  for(let i=0; i<80 && typeof window.initCdTma !== "function"; i++)
-    await new Promise(r=>setTimeout(r,100));
-  if(typeof window.initCdTma !== "function")
-    throw new Error("OnClicka script not loaded");
-  if(!ocInit){
-    ocInit = Promise.resolve(window.initCdTma({id:"6157602"}))
-      .then(show=>{
-        if(typeof show === "function") window.show_6157602 = show;
-        return show;
-      });
+/* === OnClicka website popunder (AD Code 477712):
+   script auto-opens popunder on page click. Detect
+   open via window blur / tab hidden shortly after tap.
+   Monetag later = swap showPopunderAd() only. === */
+function waitPopunderOpen(ms){
+  return new Promise(resolve=>{
+    let done = false;
+    const finishWait = v=>{
+      if(done) return; done = true;
+      window.removeEventListener("blur", onBlur);
+      document.removeEventListener("visibilitychange", onVis);
+      resolve(v);
+    };
+    const onBlur = ()=>finishWait(true);
+    const onVis = ()=>{ if(document.hidden) finishWait(true); };
+    window.addEventListener("blur", onBlur);
+    document.addEventListener("visibilitychange", onVis);
+    setTimeout(()=>finishWait(false), ms);
+  });
+}
+async function countdown(seconds){
+  const b = $("rewarded-ad-btn");
+  for(let s = seconds; s > 0; s--){
+    $("adMsg").textContent = "📱 Ad opened — wait " + s + "s";
+    b.textContent = "📱 " + s + "s";
+    await new Promise(r=>setTimeout(r,1000));
   }
-  const show = await ocInit;
-  ocShow = (typeof show === "function") ? show
-    : (typeof window.show_6157602 === "function"
-       ? window.show_6157602 : null);
-  if(!ocShow) throw new Error("OnClicka show not ready");
-  return ocShow;
-}
-async function showOnClickaAd(){
-  const show = await initOnClicka();
-  adDebug("OnClicka: showing Spot 6157602…");
-  const res = await show();            /* resolve = rewarded */
-  if(res === false || (res && res.done === false))
-    throw new Error("OnClicka ad closed early");
-  adDebug("OnClicka: reward OK · Spot 6157602");
-}
-async function showAdsGramAd(){
-  for(let i=0; i<60 && !window.Adsgram; i++)
-    await new Promise(r=>setTimeout(r,100));
-  if(!window.Adsgram) throw new Error("Adsgram script not loaded");
-  if(!adController){
-    adController = window.Adsgram.init(
-      {blockId:"68390", debug: ADTEST === "debug"});
-    try{ adController.addEventListener("onBannerNotFound",
-      ()=>{ adNoFill = true; }); }catch(e){}
-  }
-  const res = await adController.show();
-  if(res && res.done === false) throw res;
-  adDebug("AdsGram: reward OK · block 68390");
-}
-async function showNetworkAd(){
-  const _alert = window.alert;      /* no raw SDK popup */
-  window.alert = m => adDebug("Ad SDK: " + String(m).slice(0,120));
-  try{
-    if(ADTEST === "debug"){ await showAdsGramAd(); return; }
-    try{ await showOnClickaAd(); return; }
-    catch(e1){
-      const d1 = String((e1 && (e1.description || e1.message)) || e1);
-      adDebug("OnClicka failed: " + d1
-        + " · Spot 6157602 — trying AdsGram fallback…");
-      try{ await showAdsGramAd(); }
-      catch(e2){
-        const d2 = String((e2 && (e2.description || e2.message)) || e2);
-        throw new Error("OnClicka: " + d1 + " | AdsGram: " + d2);
-      }
-    }
-  }finally{ window.alert = _alert; }
 }
 async function showAd(){
   if(adBusy) return;
-  adBusy = true; adNoFill = false;
+  adBusy = true;
+  adAttempts++;
   const b = $("rewarded-ad-btn");
   b.disabled = true;
-  $("adMsg").textContent = "Loading ad…";
+  $("adMsg").textContent = "📱 Opening ad…";
+  adDebug("Popunder tap " + adAttempts + " · AD Code 477712");
+  const opened = await waitPopunderOpen(1500);
+  adDebug("Popunder opened detected: " + opened
+    + " · attempt " + adAttempts);
+  if(!opened && adAttempts < 2){
+    b.disabled = false;
+    b.textContent = "📱 Watch Ad Again";
+    $("adMsg").textContent =
+      "Ad did not open — tap Watch Ad again 👇";
+    adBusy = false;
+    return;
+  }
   try{
-    await showNetworkAd();
-    if(ADTEST === "debug"){         /* test ad: no pass */
+    await countdown(10);
+    if(ADTEST === "debug"){
       passActiveCard("Test ad worked 📱 Real ads use the same button.");
       adBusy = false; return;
     }
@@ -2794,8 +2753,9 @@ async function showAd(){
     finish();
   }catch(e){
     b.disabled = false; b.textContent = "📱 Watch Ad";
-    b.onclick = showAd;
-    $("adMsg").textContent = adErrorText(e);
+    $("adMsg").textContent =
+      "Pass could not activate — tap Watch Ad again 👇";
+    adDebug("Reward error: " + String(e && e.message || e));
   }
   adBusy = false;
 }
@@ -2807,7 +2767,9 @@ $("rewarded-ad-btn").onclick = showAd;
     $("adMsg").textContent = ADTEST === "debug"
       ? "Owner test mode — tap Watch Ad 👇"
       : "Owner preview — you are exempt, tap Watch Ad to see the real ad 👇";
-    return;                         /* tap to watch */
+    adDebug("Debug mode · popunder AD Code 477712 · pass "
+      + (PASS ? "present" : "missing"));
+    return;
   }
   if(PASS){
     let st = null;
@@ -2818,9 +2780,9 @@ $("rewarded-ad-btn").onclick = showAd;
       return;
     }
   }
-  /* otherwise: 📱 Watch Ad button waits for tap */
 })();
-</script></body></html>"""
+</script></body></html>
+"""
 
 def main() -> None:
     app = web.Application(client_max_size=1024 * 1024)
