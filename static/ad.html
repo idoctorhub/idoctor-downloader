@@ -31,6 +31,7 @@ button{position:fixed;left:22px;right:22px;bottom:calc(18px + env(safe-area-inse
  font:700 17px system-ui,sans-serif;background:#e9d6ae;color:#000;cursor:pointer;
  z-index:9999}
 button:disabled{opacity:.55}
+a#rewarded-ad-btn{position:fixed;left:22px;right:22px;bottom:calc(18px + env(safe-area-inset-bottom));max-width:596px;margin:0 auto;padding:16px;border-radius:12px;font:700 17px system-ui,sans-serif;background:#e9d6ae;color:#000;text-align:center;text-decoration:none;z-index:9999}
 #adDebug{display:none;font:11px system-ui,sans-serif;opacity:.65;
  margin-top:14px;word-break:break-word}
 </style></head><body>
@@ -107,15 +108,32 @@ function backToBot(){
   }, closed ? 600 : 50);
 }
 function bindBackToBot(b){
+  /* ish 2026-12-27 21:43: plain anchor href so Back to
+     Bot works even if JS/tg.close fails. JS close is a
+     bonus attempt, never the only path. */
   b.disabled = false;
   b.style.pointerEvents = "auto";
-  b.style.position = "relative";
   b.style.zIndex = "9999";
-  b.onclick = backToBot;
-  if(!b.dataset.backBound){
-    b.dataset.backBound = "1";
-    b.addEventListener("click", backToBot);
+  if(b.tagName !== "A"){
+    const a = document.createElement("a");
+    a.href = "https://t.me/idoctorhub_bot";
+    a.id = b.id; a.className = b.className;
+    a.textContent = b.textContent;
+    a.style.cssText = b.style.cssText;
+    a.style.display = "block"; a.style.textAlign = "center";
+    a.style.textDecoration = "none";
+    b.replaceWith(a); b = a;
+  }else{
+    b.href = "https://t.me/idoctorhub_bot";
   }
+  b.onclick = function(ev){
+    try{ if(tg && tg.close){ ev.preventDefault();
+      tg.close();
+      setTimeout(()=>{ if(document.visibilityState==="visible")
+        location.href="https://t.me/idoctorhub_bot"; },600);
+      return false; } }catch(e){}
+    /* no tg: anchor href navigates normally */
+  };
   try{
     if(tg && tg.MainButton){
       tg.MainButton.setText("🦇 Back to Bot");
