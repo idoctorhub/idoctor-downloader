@@ -11,25 +11,37 @@
 <script src="https://js.onclckmn.com/static/onclicka.js" data-admpid="6157602"></script>
 <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
 <style>
+/* 📱 Telegraph Instant-View style (ish 2026-12-27 21:33):
+   clean article page inside the chat sheet — no Mini App
+   UI/home/nav/branding. (Real Telegraph IV cannot run
+   ad JS; this web_app sheet is the closest Telegram
+   allows.) */
 *{box-sizing:border-box;margin:0}
-body{background:#000;color:#f4efe6;font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
- min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center}
-.card{max-width:380px;width:100%}
-.card img{width:96px;height:96px;border-radius:50%;object-fit:cover;margin-bottom:18px}
-h2{font-size:26px;margin-bottom:10px}
-p{color:#a89e8d;margin-bottom:22px}
-button{width:100%;padding:16px;border:0;border-radius:999px;font-size:17px;font-weight:700;
- background:linear-gradient(180deg,#e9d6ae,#c9a86a);color:#000;cursor:pointer}
+body{background:#0e0e0e;color:#f4efe6;
+ font:17px/1.65 Georgia,'Times New Roman',serif;
+ min-height:100dvh;padding:28px 22px 110px}
+.card{max-width:640px;margin:0 auto;text-align:left}
+.kicker{font:600 13px/1.4 system-ui,sans-serif;letter-spacing:.08em;
+ text-transform:uppercase;color:#c9a86a;margin-bottom:14px}
+h2{font-size:30px;line-height:1.25;margin-bottom:14px;font-weight:700}
+p{color:#b8b0a0;margin-bottom:18px}
+.rule{border:0;border-top:1px solid #2a2a2a;margin:22px 0}
+button{position:fixed;left:22px;right:22px;bottom:calc(18px + env(safe-area-inset-bottom));
+ max-width:596px;margin:0 auto;padding:16px;border:0;border-radius:12px;
+ font:700 17px system-ui,sans-serif;background:#e9d6ae;color:#000;cursor:pointer;
+ z-index:9999}
 button:disabled{opacity:.55}
-#adDebug{display:none;font-size:11px;opacity:.65;margin-top:14px;word-break:break-word}
+#adDebug{display:none;font:11px system-ui,sans-serif;opacity:.65;
+ margin-top:14px;word-break:break-word}
 </style></head><body>
-<div class="card">
-  <img src="/static/batman-app-logo.png?v=3" alt="Batman">
+<article class="card">
+  <div class="kicker">📱 iBatman</div>
   <h2 id="adTitle">📱 1-Day Pass</h2>
   <p id="adMsg">Watch one short ad — 1 day all downloaders unlocked 📱</p>
-  <button id="rewarded-ad-btn">📱 Watch Ad</button>
+  <hr class="rule">
   <p id="adDebug"></p>
-</div>
+</article>
+<button id="rewarded-ad-btn">📱 Watch Ad</button>
 <script>
 const tg = window.Telegram && Telegram.WebApp;
 if (tg){ tg.ready(); tg.expand();
@@ -75,11 +87,51 @@ function adErrorText(e){
     return "Ad could not load — check connection, tap Watch Ad again 👇";
   return "Ad did not finish — tap Watch Ad to activate your 1-day pass 👇";
 }
+
+/* 🦇 Back to Bot (ish 2026-12-27 21:30 "button kam nhi
+   krta"): close the web_app sheet; if close() is a no-op
+   (browser / direct link), fall back to the bot link.
+   Native MainButton too, so a tap always lands. */
+function backToBot(){
+  adDebug("Back to Bot tapped");
+  try{ tg && tg.HapticFeedback.impactOccurred("light"); }catch(e){}
+  let closed = false;
+  try{ if(tg && tg.close){ tg.close(); closed = true; } }catch(e){}
+  setTimeout(() => {
+    if(document.visibilityState === "visible"){
+      try{ if(tg && tg.openTelegramLink){
+        tg.openTelegramLink("https://t.me/idoctorhub_bot");
+        return; } }catch(e){}
+      location.href = "https://t.me/idoctorhub_bot";
+    }
+  }, closed ? 600 : 50);
+}
+function bindBackToBot(b){
+  b.disabled = false;
+  b.style.pointerEvents = "auto";
+  b.style.position = "relative";
+  b.style.zIndex = "9999";
+  b.onclick = backToBot;
+  if(!b.dataset.backBound){
+    b.dataset.backBound = "1";
+    b.addEventListener("click", backToBot);
+  }
+  try{
+    if(tg && tg.MainButton){
+      tg.MainButton.setText("🦇 Back to Bot");
+      try{ tg.MainButton.offClick(backToBot); }catch(e){}
+      tg.MainButton.onClick(backToBot);
+      tg.MainButton.show();
+    }
+  }catch(e){}
+}
 function doneCard(title, msg, btnText, onBtn){
   $("adTitle").textContent = title;
   $("adMsg").textContent = msg;
   const b = $("rewarded-ad-btn");
-  b.disabled = false; b.textContent = btnText; b.onclick = onBtn;
+  b.disabled = false; b.textContent = btnText;
+  if(onBtn === backToBot) bindBackToBot(b);
+  else b.onclick = onBtn;
 }
 function finish(){
   /* reward done: return to the SAME surface */
@@ -106,8 +158,7 @@ function finish(){
   }else{                              /* bot sheet */
     doneCard("✅ Pass Active",
       "1-day pass active 📱 Go back to the iBatman bot 👇",
-      "🦇 Back to Bot", () => { if(tg && tg.close) tg.close();
-        else location.href = "https://t.me/idoctorhub_bot"; });
+      "🦇 Back to Bot", backToBot);
   }
 }
 /* === ad networks (ish 2026-12-27): OnClicka primary
@@ -190,8 +241,7 @@ async function showAd(){
     if(ADTEST === "debug"){         /* test ad: no pass */
       doneCard("✅ Test Ad OK",
         "Test ad worked 📱 Real ads use the same button.",
-        "🦇 Back to Bot", () => { if(tg && tg.close) tg.close();
-          else location.href = "https://t.me/idoctorhub_bot"; });
+        "🦇 Back to Bot", backToBot);
       adBusy = false; return;
     }
     if(PASS || TG_UID){             /* bot/miniapp: server pass */
@@ -224,8 +274,7 @@ $("rewarded-ad-btn").onclick = showAd;
     if(st && st.exempt && SURFACE !== "website"){
       doneCard("✅ Pass Active",
         "You are exempt 📱 Go back to the iBatman bot 👇",
-        "🦇 Back to Bot", () => { if(tg && tg.close) tg.close();
-          else location.href = "https://t.me/idoctorhub_bot"; });
+        "🦇 Back to Bot", backToBot);
       return;
     }
   }else if(SURFACE === "website"){

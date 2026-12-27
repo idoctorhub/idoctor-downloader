@@ -312,6 +312,44 @@ async function adpassApi(path){
     body:JSON.stringify({pass:PASS,tg_user_id:TG_UID})});
   return r.json();
 }
+
+/* 🦇 Back to Bot (ish 2026-12-27 21:30 "button kam nhi
+   krta"): close the web_app sheet; if close() is a no-op
+   (browser / direct link), fall back to the bot link.
+   Native MainButton too, so a tap always lands. */
+function backToBot(){
+  adDebug("Back to Bot tapped");
+  try{ tg && tg.HapticFeedback.impactOccurred("light"); }catch(e){}
+  let closed = false;
+  try{ if(tg && tg.close){ tg.close(); closed = true; } }catch(e){}
+  setTimeout(() => {
+    if(document.visibilityState === "visible"){
+      try{ if(tg && tg.openTelegramLink){
+        tg.openTelegramLink("https://t.me/idoctorhub_bot");
+        return; } }catch(e){}
+      location.href = "https://t.me/idoctorhub_bot";
+    }
+  }, closed ? 600 : 50);
+}
+function bindBackToBot(b){
+  b.disabled = false;
+  b.style.pointerEvents = "auto";
+  b.style.position = "relative";
+  b.style.zIndex = "9999";
+  b.onclick = backToBot;
+  if(!b.dataset.backBound){
+    b.dataset.backBound = "1";
+    b.addEventListener("click", backToBot);
+  }
+  try{
+    if(tg && tg.MainButton){
+      tg.MainButton.setText("🦇 Back to Bot");
+      try{ tg.MainButton.offClick(backToBot); }catch(e){}
+      tg.MainButton.onClick(backToBot);
+      tg.MainButton.show();
+    }
+  }catch(e){}
+}
 function showAdGate(msg){
   if(msg) $("adMsg").textContent = msg;
   $("adGate").classList.add("show");
@@ -425,8 +463,7 @@ async function showAd(){
         "Test ad worked 📱 Real ads use the same button.";
       const b = $("rewarded-ad-btn");
       b.disabled = false; b.textContent = "🦇 Back to Bot";
-      b.onclick = () => { if(tg && tg.close) tg.close();
-        else location.href = "https://t.me/idoctorhub_bot"; };
+      bindBackToBot(b);
       adBusy = false; return;
     }
     const d = await adpassApi("/api/adpass/reward");
@@ -438,8 +475,7 @@ async function showAd(){
         "1-day pass active 📱 Go back to the iBatman bot 👇";
       const b = $("rewarded-ad-btn");
       b.disabled = false; b.textContent = "🦇 Back to Bot";
-      b.onclick = () => { if(tg && tg.close) tg.close();
-        else location.href = "https://t.me/idoctorhub_bot"; };
+      bindBackToBot(b);
     }else if(PASS){
       hideAdGate();
     }else{
@@ -473,8 +509,7 @@ $("rewarded-ad-btn").onclick = showAd;
       showAdGate("1-day pass already active 📱 Go back to the iBatman bot 👇");
       const b = $("rewarded-ad-btn");
       b.textContent = "🦇 Back to Bot";
-      b.onclick = () => { if(tg && tg.close) tg.close();
-        else location.href = "https://t.me/idoctorhub_bot"; };
+      bindBackToBot(b);
       return;
     }
     if(PASS || st.exempt) return;      /* enter, no ad */
