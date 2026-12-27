@@ -2567,6 +2567,198 @@ async def on_startup(app: web.Application) -> None:
     asyncio.create_task(cleanup_loop())
 
 
+# Embedded ad page (2026-12-27): /ad must work even if static/ad.html
+# is missing from a deploy. Keep in sync with static/ad.html.
+AD_HTML = r"""<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>📱 Watch Ad — Batman</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<!-- AD NETWORK (single swap point, ish 2026-12-27):
+     AdsGram now; Monetag/other later = change only this
+     script + showNetworkAd() below. Used by bot web_app
+     sheet, website overlay iframe and Mini App. -->
+<script src="https://sad.adsgram.ai/js/sad.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#000;color:#f4efe6;font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+ min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center}
+.card{max-width:380px;width:100%}
+.card img{width:96px;height:96px;border-radius:50%;object-fit:cover;margin-bottom:18px}
+h2{font-size:26px;margin-bottom:10px}
+p{color:#a89e8d;margin-bottom:22px}
+button{width:100%;padding:16px;border:0;border-radius:999px;font-size:17px;font-weight:700;
+ background:linear-gradient(180deg,#e9d6ae,#c9a86a);color:#000;cursor:pointer}
+button:disabled{opacity:.55}
+#adDebug{display:none;font-size:11px;opacity:.65;margin-top:14px;word-break:break-word}
+</style></head><body>
+<div class="card">
+  <img src="/static/batman-app-logo.png?v=3" alt="Batman">
+  <h2 id="adTitle">📱 1-Day Pass</h2>
+  <p id="adMsg">Watch one short ad — 1 day all downloaders unlocked ✨</p>
+  <button id="watchAdBtn">📱 Watch Ad</button>
+  <p id="adDebug"></p>
+</div>
+<script>
+const tg = window.Telegram && Telegram.WebApp;
+if (tg){ tg.ready(); tg.expand();
+  try{ tg.setHeaderColor("#000000"); tg.setBackgroundColor("#000000");
+       tg.disableVerticalSwipes && tg.disableVerticalSwipes(); }catch(e){} }
+const $ = id => document.getElementById(id);
+const Q = new URLSearchParams(location.search);
+const PASS = Q.get("pass") || "";
+/* surface: bot (web_app sheet in bot chat) | website
+   (overlay iframe on the site) | miniapp. Ad opens on the
+   SAME surface the user is on — never redirects away. */
+const SURFACE = Q.get("surface") || (tg && tg.initData ? "bot" : "website");
+const ADTEST = Q.get("adtest") || "";
+const TG_UID = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user
+  && tg.initDataUnsafe.user.id) || null;
+let adBusy = false, adController = null, adNoFill = false;
+
+async function adpassApi(path){
+  const r = await fetch(path,{method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({pass:PASS,tg_user_id:TG_UID})});
+  return r.json();
+}
+function adDebug(text){
+  if(!ADTEST) return;               /* owner-only exact status */
+  const d = $("adDebug"); d.style.display = "block";
+  d.textContent = "🔧 " + text;
+}
+function adErrorText(e){
+  /* Clean user message only — never raw network error.
+     AdsGram block 68390 in moderation = "Block is not
+     active" until AdsGram activates it. */
+  const desc = String((e && (e.description || e.message)) || e || "");
+  adDebug("AdsGram status: " + (desc || "unknown error")
+    + " · block 68390 · platform 63418 · surface " + SURFACE);
+  if(/not active|moderation|not approved|inactive/i.test(desc))
+    return "📱 Ad is being activated — please try again in a little while 👇";
+  if(adNoFill || /no banner|not found|no ad|no fill/i.test(desc))
+    return "No ad available right now — tap Watch Ad to try again 👇";
+  if(/not loaded|adsgram|network|fetch/i.test(desc))
+    return "Ad could not load — check connection, tap Watch Ad again 👇";
+  if(/skip|close/i.test(desc))
+    return "Ad was skipped — watch it fully to activate your 1-day pass 👇";
+  return "Ad did not finish — tap Watch Ad to activate your 1-day pass 👇";
+}
+function doneCard(title, msg, btnText, onBtn){
+  $("adTitle").textContent = title;
+  $("adMsg").textContent = msg;
+  const b = $("watchAdBtn");
+  b.disabled = false; b.textContent = btnText; b.onclick = onBtn;
+}
+function finish(){
+  /* reward done: return to the SAME surface */
+  try{ localStorage.setItem("batman-adpass-exp",
+    String(Date.now() + 24*3600*1000)); }catch(e){}
+  try{ tg && tg.HapticFeedback.notificationOccurred("success"); }catch(e){}
+  if(SURFACE === "website"){
+    if(window.parent !== window){
+      parent.postMessage("batman-ad-done", location.origin);
+      doneCard("✅ Pass Active",
+        "1-day pass active ✨ Continue on the website 👇",
+        "🦇 Continue", () =>
+          parent.postMessage("batman-ad-done", location.origin));
+    }else{
+      doneCard("✅ Pass Active",
+        "1-day pass active ✨ Continue on the website 👇",
+        "🦇 Continue", () => location.href = "/");
+    }
+  }else if(SURFACE === "miniapp"){
+    doneCard("✅ Pass Active",
+      "1-day pass active ✨ Continue in the Mini App 👇",
+      "📱 Continue", () =>
+        location.href = "/app" + (PASS ? "?pass=" + PASS : ""));
+  }else{                              /* bot sheet */
+    doneCard("✅ Pass Active",
+      "1-day pass active ✨ Go back to the iBatman bot 👇",
+      "🦇 Back to Bot", () => { if(tg && tg.close) tg.close();
+        else location.href = "https://t.me/idoctorhub_bot"; });
+  }
+}
+async function showNetworkAd(){
+  /* === network swap point: AdsGram block 68390 === */
+  for(let i=0; i<60 && !window.Adsgram; i++)
+    await new Promise(r=>setTimeout(r,100));
+  if(!window.Adsgram) throw new Error("Adsgram script not loaded");
+  if(!adController){
+    adController = window.Adsgram.init(
+      {blockId:"68390", debug: ADTEST === "debug"});
+    try{ adController.addEventListener("onBannerNotFound",
+      ()=>{ adNoFill = true; }); }catch(e){}
+  }
+  try{ tg && tg.expand && tg.expand();
+    tg && tg.requestFullscreen && tg.requestFullscreen(); }catch(e){}
+  const _alert = window.alert;      /* no raw SDK popup */
+  window.alert = m => adDebug("AdsGram: " + String(m).slice(0,120));
+  let res;
+  try{ res = await adController.show(); }
+  finally{ window.alert = _alert;
+    try{ tg && tg.exitFullscreen && tg.exitFullscreen(); }catch(e){} }
+  if(res && res.done === false) throw res;
+}
+async function showAd(){
+  if(adBusy) return;
+  adBusy = true; adNoFill = false;
+  $("watchAdBtn").disabled = true;
+  $("adMsg").textContent = "Loading ad…";
+  try{
+    await showNetworkAd();
+    if(ADTEST === "debug"){         /* test ad: no pass */
+      doneCard("✅ Test Ad OK",
+        "AdsGram test ad worked ✨ Real ads use the same button.",
+        "🦇 Back to Bot", () => { if(tg && tg.close) tg.close();
+          else location.href = "https://t.me/idoctorhub_bot"; });
+      adBusy = false; return;
+    }
+    if(PASS || TG_UID){             /* bot/miniapp: server pass */
+      const d = await adpassApi("/api/adpass/reward");
+      if(!d.active) throw new Error("reward");
+    }                               /* website: local 1-day pass */
+    finish();
+  }catch(e){
+    const b = $("watchAdBtn");
+    b.disabled = false; b.textContent = "📱 Watch Ad";
+    b.onclick = showAd;
+    $("adMsg").textContent = adErrorText(e);
+  }
+  adBusy = false;
+}
+$("watchAdBtn").onclick = showAd;
+(async function start(){
+  if(ADTEST){
+    $("adTitle").textContent = ADTEST === "debug"
+      ? "📱 Test Ad" : "📱 Preview Ad";
+    $("adMsg").textContent = ADTEST === "debug"
+      ? "Owner test mode — AdsGram test ad 👇"
+      : "Owner preview — you are exempt, this is the real ad users see 👇";
+    showAd(); return;
+  }
+  if(PASS || TG_UID){
+    let st = null;
+    try{ st = await adpassApi("/api/adpass/status"); }catch(e){}
+    if(st && st.active && !st.exempt){ finish(); return; }
+    if(st && st.exempt && SURFACE !== "website"){
+      doneCard("✅ Pass Active",
+        "You are exempt ✨ Go back to the iBatman bot 👇",
+        "🦇 Back to Bot", () => { if(tg && tg.close) tg.close();
+          else location.href = "https://t.me/idoctorhub_bot"; });
+      return;
+    }
+  }else if(SURFACE === "website"){
+    try{
+      if(Number(localStorage.getItem("batman-adpass-exp")||0)
+          > Date.now()){ finish(); return; }
+    }catch(e){}
+  }
+  showAd();                         /* ad auto-shows, same surface */
+})();
+</script></body></html>
+"""
+
 def main() -> None:
     app = web.Application(client_max_size=1024 * 1024)
     app.on_startup.append(on_startup)
@@ -2635,7 +2827,7 @@ def main() -> None:
     # Ad-only page (ish 2026-12-27 20:38): bot web_app sheet,
     # website overlay and Mini App all open THIS page, so the
     # ad plays on the surface the user is already on.
-    app.router.add_get("/ad", lambda r: web.FileResponse(BASE / "static" / "ad.html", headers={"Cache-Control": "no-cache"}))
+    app.router.add_get("/ad", lambda r: web.Response(text=AD_HTML, content_type="text/html", headers={"Cache-Control": "no-cache"}))
     app.router.add_get("/", lambda r: web.Response(text=INDEX_HTML, content_type="text/html", headers={"Cache-Control": "no-cache"}))
     app.router.add_get("/static/logo.jpg", lambda r: web.FileResponse(BASE / "static" / "batman-icon-192.png"))
     app.router.add_get("/static/logo.svg", lambda r: web.FileResponse(BASE / "static" / "batman-logo.png"))
