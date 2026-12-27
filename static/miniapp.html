@@ -259,8 +259,8 @@ h2.sec b{color:var(--gold)}
 
 <div id="adGate"><div class="ovcard">
   <img src="/static/batman-app-logo.png?v=3" alt="Batman">
-  <h2 id="adTitle">🦇 7-Day Pass</h2>
-  <p id="adMsg">Watch one short ad — your pass stays active for 7 days, bot + Mini App both ✨</p>
+  <h2 id="adTitle">🦇 1-Day Pass</h2>
+  <p id="adMsg">Watch one short ad — your pass stays active for 1 day, bot + Mini App both ✨</p>
   <button class="bigbtn bot" id="watchAdBtn">▶ Watch Ad</button>
   <a class="ch" href="https://t.me/idoctorhub_bot">Open iBatman Bot</a>
 </div></div>
@@ -290,9 +290,9 @@ function showJoin(expired){
   $("joinGate").classList.add("show");
 }
 
-/* ---------- AdsGram 7-day ad pass (ish 2026-12-27) ----------
-   Startup: valid 7-day pass = no ad. No/expired pass = ad
-   shows directly; reward activates 7 days (bot + Mini App).
+/* ---------- AdsGram 1-day ad pass (ish 2026-12-27) ----------
+   Startup: valid 1-day pass = no ad. No/expired pass = ad
+   shows directly; reward activates 1 day (bot + Mini App).
    Ad fail/skip = gate with Watch Ad retry. Owner exempt
    (server says exempt). mode=renew (from bot Watch Ad
    button): after reward, back-to-bot success card. */
@@ -325,7 +325,7 @@ async function showAd(){
     if(MODE === "renew"){
       $("adTitle").textContent = "✅ Pass Active";
       $("adMsg").textContent =
-        "7-day pass active ✨ Go back to the iBatman bot 👇";
+        "1-day pass active ✨ Go back to the iBatman bot 👇";
       const b = $("watchAdBtn");
       b.disabled = false; b.textContent = "🦇 Back to Bot";
       b.onclick = () => { if(tg && tg.close) tg.close();
@@ -337,7 +337,7 @@ async function showAd(){
     }
   }catch(e){
     $("watchAdBtn").disabled = false;
-    showAdGate("Ad did not finish — tap Watch Ad to activate your 7-day pass 👇");
+    showAdGate("Ad did not finish — tap Watch Ad to activate your 1-day pass 👇");
   }
   adBusy = false;
 }
