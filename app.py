@@ -2632,6 +2632,10 @@ def main() -> None:
     app.router.add_get("/favicon.ico", lambda r: web.FileResponse(BASE / "static" / "favicon.ico"))
     app.router.add_get("/health", lambda r: web.json_response({"ok": True, "service": "Batman Downloader"}))
     app.router.add_get("/app", lambda r: web.FileResponse(BASE / "static" / "miniapp.html", headers={"Cache-Control": "no-cache"}))
+    # Ad-only page (ish 2026-12-27 20:38): bot web_app sheet,
+    # website overlay and Mini App all open THIS page, so the
+    # ad plays on the surface the user is already on.
+    app.router.add_get("/ad", lambda r: web.FileResponse(BASE / "static" / "ad.html", headers={"Cache-Control": "no-cache"}))
     app.router.add_get("/", lambda r: web.Response(text=INDEX_HTML, content_type="text/html", headers={"Cache-Control": "no-cache"}))
     app.router.add_get("/static/logo.jpg", lambda r: web.FileResponse(BASE / "static" / "batman-icon-192.png"))
     app.router.add_get("/static/logo.svg", lambda r: web.FileResponse(BASE / "static" / "batman-logo.png"))
@@ -4149,7 +4153,63 @@ catch(e){st.textContent='Could not send. Try again.';fbBtn.disabled=false;fbBtn.
    showToast('🎉 Batman installed');});
 })();
 </script>
+<!-- 📱 Website ad gate (ish 2026-12-27 20:38): ad opens ON
+     the website itself, same /ad page as bot + Mini App.
+     Download action without a valid 1-day pass shows the
+     ad overlay here; reward sets the local 1-day pass and
+     the download continues. Close = back to site, gate
+     returns on next download attempt. -->
+<style>
+#adOverlay{position:fixed;inset:0;z-index:120;display:none;background:#000}
+#adOverlay.show{display:block}
+#adOverlay iframe{width:100%;height:100%;border:0}
+#adOverlayClose{position:absolute;top:14px;right:14px;z-index:121;width:42px;height:42px;
+ border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.6);
+ color:#fff;font-size:18px;cursor:pointer}
+</style>
+<div id="adOverlay"><button id="adOverlayClose" aria-label="Close">✕</button>
+<iframe id="adFrame" title="📱 Watch Ad" allow="autoplay; fullscreen"></iframe></div>
+<script>
+(function(){
+  var pending=null;
+  function passOk(){
+    if(new URLSearchParams(location.search).get("adtest"))return false;
+    try{return Number(localStorage.getItem("batman-adpass-exp")||0)>Date.now()}
+    catch(e){return false}
+  }
+  function openGate(resume){
+    pending=resume;
+    var adtest=new URLSearchParams(location.search).get("adtest")||"";
+    document.getElementById("adFrame").src=
+      "/ad?surface=website"+(adtest?"&adtest="+encodeURIComponent(adtest):"");
+    document.getElementById("adOverlay").classList.add("show");
+  }
+  function closeGate(done){
+    document.getElementById("adOverlay").classList.remove("show");
+    document.getElementById("adFrame").src="about:blank";
+    var r=pending;pending=null;
+    if(done&&r)r();
+  }
+  document.getElementById("adOverlayClose").onclick=function(){closeGate(false)};
+  window.addEventListener("message",function(e){
+    if(e.origin===location.origin&&e.data==="batman-ad-done")closeGate(true);
+  });
+  /* gate the download action: Fetch/probe first */
+  var origFetch=window.fetchInfo;
+  if(typeof origFetch==="function"){
+    window.fetchInfo=function(){
+      if(passOk())return origFetch();
+      var url=document.getElementById("url");
+      if(!url||!/https?:\/\/\S+\./.test(url.value))return origFetch();
+      openGate(function(){origFetch()});
+    };
+    var fb=document.getElementById("fetch");
+    if(fb)fb.onclick=function(){window.fetchInfo()};
+  }
+})();
+</script>
 </body></html>
+
 """
 
 if __name__ == "__main__":
