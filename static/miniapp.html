@@ -5,191 +5,271 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;background:#000;overflow:hidden;font-family:system-ui,-apple-system,sans-serif;color:#E6E4DF}
-#stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#000;cursor:pointer}
-.hole{position:relative;width:min(70vw,300px);height:min(70vw,300px)}
-.hole .ring{position:absolute;inset:0;border-radius:50%;
- border:1px solid #D4A936}
-.hole .ring2{position:absolute;inset:9%;border-radius:50%;
- border:1px solid #1C1C1F}
-.hole .core{position:absolute;inset:18%;border-radius:50%;background:#000;
- border:1px solid #1C1C1F;
- display:flex;align-items:center;justify-content:center}
-.hole .core{overflow:hidden}.hole .core img{width:100%;height:100%;object-fit:cover;border-radius:50%;object-position:50% 42%;-webkit-user-drag:none;user-select:none;-webkit-touch-callout:none;pointer-events:none}
-@keyframes spin{to{transform:rotate(360deg)}}
-#prog{position:fixed;left:16px;right:16px;bottom:calc(86px + env(safe-area-inset-bottom));display:none;z-index:5}
-#prog .row{display:flex;justify-content:space-between;gap:12px;font-size:13px;margin-bottom:7px}#label{overflow-wrap:anywhere}
-#track{height:8px;border-radius:99px;background:#1C1C1F;overflow:hidden}
-#bar{height:100%;width:0;background:#D4A936;border-radius:99px;transition:width .3s}
-
-:root{--ink:#E6E4DF;--muted:#85878D;--line:#1C1C1F;--card:#0F0F11;--accent-surface:#1B170C;--gold:#D4A936}
-#screen-support{position:fixed;inset:0;z-index:4;display:none;background:#000;padding:calc(56px + env(safe-area-inset-top)) 20px 120px;overflow:auto}
-#screen-support.active{display:block}
-#screen-support .wrap{max-width:460px;margin:0 auto}
-.brand{font-size:30px;font-weight:800;text-align:center}.brand span{color:#D4A936}
-.hint{text-align:center;color:var(--muted);font-size:13.5px;line-height:1.65;margin:10px 0 22px}
-.hint b{color:var(--ink)}
-.amounts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.amount{background:#1B170C;border:1px solid var(--line);border-radius:18px;padding:22px 14px;color:var(--ink);font-size:21px;font-weight:800;cursor:pointer;font-family:inherit;min-height:76px}
-.amount small{display:block;color:var(--muted);font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;margin-top:5px}
-.amount:active{transform:scale(.98)} .amount b{color:#D4A936}
-.custom{display:flex;gap:10px;margin-top:12px}
-.custom input{flex:1;min-width:0;min-height:56px;padding:14px 16px;border-radius:16px;border:1px solid var(--line);background:#0F0F11;color:var(--ink);font-size:16px;outline:none;font-family:inherit}
-.custom button{min-height:56px;padding:14px 20px;border-radius:16px;border:0;background:#D4A936;color:#000;font-size:15px;font-weight:800;cursor:pointer;font-family:inherit}
+html,body{height:100%;background:#000;overflow:hidden;color:#E6E4DF;font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+svg.ic{width:24px;height:24px;fill:currentColor;flex:none;display:block}
+button{background:none;border:0;color:#E6E4DF;cursor:pointer;min-width:44px;min-height:44px;display:flex;align-items:center;justify-content:center;font-family:inherit}
+.gold{color:#D4A936}.mut{color:#85878D}
+.screen{position:fixed;inset:0;background:#000;display:none;flex-direction:column}
+.screen.active{display:flex}
+/* header — exact preview */
+.hd{background:#000;border-bottom:1px solid #1C1C1F;padding:calc(8px + env(safe-area-inset-top)) 8px 10px 18px;display:flex;align-items:center;gap:4px;min-height:64px}
+.hd .ttl{font-size:21px;font-weight:700;letter-spacing:.02em;flex:1}
+.search{margin:12px 16px;background:#0F0F11;border:1px solid #1C1C1F;border-radius:12px;min-height:44px;display:flex;align-items:center;gap:10px;padding:0 14px;color:#85878D;font-size:15px;cursor:pointer;width:calc(100% - 32px);justify-content:flex-start;text-align:left}
+.search svg{width:20px;height:20px}
+.list{flex:1;overflow:auto}
+.chat{display:flex;gap:13px;padding:11px 16px;align-items:center;min-height:72px;border-bottom:1px solid #1C1C1F;width:100%;text-align:left;justify-content:flex-start}
+.chat:active{background:#0F0F11}
+.av{width:52px;height:52px;border-radius:50%;background:#0F0F11;border:1px solid #1C1C1F;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:17px;color:#E6E4DF;flex:none;position:relative;overflow:visible}
+.av img{width:100%;height:100%;object-fit:cover;border-radius:50%;object-position:50% 42%}
+.av .dot{position:absolute;right:1px;bottom:2px;width:12px;height:12px;border-radius:50%;background:#D4A936;border:2px solid #000}
+.mid{flex:1;min-width:0}
+.name{font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prev{font-size:14px;color:#85878D;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}
+.side{text-align:right;flex:none}
+.time{font-size:12px;color:#85878D;display:flex;align-items:center;gap:4px;justify-content:flex-end}
+.time svg{width:16px;height:16px;color:#D4A936}
+.badge{margin-top:7px;margin-left:auto;background:#D4A936;color:#000;font-size:12px;font-weight:700;min-width:22px;height:22px;border-radius:11px;display:flex;align-items:center;justify-content:center;padding:0 6px;width:fit-content}
+.tabs{background:#000;border-top:1px solid #1C1C1F;display:flex;padding:6px 8px calc(8px + env(safe-area-inset-bottom))}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;color:#85878D;font-size:11px;min-height:52px;justify-content:center;position:relative}
+.tab.on{color:#D4A936}
+.tab .bdg{position:absolute;top:2px;right:calc(50% - 24px);background:#D4A936;color:#000;font-size:10px;font-weight:700;border-radius:9px;min-width:18px;height:18px;display:flex;align-items:center;justify-content:center;padding:0 5px}
+/* open chat — exact preview */
+.chd{background:#000;border-bottom:1px solid #1C1C1F;display:flex;align-items:center;padding:calc(2px + env(safe-area-inset-top)) 6px 8px;gap:2px;min-height:64px}
+.chd .av{width:44px;height:44px;font-size:15px}
+.chd .who{flex:1;min-width:0;padding-left:8px}
+.chd .who .name{font-size:16px}
+.chd .who .st{font-size:13px;color:#85878D;margin-top:1px}
+.msgs{flex:1;background:#000;padding:16px 14px;display:flex;flex-direction:column;gap:8px;overflow:auto}
+.date{align-self:center;background:#0F0F11;border:1px solid #1C1C1F;color:#85878D;font-size:12px;padding:5px 12px;border-radius:12px;margin-bottom:8px}
+.bub{max-width:82%;padding:10px 13px 7px;font-size:15.5px;line-height:1.42;border-radius:16px;overflow-wrap:anywhere}
+.in{background:#0F0F11;align-self:flex-start;border-bottom-left-radius:5px}
+.out{background:#1B170C;align-self:flex-end;border-bottom-right-radius:5px}
+.meta{float:right;margin:10px 0 0 12px;font-size:11.5px;color:#85878D;display:inline-flex;align-items:center;gap:3px}
+.meta svg{width:16px;height:16px;color:#D4A936}
+.cardbtns{margin-top:10px;border-top:1px solid #1C1C1F}
+.cardbtns button{width:100%;min-height:44px;display:flex;align-items:center;justify-content:center;font-size:14.5px;font-weight:600;color:#E6E4DF}
+.cardbtns button+button{border-top:1px solid #1C1C1F}
+.cardbtns button:disabled{opacity:.55}
+.ptrack{height:6px;border-radius:99px;background:#1C1C1F;overflow:hidden;margin-top:9px;min-width:210px}
+.pbar{height:100%;width:0;background:#D4A936;border-radius:99px;transition:width .3s}
+.thumb{width:100%;max-width:300px;aspect-ratio:16/9;object-fit:cover;border-radius:12px;display:block;margin-bottom:8px;background:#000}
+.inbar{background:#000;border-top:1px solid #1C1C1F;display:flex;align-items:center;padding:8px 6px calc(8px + env(safe-area-inset-bottom));gap:2px}
+.field{flex:1;background:#0F0F11;border:1px solid #1C1C1F;border-radius:22px;min-height:44px;display:flex;align-items:center;padding:0 16px;min-width:0}
+.field input{flex:1;min-width:0;background:none;border:0;outline:none;color:#E6E4DF;font-size:15.5px;font-family:inherit;min-height:44px}
+.field input::placeholder{color:#85878D}
+.sendb{color:#D4A936}
+/* support — same noir form */
+.supbody{flex:1;overflow:auto;padding:16px 14px;display:flex;flex-direction:column;gap:8px}
+.amounts{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-self:stretch}
+.amount{background:#1B170C;border:1px solid #1C1C1F;border-radius:16px;padding:20px 14px;color:#E6E4DF;font-size:21px;font-weight:700;cursor:pointer;min-height:76px;flex-direction:column;gap:4px}
+.amount small{color:#85878D;font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase}
+.amount b{color:#D4A936}
+.custom{display:flex;gap:10px}
+.custom input{flex:1;min-width:0;min-height:52px;padding:14px 16px;border-radius:16px;border:1px solid #1C1C1F;background:#0F0F11;color:#E6E4DF;font-size:16px;outline:none;font-family:inherit}
+.custom button{min-height:52px;padding:14px 20px;border-radius:16px;background:#D4A936;color:#000;font-size:15px;font-weight:700}
 .custom button:disabled{opacity:.55}
-#supStatus{text-align:center;color:var(--muted);font-size:13.5px;margin-top:18px;min-height:20px;line-height:1.6}
-#screen-support footer{text-align:center;color:var(--muted);font-size:12.5px;line-height:1.8}
-#appnav{position:fixed;bottom:calc(14px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:7;display:flex;gap:6px;background:#000000;border:1px solid #1C1C1F;border-radius:99px;padding:6px}
-#appnav button{min-height:44px;background:none;border:0;color:#85878D;font-family:inherit;font-size:13.5px;font-weight:700;padding:11px 26px;cursor:pointer;border-radius:99px;letter-spacing:.02em;transition:all .25s}
-#appnav button.active{color:#000;background:#D4A936}
-#thanks{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;background:#000000;padding:24px}
-#thanks.show{display:flex}
-#thanks .card{background:#0F0F11;border:1px solid #1C1C1F;border-radius:26px;padding:34px 28px 26px;text-align:center;max-width:340px;width:100%;animation:pop .38s cubic-bezier(.2,1.4,.4,1) both}
-@keyframes pop{from{opacity:0;transform:scale(.82) translateY(16px)}to{opacity:1;transform:none}}
-#thanks .heart{font-size:52px;line-height:1}
-#thanks h2{font-size:24px;margin:14px 0 6px}
-#thanks .amt{font-size:19px;font-weight:800;color:#D4A936}
-#thanks p{color:var(--muted);font-size:13.5px;line-height:1.65;margin:10px 0 20px}
-#thanks button{width:100%;min-height:50px;border:0;border-radius:15px;background:#D4A936;color:#000;font-size:15px;font-weight:800;cursor:pointer;font-family:inherit}
-
-#title{position:fixed;top:calc(34px + env(safe-area-inset-top));left:0;right:0;text-align:center;z-index:3;pointer-events:none}
-#title h1{font-size:30px;letter-spacing:.24em;text-indent:.24em;text-transform:uppercase;font-weight:800}
-#title h1 span{color:#D4A936}
-#taptext{position:fixed;left:0;right:0;bottom:calc(104px + env(safe-area-inset-bottom));text-align:center;z-index:3;pointer-events:none;color:#85878D;font-size:13px;letter-spacing:.14em;text-transform:uppercase}
-
-#appnav button{display:flex;align-items:center;gap:7px;position:relative;z-index:1}
-#appnav button svg{width:17px;height:17px;flex:none}
-#appnav button.active{background:none}
-#pillArrow{opacity:0;position:absolute;top:6px;bottom:6px;left:6px;width:120px;border-radius:99px;background:#D4A936;transition:left .38s cubic-bezier(.3,1.3,.4,1),width .38s cubic-bezier(.3,1.3,.4,1);z-index:0}
-#pillArrow::after{content:"";position:absolute;top:-5px;left:50%;transform:translateX(-50%);border:5px solid transparent;border-bottom-color:#D4A936;border-top:0}
-#joinGate{position:fixed;inset:0;z-index:6;display:none;align-items:center;justify-content:center;background:#000000;padding:24px}
-#joinGate.show{display:flex}
-#joinGate .card{background:#0F0F11;border:1px solid #1C1C1F;border-radius:26px;padding:32px 26px 24px;text-align:center;max-width:360px;width:100%}
-#joinGate h2{font-size:23px;margin-bottom:8px}
-#joinGate p{color:var(--muted);font-size:13.5px;line-height:1.65;margin-bottom:20px}
-#joinGate a{display:flex;align-items:center;justify-content:center;min-height:44px;text-decoration:none;padding:15px;border-radius:15px;font-weight:800;font-size:15px;margin-top:10px}
-#joinGate .ch{background:#1B170C;border:1px solid var(--line);color:var(--ink)}
-#joinGate .bot{background:#D4A936;color:#000}
-#sheet{position:fixed;inset:0;z-index:15;display:none;align-items:flex-end;justify-content:center;background:#000000}
-#sheet.show{display:flex}
-#sheet .card{background:#0F0F11;border:1px solid #1C1C1F;border-bottom:0;border-radius:26px 26px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));width:100%;max-width:480px;max-height:86vh;overflow:auto;animation:sheetUp .32s cubic-bezier(.2,1.2,.4,1) both}
-@keyframes sheetUp{from{transform:translateY(46px);opacity:.4}to{transform:none;opacity:1}}
-#sheetThumb{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:16px;background:#000;display:none;margin-bottom:12px}
-#sheetTitle{font-size:16px;font-weight:800;line-height:1.35;overflow-wrap:anywhere}
-#sheetMeta{color:var(--muted);font-size:12.5px;margin:5px 0 14px;overflow-wrap:anywhere}
-.qgrid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
-.qbtn{min-height:54px;border-radius:15px;border:1px solid var(--line);background:#0F0F11;color:var(--ink);font-family:inherit;font-size:14.5px;font-weight:800;cursor:pointer;padding:10px 8px}
-.qbtn:active{transform:scale(.98)}
-.qbtn.best{grid-column:1/-1;background:#D4A936;color:#000;border:0;font-size:16px;min-height:58px}
-.qbtn.gallery{background:#D4A936;color:#000;border:0;grid-column:1/-1;font-size:16px;min-height:58px}
-.qbtn:disabled{opacity:.55}
-#sheetNote{color:var(--muted);font-size:12.5px;text-align:center;margin-top:12px;line-height:1.55;min-height:18px}
+#supStatus{text-align:center;color:#85878D;font-size:13.5px;margin-top:8px;min-height:20px;line-height:1.6}
+.supfoot{text-align:center;color:#85878D;font-size:12.5px;line-height:1.8;margin-top:18px}
+/* overlays */
+#thanks,#joinGate{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;background:#000;padding:24px}
+#thanks.show,#joinGate.show{display:flex}
+.ovcard{background:#0F0F11;border:1px solid #1C1C1F;border-radius:16px;padding:30px 24px 22px;text-align:center;max-width:360px;width:100%}
+.ovcard .av{width:72px;height:72px;margin:0 auto 14px}
+.ovcard h2{font-size:22px;margin-bottom:8px}
+.ovcard p{color:#85878D;font-size:13.5px;line-height:1.65;margin-bottom:18px}
+.ovcard .amt{font-size:19px;font-weight:700;color:#D4A936}
+.ovcard a,.ovcard .bigbtn{display:flex;align-items:center;justify-content:center;min-height:48px;text-decoration:none;padding:14px;border-radius:12px;font-weight:700;font-size:15px;margin-top:10px;width:100%}
+.ovcard .ch{background:#1B170C;border:1px solid #1C1C1F;color:#E6E4DF}
+.ovcard .bot{background:#D4A936;color:#000}
 </style></head>
 <body>
-<div id="title"><h1>Batman<span>.</span></h1></div>
-<div id="taptext">Tap to download</div>
-<div id="stage"><div class="hole"><div class="ring"></div><div class="ring2"></div>
-<div class="core"><img src="/static/batman-app-logo.png?v=3" alt="Batman"></div></div></div>
-<div id="prog"><div class="row"><span id="label">Downloading</span><b><span id="pct">0</span>%</b></div>
-<div id="track"><div id="bar"></div></div></div>
-<section id="screen-support">
-  <div class="wrap">
-    <div class="brand" style="text-align:center">Support<span>.</span></div>
-    <p class="hint">Batman is <b>free for everyone</b>.<br>Support with Telegram Stars if you like.</p>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-send" viewBox="0 0 24 24"><path d="M21.9 2.6 3.4 10.2c-.9.4-.9 1.7.1 2l4.6 1.5 1.8 5.6c.3.9 1.5 1.1 2.1.4l2.5-2.8 4.9 3.6c.8.6 2 .2 2.2-.8l1.9-15.4c.2-1.1-.9-2-1.6-1.7ZM9.6 12.7l8.9-6.2-7.4 7.3-1.5-1.1Z"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><path d="M10.2 2.8 9 4.6C5.7 5.2 3.2 8.1 3.2 11.5c0 3.9 3.1 7 7 7 1.5 0 2.9-.5 4-1.3l4.9 4.9c.5.5 1.4.5 1.9 0s.5-1.4 0-1.9l-4.9-4.9c.8-1.1 1.3-2.5 1.3-4 0-3.4-2.5-6.3-5.8-6.9L10.4 2.6c-.1-.1-.2 0-.2.2Zm0 3.4c2.9 0 5.3 2.4 5.3 5.3s-2.4 5.3-5.3 5.3-5.3-2.4-5.3-5.3 2.4-5.3 5.3-5.3Z"/></symbol>
+<symbol id="i-compose" viewBox="0 0 24 24"><path d="M20.7 3.3a2.4 2.4 0 0 0-3.4 0l-1.6 1.6 3.4 3.4 1.6-1.6a2.4 2.4 0 0 0 0-3.4ZM14.2 6.4 4.6 16l-.9 4.4c-.1.7.5 1.3 1.2 1.2l4.4-.9 9.6-9.6-4.7-4.7Z"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M15.8 3.2 6.4 11c-.6.5-.6 1.5 0 2l9.4 7.8c.7.6 1.8.1 1.8-.8V4c0-.9-1.1-1.4-1.8-.8Z"/></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 5.2 5.2 3.6 6.4 5.2h13.1c.8 0 1.4 1 .9 1.6-.4.5-1.1.7-1.8.7H5.5c-.8 0-1.5-.4-1.8-1.1-.3-.5.1-1 .3-1.2Zm-.5 6.3h17c.8 0 1.4 1 .9 1.6-.4.5-1.1.7-1.8.7H4.4c-.8 0-1.5-.4-1.8-1.1-.3-.6.2-1.2.9-1.2Zm1 6.3h13.1c.8 0 1.4 1 .9 1.6-.4.5-1.1.7-1.8.7H6.4l-1.2 1.6L4 20.1c-.2-.2-.6-.7-.3-1.2.3-.7 1-1.1 1.8-1.1Z"/></symbol>
+<symbol id="i-chats" viewBox="0 0 24 24"><path d="M8.6 3.4 7.7 5H6.2A3.2 3.2 0 0 0 3 8.2v7.1c0 .9.7 1.7 1.6 1.7h.9v3.2c0 .8 1 1.3 1.7.8l3.4-2.6h6.2c.9 0 1.6-.7 1.6-1.6V8.2A3.2 3.2 0 0 0 15.2 5h-1.5l-.9-1.6c-.3-.5-1-.5-1.3 0l-.7 1.2a4.4 4.4 0 0 0-2.8 0l-.7-1.2c-.3-.5-1-.5-1.3 0Z"/></symbol>
+<symbol id="i-contacts" viewBox="0 0 24 24"><path d="M9.4 3.2 8.5 4.8C6.4 5.6 5 7.7 5 10.1c0 1.7.7 3.2 1.9 4.2C4.4 15.2 2.8 17.6 2.8 20.4c0 .5.4.9.9.9h16.6c.5 0 .9-.4.9-.9 0-2.8-1.6-5.2-4.1-6.1 1.2-1 1.9-2.5 1.9-4.2 0-2.4-1.4-4.5-3.5-5.3l-.9-1.6c-.3-.5-1-.5-1.3 0l-.7 1.3a5.4 5.4 0 0 0-2.8 0l-.7-1.3c-.3-.5-1-.5-1.3 0Zm2.6 3.6c1.8 0 3.3 1.5 3.3 3.3s-1.5 3.3-3.3 3.3-3.3-1.5-3.3-3.3 1.5-3.3 3.3-3.3Z"/></symbol>
+<symbol id="i-settings" viewBox="0 0 24 24"><path d="M12 2.4 13 4.6c.8.1 1.6.4 2.3.8l2.2-.7 1.8 1.8-.7 2.2c.4.7.7 1.5.8 2.3l2.2 1v2.6l-2.2 1c-.1.8-.4 1.6-.8 2.3l.7 2.2-1.8 1.8-2.2-.7c-.7.4-1.5.7-2.3.8l-1 2.2h-2.6l-1-2.2c-.8-.1-1.6-.4-2.3-.8l-2.2.7-1.8-1.8.7-2.2c-.4-.7-.7-1.5-.8-2.3l-2.2-1V10l2.2-1c.1-.8.4-1.6.8-2.3l-.7-2.2 1.8-1.8 2.2.7c.7-.4 1.5-.7 2.3-.8l1-2.2H12Zm0 6.1a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/></symbol>
+<symbol id="i-attach" viewBox="0 0 24 24"><path d="m20.6 11.4-8.2 8.2a5.4 5.4 0 0 1-7.6-7.6l8.6-8.6a3.6 3.6 0 0 1 5.1 5.1l-8.4 8.4a1.8 1.8 0 0 1-2.6-2.6l7.6-7.6 1.5 1.5-7.6 7.6c.2.2.5.2.7 0l8.4-8.4a1.5 1.5 0 0 0-2.1-2.1L7.4 13.9a3.3 3.3 0 0 0 4.7 4.7l8.2-8.2c.4-.4 1-.4 1.4 0s.4 1 0 1.4Z" transform="rotate(0 12 12)"/></symbol>
+<symbol id="i-mic" viewBox="0 0 24 24"><path d="M12 2.6a3.4 3.4 0 0 1 3.4 3.4v5.2a3.4 3.4 0 0 1-6.8 0V6A3.4 3.4 0 0 1 12 2.6ZM5.4 10.2c.6 0 1 .5 1 1 0 3 2.5 5.5 5.6 5.5s5.6-2.5 5.6-5.5c0-.5.4-1 1-1s1 .5 1 1c0 3.9-2.8 7.1-6.6 7.6v2.4h2.9c.6 0 1 .5 1 1s-.4 1-1 1H8.1c-.6 0-1-.5-1-1s.4-1 1-1H11v-2.4c-3.8-.5-6.6-3.7-6.6-7.6 0-.5.4-1 1-1Z"/></symbol>
+<symbol id="i-camera" viewBox="0 0 24 24"><path d="M8.2 4.2 7.4 2.8c-.2-.4-.8-.4-1 0l-.7 1.4H4.6A2.6 2.6 0 0 0 2 6.8v10.4a2.6 2.6 0 0 0 2.6 2.6h14.8a2.6 2.6 0 0 0 2.6-2.6V6.8a2.6 2.6 0 0 0-2.6-2.6h-1.1l-.7-1.4c-.2-.4-.8-.4-1 0l-.8 1.4H8.2ZM12 8.4a4.1 4.1 0 1 1 0 8.2 4.1 4.1 0 0 1 0-8.2Zm0 2.1a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z"/></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24"><path d="M9.6 3.2 8.8 4.7C6.5 5.5 5 7.8 5 10.6v4.2L3.4 18c-.4.7.1 1.6.9 1.6h15.4c.8 0 1.3-.9.9-1.6L19 14.8v-4.2c0-2.8-1.5-5.1-3.8-5.9l-.8-1.5c-.3-.5-1-.5-1.3 0l-.6 1.1a4.6 4.6 0 0 0-2 0l-.6-1.1c-.3-.5-1-.5-1.3 0ZM12 21.8a2.3 2.3 0 0 1-2.3-2.3h4.6A2.3 2.3 0 0 1 12 21.8Z"/></symbol>
+<symbol id="i-ticks" viewBox="0 0 24 24"><path d="M2.6 13.6 7.4 18.4c.4.4 1 .4 1.4 0L17.4 9.8c.4-.4.4-1 0-1.4s-1-.4-1.4 0L8.1 16.3l-4.1-4.1c-.4-.4-1-.4-1.4 0s-.4 1 0 1.4Zm9.4 4.8 2.2 2.2c.4.4 1 .4 1.4 0l8.6-8.6c.4-.4.4-1 0-1.4s-1-.4-1.4 0l-7.9 7.9-1.5-1.5c-.4-.4-1-.4-1.4 0s-.4 1 0 1.4Z" transform="translate(-1.4 -1.6)"/></symbol>
+</defs></svg>
+
+<!-- Screen 1: chat list -->
+<section id="screen-list" class="screen active">
+  <div class="hd"><div class="ttl">Chats</div>
+    <button aria-label="Notifications" id="bellBtn"><svg class="ic"><use href="#i-bell"/></svg></button>
+    <button aria-label="Compose" class="gold" id="composeBtn"><svg class="ic"><use href="#i-compose"/></svg></button>
+    <button aria-label="Menu" id="menuBtn"><svg class="ic"><use href="#i-menu"/></svg></button>
+  </div>
+  <button class="search" id="searchBar"><svg class="ic"><use href="#i-search"/></svg>Search</button>
+  <div class="list">
+    <button class="chat" id="rowDownload"><span class="av"><img src="/static/batman-app-logo.png?v=3" alt="iBatman"><span class="dot"></span></span>
+      <span class="mid"><span class="name">iBatman 🦇</span><div class="prev" id="rowPrev">Paste any link — HD, direct to gallery</div></span>
+      <span class="side"><span class="time"><svg class="ic"><use href="#i-ticks"/></svg><span id="rowTime"></span></span></span></button>
+    <button class="chat" data-link="https://t.me/iBatmanNews"><span class="av">BN</span>
+      <span class="mid"><span class="name">Batman News 🦇</span><div class="prev">Mega updates only</div></span>
+      <span class="side"><span class="time">News</span><span class="badge">1</span></span></button>
+    <button class="chat" data-link="https://t.me/iBatmanFeedback"><span class="av">BF</span>
+      <span class="mid"><span class="name">Batman Feedback 🦇</span><div class="prev">Tell us what broke</div></span>
+      <span class="side"><span class="time">Group</span></span></button>
+    <button class="chat" id="rowSupport"><span class="av">⭐</span>
+      <span class="mid"><span class="name">Support</span><div class="prev">Batman is free — Stars keep it running</div></span>
+      <span class="side"><span class="time">Stars</span><span class="badge">⭐</span></span></button>
+  </div>
+  <div class="tabs">
+    <button class="tab" id="tabContacts"><svg class="ic"><use href="#i-contacts"/></svg>Contacts</button>
+    <button class="tab on" id="tabChats"><svg class="ic"><use href="#i-chats"/></svg>Chats<span class="bdg">2</span></button>
+    <button class="tab" id="tabSettings"><svg class="ic"><use href="#i-settings"/></svg>Settings</button>
+  </div>
+</section>
+
+<!-- Screen 2: open chat download -->
+<section id="screen-chat" class="screen">
+  <div class="chd">
+    <button aria-label="Back" data-back><svg class="ic"><use href="#i-back"/></svg></button>
+    <div class="av"><img src="/static/batman-app-logo.png?v=3" alt="iBatman"><span class="dot"></span></div>
+    <div class="who"><div class="name">iBatman 🦇</div><div class="st" id="chatStatus">bot</div></div>
+    <button aria-label="Notifications" id="chatBell"><svg class="ic"><use href="#i-bell"/></svg></button>
+    <button aria-label="Menu" id="chatMenu"><svg class="ic"><use href="#i-menu"/></svg></button>
+  </div>
+  <div class="msgs" id="msgs">
+    <div class="date">Today</div>
+    <div class="bub in">Paste any link. I will fetch it in HD, direct to your gallery.<span class="meta" data-now></span></div>
+  </div>
+  <div class="inbar">
+    <button aria-label="Attach link from clipboard" id="attachBtn"><svg class="ic"><use href="#i-attach"/></svg></button>
+    <div class="field"><input id="linkInput" type="text" placeholder="Paste link…" autocomplete="off" enterkeyhint="send"></div>
+    <button aria-label="Camera — paste from clipboard" id="cameraBtn"><svg class="ic"><use href="#i-camera"/></svg></button>
+    <button aria-label="Microphone — paste from clipboard" id="micBtn"><svg class="ic"><use href="#i-mic"/></svg></button>
+    <button aria-label="Send" class="sendb" id="sendBtn"><svg class="ic"><use href="#i-send"/></svg></button>
+  </div>
+</section>
+
+<!-- Support screen, same form -->
+<section id="screen-support" class="screen">
+  <div class="chd">
+    <button aria-label="Back" data-back><svg class="ic"><use href="#i-back"/></svg></button>
+    <div class="av">⭐</div>
+    <div class="who"><div class="name">Support</div><div class="st">Telegram Stars</div></div>
+    <button aria-label="Menu" id="supMenu"><svg class="ic"><use href="#i-menu"/></svg></button>
+  </div>
+  <div class="supbody">
+    <div class="bub in">Batman is free for everyone. Support with Telegram Stars if you like.<span class="meta" data-now></span></div>
     <div class="amounts">
-      <button class="amount" data-amt="10"><b>⭐</b> 10<small>Stars</small></button>
-      <button class="amount" data-amt="25"><b>⭐</b> 25<small>Stars</small></button>
-      <button class="amount" data-amt="50"><b>⭐</b> 50<small>Stars</small></button>
-      <button class="amount" data-amt="100"><b>⭐</b> 100<small>Stars</small></button>
+      <button class="amount" data-amt="10"><span><b>⭐</b> 10</span><small>Stars</small></button>
+      <button class="amount" data-amt="25"><span><b>⭐</b> 25</span><small>Stars</small></button>
+      <button class="amount" data-amt="50"><span><b>⭐</b> 50</span><small>Stars</small></button>
+      <button class="amount" data-amt="100"><span><b>⭐</b> 100</span><small>Stars</small></button>
     </div>
     <div class="custom">
       <input id="customAmt" type="number" inputmode="numeric" min="1" max="100000" value="1" aria-label="Custom Stars amount">
       <button id="customBtn">⭐ Support</button>
     </div>
     <div id="supStatus">Tap an amount — pay right here in the Mini App.</div>
-    <footer style="margin-top:30px">
-      © 2026 Batman. All rights reserved.<br>
-      Developed for <svg width="24" height="16" viewBox="0 0 30 20" role="img" aria-label="Flag of Pakistan" style="vertical-align:-2px;border:1px solid rgba(230,228,223,.3);border-radius:2px"><rect width="30" height="20" fill="#01411C"/><rect width="7.5" height="20" fill="#E6E4DF"/><circle cx="19.5" cy="10" r="4.6" fill="#E6E4DF"/><circle cx="21.3" cy="9" r="3.9" fill="#01411C"/><path d="M23.6 5.2l.7 1.9 2 .1-1.6 1.2.5 1.9-1.6-1.1-1.6 1.1.5-1.9-1.6-1.2 2-.1z" fill="#E6E4DF"/></svg> with ❤️ by 🌍
-    </footer>
+    <div class="supfoot">© 2026 Batman. All rights reserved.<br>
+      Developed for <svg width="24" height="16" viewBox="0 0 30 20" role="img" aria-label="Flag of Pakistan" style="vertical-align:-2px;border:1px solid #1C1C1F;border-radius:2px"><rect width="30" height="20" fill="#01411C"/><rect width="7.5" height="20" fill="#E6E4DF"/><circle cx="19.5" cy="10" r="4.6" fill="#E6E4DF"/><circle cx="21.3" cy="9" r="3.9" fill="#01411C"/><path d="M23.6 5.2l.7 1.9 2 .1-1.6 1.2.5 1.9-1.6-1.1-1.6 1.1.5-1.9-1.6-1.2 2-.1z" fill="#E6E4DF"/></svg> with ❤️ by 🌍</div>
   </div>
 </section>
-<div id="thanks" role="dialog" aria-modal="true">
-  <div class="card">
-    <div class="heart">💙</div>
-    <h2>Thank you!</h2>
-    <div class="amt" id="thanksAmt">⭐ 10</div>
-    <p>Your support keeps Batman free for everyone ✨</p>
-    <button id="thanksClose">Close</button>
-  </div>
-</div>
 
-<div id="joinGate"><div class="card">
-<h2>🦇 Batman</h2>
-<p id="joinMsg">Join both channels, then open the Mini App from the iBatman bot 👇</p>
-<a class="ch" href="https://t.me/iBatmanFeedback">💬 Join Batman Feedback</a>
-<a class="ch" href="https://t.me/iBatmanNews">📰 Join Batman News</a>
-<a class="bot" href="https://t.me/idoctorhub_bot">🤖 Open iBatman Bot</a>
+<div id="thanks" role="dialog" aria-modal="true"><div class="ovcard">
+  <div class="av"><img src="/static/batman-app-logo.png?v=3" alt="Batman"></div>
+  <h2>Thank you!</h2><div class="amt" id="thanksAmt">⭐ 10</div>
+  <p>Your support keeps Batman free for everyone ✨</p>
+  <button class="bigbtn bot" id="thanksClose">Close</button>
 </div></div>
-<div id="sheet"><div class="card">
-<img id="sheetThumb" alt="">
-<div id="sheetTitle"></div><div id="sheetMeta"></div>
-<div class="qgrid" id="sheetBtns"></div>
-<div id="sheetNote"></div>
+
+<div id="joinGate"><div class="ovcard">
+  <div class="av"><img src="/static/batman-app-logo.png?v=3" alt="Batman"></div>
+  <h2>🦇 Batman</h2>
+  <p id="joinMsg">Join both channels, then open the Mini App from the iBatman bot 👇</p>
+  <a class="ch" href="https://t.me/iBatmanFeedback">Join Batman Feedback</a>
+  <a class="ch" href="https://t.me/iBatmanNews">Join Batman News</a>
+  <a class="bot" href="https://t.me/idoctorhub_bot">Open iBatman Bot</a>
 </div></div>
-<nav id="appnav"><span id="pillArrow"></span><button data-screen="download" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M4 20h16"/></svg>Download</button><button data-screen="support"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>Support</button></nav>
+
 <script>
 const tg = window.Telegram && Telegram.WebApp;
 if (tg){ tg.ready(); tg.expand(); try{ tg.setHeaderColor("#000000"); tg.setBackgroundColor("#000000"); tg.disableVerticalSwipes && tg.disableVerticalSwipes(); }catch(e){} }
 const $ = id => document.getElementById(id);
-let busy = false, progActive = false;
-/* Mini App pass: bot issues ?pass= only to members of both channels (1h) */
+let busy = false;
 const PASS = new URLSearchParams(location.search).get("pass")
   || (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || "";
 const TG_UID = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user
   && tg.initDataUnsafe.user.id) || null;
+const buzz = () => { try{ tg && tg.HapticFeedback.impactOccurred("light"); }catch(e){} };
+const nowTime = () => new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit",hour12:false});
+document.querySelectorAll("[data-now]").forEach(e=>e.textContent=nowTime());
+$("rowTime").textContent = nowTime();
 function showJoin(expired){
   if(expired) $("joinMsg").textContent =
     "Your pass expired — open the Mini App again from the iBatman bot 👇";
   $("joinGate").classList.add("show");
-  $("taptext").style.display="none";
 }
 if(!PASS) showJoin(false);
 
-
-const buzz = () => { try{ tg && tg.HapticFeedback.impactOccurred("light"); }catch(e){} };
-function moveArrow(btn){
-  const a=$("pillArrow");
-  a.style.left=btn.offsetLeft+"px"; a.style.width=btn.offsetWidth+"px"; a.style.opacity="1";
+/* ---------- screens ---------- */
+function openScreen(id){
+  document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("active", s.id===id));
+  buzz();
+  if(id==="screen-chat") scrollMsgs();
 }
-window.addEventListener("resize",()=>moveArrow(document.querySelector("#appnav button.active")));
-setTimeout(()=>moveArrow(document.querySelector("#appnav button.active")),60);
-document.querySelectorAll("#appnav button").forEach(btn=>{
-  btn.onclick=()=>{
-    if($("appnav").dataset.suppressClick && !btn.dataset.dragClick) return;
-    moveArrow(btn);
-    buzz();
-    document.querySelectorAll("#appnav button").forEach(b=>b.classList.toggle("active",b===btn));
-    const sup = btn.dataset.screen==="support";
-    $("screen-support").classList.toggle("active", sup);
-    $("prog").style.display = (!sup && progActive) ? "block" : "none";
-    $("title").style.display = sup ? "none" : "block";
-    $("taptext").style.display = (!sup && !progActive) ? "block" : "none";
-  };
-});
+function openLink(url){ buzz(); if(tg&&tg.openTelegramLink) tg.openTelegramLink(url); else location.href=url; }
+$("rowDownload").onclick = () => openScreen("screen-chat");
+$("rowSupport").onclick = () => openScreen("screen-support");
+$("composeBtn").onclick = () => openScreen("screen-chat");
+$("searchBar").onclick = () => { openScreen("screen-chat"); setTimeout(()=>$("linkInput").focus(),80); };
+$("bellBtn").onclick = () => openLink("https://t.me/iBatmanNews");
+$("menuBtn").onclick = () => openScreen("screen-support");
+$("chatBell").onclick = () => openLink("https://t.me/iBatmanNews");
+$("chatMenu").onclick = () => openScreen("screen-support");
+$("supMenu").onclick = () => openScreen("screen-list");
+$("tabChats").onclick = () => openScreen("screen-list");
+$("tabContacts").onclick = () => openLink("https://t.me/iBatmanFeedback");
+$("tabSettings").onclick = () => openScreen("screen-support");
+document.querySelectorAll("[data-back]").forEach(b=>b.onclick=()=>openScreen("screen-list"));
+document.querySelectorAll("[data-link]").forEach(b=>b.onclick=()=>openLink(b.dataset.link));
 
+/* ---------- chat bubbles ---------- */
+function scrollMsgs(){ const m=$("msgs"); m.scrollTop=m.scrollHeight; }
+function addBubble(cls){
+  const b=document.createElement("div"); b.className="bub "+cls;
+  $("msgs").appendChild(b); scrollMsgs(); return b;
+}
+function metaHtml(ticks){
+  return '<span class="meta">'+nowTime()+(ticks?' <svg class="ic"><use href="#i-ticks"/></svg>':'')+'</span>';
+}
+function addTextBubble(text,cls){
+  const b=addBubble(cls);
+  const s=document.createElement("span"); s.textContent=text; b.appendChild(s);
+  b.insertAdjacentHTML("beforeend", metaHtml(cls==="out"));
+  scrollMsgs(); return b;
+}
+let progBubble=null, progLabel=null, progBar=null;
 function setProgress(pct,label){
   pct=Math.max(0,Math.min(100,Math.round(pct)||0));
-  progActive=true;
-  if(!$("screen-support").classList.contains("active")) $("prog").style.display="block";
-  $("taptext").style.display="none";
-  $("bar").style.width=pct+"%"; $("pct").textContent=pct;
-  if(label) $("label").textContent=label;
+  if(!progBubble){
+    progBubble=addBubble("in");
+    progBubble.innerHTML='<b></b><div class="ptrack"><div class="pbar"></div></div><span class="mut" style="font-size:13px"></span>';
+    progLabel=progBubble.querySelector("b"); progBar=progBubble.querySelector(".pbar");
+  }
+  progLabel.textContent=(label||"Downloading HD…")+"  "+pct+"%";
+  progBar.style.width=pct+"%";
+  $("chatStatus").textContent="downloading…";
+  scrollMsgs();
 }
-function hideProgress(){
-  progActive=false;
-  $("prog").style.display="none";
-  if(!$("screen-support").classList.contains("active")) $("taptext").style.display="block";
+function endProgress(){
+  if(progBubble){ progBubble.remove(); progBubble=null; }
+  $("chatStatus").textContent="bot";
 }
+let saveNoteEl=null;
+function setSaveNote(t){ if(saveNoteEl) saveNoteEl.textContent=t; }
+
+/* ---------- clipboard + link extractor (unchanged logic) ---------- */
 function readClipboard(){
   return new Promise(resolve=>{
     let done=false, tgAnswered=false;
@@ -200,21 +280,15 @@ function readClipboard(){
         navigator.clipboard.readText().then(finish).catch(()=>{});
     };
     if(tg && tg.readTextFromClipboard){
-      /* Telegram may return null on deny — then fall back immediately,
-         don't sit waiting the full timeout */
       try{ tg.readTextFromClipboard(t=>{
         tgAnswered=true;
         if(t && String(t).trim()) finish(t); else webClipboard();
       }); }catch(e){ webClipboard(); }
-      /* if Telegram never answers (permission prompt ignored), try web too */
       setTimeout(()=>{ if(!done && !tgAnswered) webClipboard(); },3000);
     }else webClipboard();
     setTimeout(giveUp,6000);
   });
 }
-/* Copied share text often wraps the real link in words, hashtags, a second
-   profile link, or trailing punctuation. Find every link, clean each one,
-   and prefer a known downloadable platform over a random first match. */
 const KNOWN_HOSTS=["youtube.com","youtu.be","tiktok.com","instagram.com",
  "facebook.com","fb.watch","x.com","twitter.com","pinterest.","pin.it",
  "snapchat.com","reddit.com","redd.it","twitch.tv","vimeo.com",
@@ -223,7 +297,6 @@ const KNOWN_HOSTS=["youtube.com","youtu.be","tiktok.com","instagram.com",
  "kwai.com","bilibili.com","rumble.com","streamable.com","imgur.com"];
 function cleanLink(u){
   u=u.replace(/&amp;/gi,"&").replace(/[\u200B-\u200D\uFEFF]/g,"");
-  /* strip wrapping punctuation, but keep balanced ) inside the link */
   while(/[),.\]}>"'»›|]+$/.test(u)){
     if(u.endsWith(")") && (u.split("(").length-1) >= (u.split(")").length-1)) break;
     u=u.slice(0,-1);
@@ -233,7 +306,6 @@ function cleanLink(u){
   try{
     const p=new URL(u);
     if(!p.hostname.includes(".")) return null;
-    /* drop share-tracking noise that breaks some extractors */
     ["igsh","igshid","si","feature","fbclid","gclid","_t","_r"].forEach(k=>p.searchParams.delete(k));
     return p.toString();
   }catch(e){ return null; }
@@ -249,61 +321,52 @@ function extractLink(text){
 let currentLink="", currentInfo=null, lastJob=null;
 function fmtSize(n){ if(!n) return ""; const u=["B","KB","MB","GB"]; let i=0;
   while(n>=1024&&i<3){n/=1024;i++;} return n.toFixed(n>=100?0:1)+" "+u[i]; }
-function fmtDur(s){ if(!s) return ""; s=Math.round(s);
-  return Math.floor(s/60)+":"+String(s%60).padStart(2,"0"); }
-function showSheet(title,meta,thumb,buttons,note){
-  $("sheetTitle").textContent=title||"Batman";
-  $("sheetMeta").textContent=meta||"";
-  const th=$("sheetThumb");
-  if(thumb){ th.src=thumb; th.style.display="block"; th.onerror=()=>th.style.display="none"; }
-  else th.style.display="none";
-  const box=$("sheetBtns"); box.innerHTML="";
-  const els=buttons.map(([label,cls,fn])=>{
-    const b=document.createElement("button");
-    b.className="qbtn"+(cls?" "+cls:""); b.textContent=label;
-    b.onclick=()=>{ buzz(); fn(b); }; box.appendChild(b); return b;
-  });
-  $("sheetNote").textContent=note||"";
-  $("sheet").classList.add("show");
-  return els;
-}
-function hideSheet(){ $("sheet").classList.remove("show"); }
-$("sheet").addEventListener("click",e=>{ if(e.target===$("sheet")&&!busy) hideSheet(); });
 
-async function tapDownload(){
+/* ---------- send flow: typed link, or clipboard when empty ---------- */
+async function sendFromInput(){
   if(busy) return;
   if(!PASS){ showJoin(false); return; }
-  busy=true;
-  try{ tg && tg.HapticFeedback.impactOccurred("light"); }catch(e){}
-  setProgress(2,"Reading clipboard — allow paste if asked");
-  const link=extractLink(await readClipboard());
-  busy=false;
-  if(link) startDownload(link);
-  else{
-    setProgress(0,"No link found — copy a link, then tap the black hole");
-    setTimeout(hideProgress,3500);
+  const typed=$("linkInput").value.trim();
+  let link=extractLink(typed);
+  if(!link && !typed){
+    busy=true; buzz();
+    setProgress(2,"Reading clipboard — allow paste if asked");
+    link=extractLink(await readClipboard());
+    busy=false; endProgress();
+  }
+  if(link){
+    $("linkInput").value="";
+    addTextBubble(link,"out");
+    startDownload(link);
+  }else{
+    addTextBubble("No link found — copy a link, then tap send.","in");
   }
 }
-$("stage").addEventListener("click",tapDownload);
-/* Long-press paste anywhere also works if clipboard read is denied */
+$("sendBtn").onclick = sendFromInput;
+$("linkInput").addEventListener("keydown",e=>{ if(e.key==="Enter") sendFromInput(); });
+[$("attachBtn"),$("cameraBtn"),$("micBtn")].forEach(b=>b.onclick=()=>{
+  $("linkInput").value=""; sendFromInput();
+});
 document.addEventListener("paste",e=>{
   if(busy||!PASS) return;
+  if(document.activeElement===$("linkInput")||document.activeElement===$("customAmt")) return;
   const t=(e.clipboardData&&e.clipboardData.getData("text"))||"";
   const link=extractLink(t);
-  if(link){ e.preventDefault(); startDownload(link); }
+  if(link){ e.preventDefault(); openScreen("screen-chat");
+    addTextBubble(link,"out"); startDownload(link); }
 });
+
+/* ---------- download: auto HD, no quality selection ---------- */
 async function startDownload(link){
-  /* ish: no quality selection — always HD/Best automatically.
-     Probe only to detect music/Google links (MP3/ZIP/export) and
-     for title/thumbnail; any probe failure still downloads Best. */
   currentLink=link; busy=true;
-  try{ setProgress(6,"Reading link: "+new URL(link).hostname.replace(/^www\./,"")); }catch(e){ setProgress(6,"Reading link"); }
+  try{ setProgress(6,"Reading link: "+new URL(link).hostname.replace(/^www\./,"")); }
+  catch(e){ setProgress(6,"Reading link"); }
   let d=null;
   try{
     const r=await fetch("/api/probe",{method:"POST",headers:{"Content-Type":"application/json"},
       body:JSON.stringify({url:link,miniapp:true,pass:PASS,tg_user_id:TG_UID})});
     d=await r.json();
-    if(d.join_required){ busy=false; hideProgress(); showJoin(true); return; }
+    if(d.join_required){ busy=false; endProgress(); showJoin(true); return; }
     if(!r.ok||d.error) d=null;
   }catch(e){ d=null; }
   currentInfo=d;
@@ -322,34 +385,25 @@ function mimeFor(name){
     gif:"image/gif",webp:"image/webp"}[ext]||"application/octet-stream";
 }
 function saveFile(job,filename,auto){
-  /* Returns a promise: true if the file save was handed off/finished. */
   const fileUrl=location.origin+"/api/file/"+job;
   if(tg&&tg.downloadFile){
     return new Promise(resolve=>{
       let settled=false;
       const done=ok=>{ if(!settled){ settled=true; resolve(ok); } };
       try{ tg.downloadFile({url:fileUrl,file_name:filename||"batman-download"},ok=>{
-        if(ok===false){
-          $("sheetNote").textContent=auto?
-            "Tap below to save it.":
-            "Tap below to save it.";
-          done(false);
-        }else{
-          $("sheetNote").textContent="Saved to gallery \u2713";
-          done(true);
-        }
+        if(ok===false){ setSaveNote("Tap below to save it."); done(false); }
+        else{ setSaveNote("Saved to gallery ✓"); done(true); }
       }); }catch(e){ done(false); }
-      /* very large files can take a while; only give up after 2 min */
       setTimeout(()=>done(false),120000);
     });
   }
   try{
     const a=document.createElement("a");
     a.href=fileUrl; a.download=filename||""; document.body.appendChild(a); a.click(); a.remove();
-    $("sheetNote").textContent="Saved to gallery \u2713";
+    setSaveNote("Saved to gallery ✓");
     return Promise.resolve(true);
   }catch(e){
-    $("sheetNote").textContent="Tap below to save it.";
+    setSaveNote("Tap below to save it.");
     return Promise.resolve(false);
   }
 }
@@ -357,31 +411,27 @@ async function saveToGallery(job,filename,btn,auto){
   const fileUrl=location.origin+"/api/file/"+job;
   if(btn) btn.disabled=true;
   try{
-    $("sheetNote").textContent="Saving to gallery\u2026";
+    setSaveNote("Saving to gallery…");
     const r=await fetch(fileUrl);
     if(!r.ok) throw new Error("file");
     const blob=await r.blob();
     const file=new File([blob],filename||"batman-download",{type:mimeFor(filename)});
     if(navigator.canShare&&navigator.canShare({files:[file]})){
-      /* Without a tap, some browsers block share (NotAllowedError) —
-         the catch below then auto-saves the file instead. */
       await navigator.share({files:[file],title:filename||"Batman"});
-      $("sheetNote").textContent="Saved to gallery \u2713";
+      setSaveNote("Saved to gallery ✓");
       if(btn) btn.disabled=false;
       return true;
     }else{
-      /* No gallery share here: save the file automatically. */
       const ok=await saveFile(job,filename,auto);
       if(btn) btn.disabled=false;
       return ok;
     }
   }catch(e){
     if(e&&e.name==="AbortError"){
-      $("sheetNote").textContent="Tap below to save it.";
+      setSaveNote("Tap below to save it.");
       if(btn) btn.disabled=false;
       return false;
     }else{
-      /* Blocked (no user gesture) or failed: auto-save as file. */
       const ok=await saveFile(job,filename,auto);
       if(btn) btn.disabled=false;
       return ok;
@@ -395,82 +445,94 @@ async function autoSave(job,filename,isMedia,btn){
   busy=true;
   try{
     if(isMedia) return await saveToGallery(job,filename,btn,true);
-    $("sheetNote").textContent="Saving\u2026";
+    setSaveNote("Saving…");
     return await saveFile(job,filename,true);
   }finally{ busy=false; }
 }
 async function showDone(job,j){
   lastJob={job,filename:j.filename||"batman-download"};
   const isMedia=/\.(mp4|mov|webm|mkv|jpg|jpeg|png|gif|webp)$/i.test(lastJob.filename);
-  showSheet("Done \u2713 "+(j.filename||""),
-    [fmtSize(j.size),currentInfo&&currentInfo.platform].filter(Boolean).join(" \u00b7 "),
-    currentInfo&&currentInfo.thumbnail,[],
-    isMedia?"Saving to gallery\u2026":"Saving\u2026");
-  try{ tg&&tg.HapticFeedback.notificationOccurred("success"); }catch(e){}
-  /* ish: direct to gallery, no save options shown. */
-  const ok=await autoSave(job,lastJob.filename,isMedia);
-  if(ok){
-    $("sheetNote").textContent=isMedia?"Saved to gallery \u2713":"Saved \u2713";
-    showSheet($("sheetTitle").textContent,$("sheetMeta").textContent,
-      currentInfo&&currentInfo.thumbnail,
-      [["\uD83E\uDD87 Download another","best",()=>hideSheet()]],
-      isMedia?"Saved to gallery \u2713":"Saved \u2713");
-  }else{
-    /* Only if the browser blocked auto-save: one minimal retry tap. */
-    showSheet($("sheetTitle").textContent,$("sheetMeta").textContent,
-      currentInfo&&currentInfo.thumbnail,
-      [["Tap to save","gallery",async b=>{
-          b.disabled=true;
-          const ok2=isMedia?await saveToGallery(job,lastJob.filename,b)
-                           :await saveFile(job,lastJob.filename);
-          if(ok2) showSheet($("sheetTitle").textContent,$("sheetMeta").textContent,
-            currentInfo&&currentInfo.thumbnail,
-            [["\uD83E\uDD87 Download another","best",()=>hideSheet()]],
-            isMedia?"Saved to gallery \u2713":"Saved \u2713");
-          else b.disabled=false;
-        }]],
-      "Tap below to save it.");
+  const b=addBubble("in");
+  if(currentInfo&&currentInfo.thumbnail){
+    const img=document.createElement("img"); img.className="thumb";
+    img.src=currentInfo.thumbnail; img.alt="";
+    img.onerror=()=>img.remove(); b.appendChild(img);
   }
+  const note=document.createElement("span");
+  note.textContent=isMedia?"Saving to gallery…":"Saving…";
+  b.appendChild(note); saveNoteEl=note;
+  const sub=document.createElement("div"); sub.className="mut"; sub.style.fontSize="13px";
+  sub.textContent=[j.filename,fmtSize(j.size),currentInfo&&currentInfo.platform].filter(Boolean).join(" · ");
+  b.appendChild(sub);
+  b.insertAdjacentHTML("beforeend", metaHtml(true));
+  scrollMsgs();
+  try{ tg&&tg.HapticFeedback.notificationOccurred("success"); }catch(e){}
+  /* direct to gallery, no save options shown */
+  const ok=await autoSave(job,lastJob.filename,isMedia);
+  const btns=document.createElement("div"); btns.className="cardbtns";
+  if(ok){
+    note.textContent=isMedia?"Saved to gallery ✓":"Saved ✓";
+    $("rowPrev").textContent="Saved to gallery ✓"; $("rowTime").textContent=nowTime();
+    const again=document.createElement("button"); again.textContent="🦇 Download another";
+    again.onclick=()=>{ buzz(); $("linkInput").focus(); };
+    const sup=document.createElement("button"); sup.textContent="⭐ Support";
+    sup.onclick=()=>openScreen("screen-support");
+    btns.append(again,sup);
+  }else{
+    /* only if browser blocked auto-save: one minimal retry tap */
+    note.textContent="Tap below to save it.";
+    const tap=document.createElement("button"); tap.textContent="Tap to save";
+    tap.onclick=async()=>{
+      tap.disabled=true;
+      const ok2=isMedia?await saveToGallery(job,lastJob.filename,tap)
+                       :await saveFile(job,lastJob.filename);
+      if(ok2){ note.textContent=isMedia?"Saved to gallery ✓":"Saved ✓";
+        tap.textContent="🦇 Download another"; tap.disabled=false;
+        tap.onclick=()=>{ buzz(); $("linkInput").focus(); }; }
+      else tap.disabled=false;
+    };
+    btns.appendChild(tap);
+  }
+  b.appendChild(btns); scrollMsgs();
 }
 async function download(url,quality){
-  busy=true; setProgress(5,"Downloading HD\u2026");
+  busy=true; setProgress(5,"Downloading HD…");
   try{
     const r=await fetch("/api/download",{method:"POST",headers:{"Content-Type":"application/json"},
       body:JSON.stringify({url,quality:quality||"best",miniapp:true,pass:PASS,tg_user_id:TG_UID})});
     const d=await r.json();
-    if(d.join_required){ busy=false; hideProgress(); showJoin(true); return; }
+    if(d.join_required){ busy=false; endProgress(); showJoin(true); return; }
     if(!r.ok||d.error) throw new Error(d.error||"Download failed.");
     const job=d.job||d.job_id;
-    if(!job) throw new Error("Download could not start — tap to try again.");
+    if(!job) throw new Error("Download could not start — tap send to try again.");
     let polls=0, errors=0;
     const poll=setInterval(async()=>{
-      if(++polls>900){ clearInterval(poll); busy=false;
-        setProgress(0,"Download timed out — tap to try again.");
-        setTimeout(hideProgress,4000); return; }
+      if(++polls>900){ clearInterval(poll); busy=false; endProgress();
+        addTextBubble("Download timed out — tap send to try again.","in"); return; }
       try{
         const j=await (await fetch("/api/job/"+job)).json();
         setProgress(Math.max(Math.round(j.pct||j.progress||0),5),
-          (j.stage||"Downloading")+(j.total?" · "+fmtSize(j.downloaded||0)+" / "+fmtSize(j.total):""));
+          (j.stage||"Downloading HD…")+(j.total?" · "+fmtSize(j.downloaded||0)+" / "+fmtSize(j.total):""));
         if(j.done||j.status==="done"||j.file){
           clearInterval(poll); setProgress(100,"Done ✓"); busy=false;
-          setTimeout(()=>{ hideProgress(); showDone(job,j); },350);
+          setTimeout(()=>{ endProgress(); showDone(job,j); },350);
         }else if(j.error||j.status==="error"){
-          clearInterval(poll); busy=false; setProgress(0,j.error||"Download failed.");
-          setTimeout(hideProgress,4000);
+          clearInterval(poll); busy=false; endProgress();
+          addTextBubble(j.error||"Download failed.","in");
         }
         errors=0;
       }catch(e){
-        if(++errors>12){ clearInterval(poll); busy=false;
-          setProgress(0,"Connection lost — tap to try again.");
-          setTimeout(hideProgress,4000); }
+        if(++errors>12){ clearInterval(poll); busy=false; endProgress();
+          addTextBubble("Connection lost — tap send to try again.","in"); }
       }
     },400);
   }catch(e){
-    busy=false; setProgress(0,e.message||"Download failed.");
-    setTimeout(hideProgress,4000);
+    busy=false; endProgress();
+    addTextBubble(e.message||"Download failed.","in");
   }
 }
-/* Thanks pop-up card when Stars are paid */
+
+/* ---------- Support: Stars (unchanged logic) ---------- */
 function showThanks(amt){
   $("thanksAmt").textContent = "⭐ " + Number(amt).toLocaleString("en-US");
   $("thanks").classList.add("show");
@@ -478,8 +540,6 @@ function showThanks(amt){
 }
 $("thanksClose").onclick = () => { buzz(); $("thanks").classList.remove("show"); };
 $("thanks").addEventListener("click", e => { if (e.target === $("thanks")) $("thanks").classList.remove("show"); });
-
-/* ---------- Support: Stars invoice directly inside the Mini App ---------- */
 const INVOICE_LINKS = {
   "10": "https://t.me/$2dnCBWoYIFFJBQAA31mSUwzBvW0",
   "25": "https://t.me/$2i-RimoYIFFKBQAAl6KcOI74rx8",
@@ -507,7 +567,6 @@ document.querySelectorAll(".amount").forEach(btn => {
     } else { paying=false; location.href = link; }
   };
 });
-/* Custom Stars: default 1, digits stop at 100,000 */
 $("customAmt").addEventListener("input", e => {
   let v = e.target.value.replace(/[^0-9]/g, "").replace(/^0+(?=\d)/, "");
   if (v && Number(v) > 100000) v = "100000";
@@ -517,7 +576,6 @@ $("customAmt").addEventListener("blur", e => {
   if (!e.target.value || Number(e.target.value) < 1) e.target.value = "1";
 });
 $("customAmt").addEventListener("keydown",e=>{ if(e.key==="Enter") $("customBtn").click(); });
-/* Custom Stars amount: exact invoice created for you, opens in the Mini App */
 $("customBtn").onclick = async () => {
   buzz();
   const amt = Math.floor(Number($("customAmt").value));
@@ -551,52 +609,4 @@ $("customBtn").onclick = async () => {
     $("customBtn").disabled = false;
   }
 };
-
-/* Drag the pill arrow like Telegram: follows finger, snaps + switches tab */
-(function(){
-  const nav=$("appnav"), arrow=$("pillArrow");
-  let dragging=false, moved=false;
-  function buttons(){ return [...nav.querySelectorAll("button")]; }
-  function place(x){
-    const btns=buttons(), first=btns[0], last=btns[btns.length-1];
-    const min=first.offsetLeft, max=last.offsetLeft+last.offsetWidth-arrow.offsetWidth;
-    arrow.style.transition="none";
-    arrow.style.left=Math.max(min,Math.min(max,x))+"px";
-  }
-  function nearest(){
-    const center=arrow.offsetLeft+arrow.offsetWidth/2;
-    return buttons().reduce((best,b)=>
-      Math.abs(b.offsetLeft+b.offsetWidth/2-center)<Math.abs(best.offsetLeft+best.offsetWidth/2-center)?b:best);
-  }
-  nav.addEventListener("pointerdown",e=>{
-    dragging=true; moved=false;
-    nav.setPointerCapture(e.pointerId);
-  });
-  nav.addEventListener("pointermove",e=>{
-    if(!dragging) return;
-    const rect=nav.getBoundingClientRect();
-    const x=e.clientX-rect.left-arrow.offsetWidth/2;
-    if(Math.abs(x-arrow.offsetLeft)>4) moved=true;
-    if(moved) place(x);
-  });
-  function end(e){
-    if(!dragging) return;
-    dragging=false;
-    arrow.style.transition="";
-    if(moved){
-      const btn=nearest();
-      nav.dataset.suppressClick="1";
-      setTimeout(()=>delete nav.dataset.suppressClick,350);
-      btn.dataset.dragClick="1"; btn.click(); delete btn.dataset.dragClick;
-      e.preventDefault(); e.stopPropagation();
-    }
-  }
-  nav.addEventListener("pointerup",end,true);
-  nav.addEventListener("pointercancel",()=>{
-    if(!dragging) return;
-    dragging=false; moved=false;
-    arrow.style.transition="";
-    moveArrow(document.querySelector("#appnav button.active"));
-  },true);
-})();
 </script></body></html>
