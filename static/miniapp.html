@@ -297,7 +297,12 @@ function showJoin(expired){
    (server says exempt). mode=renew (from bot Watch Ad
    button): after reward, back-to-bot success card. */
 const MODE = new URLSearchParams(location.search).get("mode") || "";
-let adBusy = false, adController = null;
+/* Owner preview (ish 2026-12-27 "ads is not opening?"): owner
+   is exempt, so no ad ever shows for him by design.
+   ?adtest=1 forces the real ad gate; ?adtest=debug forces
+   AdsGram's test ad (debug:true, no pass granted). */
+const ADTEST = new URLSearchParams(location.search).get("adtest") || "";
+let adBusy = false, adController = null, adNoFill = false;
 async function adpassApi(path){
   const r = await fetch(path,{method:"POST",
     headers:{"Content-Type":"application/json"},
@@ -309,16 +314,48 @@ function showAdGate(msg){
   $("adGate").classList.add("show");
 }
 function hideAdGate(){ $("adGate").classList.remove("show"); }
+function adErrorText(e){
+  const desc = String((e && (e.description || e.message)) || "");
+  if(adNoFill || /no banner|not found|no ad|no fill/i.test(desc))
+    return "No ad available right now — tap Watch Ad to try again 👇";
+  if(/not loaded|adsgram/i.test(desc))
+    return "Ad could not load — check connection, tap Watch Ad again 👇";
+  if(/skip|close/i.test(desc))
+    return "Ad was skipped — watch it fully to activate your 1-day pass 👇";
+  return "Ad did not finish" + (desc ? " (" + desc.slice(0,80) + ")" : "")
+    + " — tap Watch Ad to activate your 1-day pass 👇";
+}
 async function showAd(){
   if(adBusy) return;
-  adBusy = true; buzz();
+  adBusy = true; buzz(); adNoFill = false;
   $("watchAdBtn").disabled = true;
   $("adMsg").textContent = "Loading ad…";
   try{
-    if(!window.Adsgram) throw new Error("adsgram");
-    if(!adController)
-      adController = window.Adsgram.init({blockId:"68390"});
-    await adController.show();
+    /* sad.min.js is in <head>; wait briefly if slow network */
+    for(let i=0; i<60 && !window.Adsgram; i++)
+      await new Promise(r=>setTimeout(r,100));
+    if(!window.Adsgram) throw new Error("Adsgram script not loaded");
+    if(!adController){
+      adController = window.Adsgram.init(
+        {blockId:"68390", debug: ADTEST === "debug"});
+      try{
+        adController.addEventListener("onBannerNotFound",
+          ()=>{ adNoFill = true; });
+      }catch(e){}
+    }
+    const res = await adController.show();
+    if(res && res.done === false) throw res;
+    if(ADTEST === "debug"){
+      /* test ad only proves integration; never grants a pass */
+      $("adTitle").textContent = "✅ Test Ad OK";
+      $("adMsg").textContent =
+        "AdsGram test ad worked ✨ Real ads use the same button.";
+      const b = $("watchAdBtn");
+      b.disabled = false; b.textContent = "🦇 Back to Bot";
+      b.onclick = () => { if(tg && tg.close) tg.close();
+        else location.href = "https://t.me/idoctorhub_bot"; };
+      adBusy = false; return;
+    }
     const d = await adpassApi("/api/adpass/reward");
     if(!d.active) throw new Error("reward");
     try{ tg && tg.HapticFeedback.notificationOccurred("success"); }catch(e){}
@@ -337,15 +374,36 @@ async function showAd(){
     }
   }catch(e){
     $("watchAdBtn").disabled = false;
-    showAdGate("Ad did not finish — tap Watch Ad to activate your 1-day pass 👇");
+    $("watchAdBtn").textContent = "▶ Watch Ad";
+    $("watchAdBtn").onclick = showAd;
+    showAdGate(adErrorText(e));
   }
   adBusy = false;
 }
 $("watchAdBtn").onclick = showAd;
 (async function checkAdPass(){
+  if(ADTEST){
+    /* owner preview: force gate even though exempt/active */
+    $("adTitle").textContent = ADTEST === "debug"
+      ? "🧪 Test Ad" : "▶ Preview Ad";
+    showAdGate(ADTEST === "debug"
+      ? "Owner test mode — AdsGram test ad 👇"
+      : "Owner preview — you are exempt, this is the real ad users see 👇");
+    showAd();
+    return;
+  }
   let st = null;
   try{ st = await adpassApi("/api/adpass/status"); }catch(e){}
   if(st && (st.active || st.exempt)){
+    if(MODE === "renew" && st.active && !st.exempt){
+      $("adTitle").textContent = "✅ Pass Active";
+      showAdGate("1-day pass already active ✨ Go back to the iBatman bot 👇");
+      const b = $("watchAdBtn");
+      b.textContent = "🦇 Back to Bot";
+      b.onclick = () => { if(tg && tg.close) tg.close();
+        else location.href = "https://t.me/idoctorhub_bot"; };
+      return;
+    }
     if(PASS || st.exempt) return;      /* enter, no ad */
     showJoin(false); return;           /* ad pass ok, need bot pass */
   }
