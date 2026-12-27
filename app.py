@@ -185,8 +185,9 @@ def miniapp_gate(request: web.Request, data: dict):
 
 # ---------- AdsGram 1-day ad pass (ish 2026-12-27) ----------
 # "start up me direct ads show and 1 day pass active; bot pass
-# bhi 7 din, ad dekh kar renew." One rewarded ad (AdsGram
-# block 68390, in the Mini App) activates a 1-day pass for
+# bhi 7 din, ad dekh kar renew." One rewarded ad (OnClicka
+# Spot 6157602 primary, AdsGram block 68390 fallback)
+# activates a 1-day pass for
 # BOTH the Mini App and the bot. This server is the shared
 # store: Mini App reports the reward here, the bot asks here
 # (signed with its Ed25519 pass key, verified above).
@@ -194,7 +195,7 @@ def miniapp_gate(request: web.Request, data: dict):
 # otherwise the Mini App's Telegram user id (unverified —
 # initData validation would need the bot token on Railway,
 # which stays off this server by design). Reward itself is
-# client-reported (AdsGram show() promise) — a determined
+# client-reported (ad network show() promise) — a determined
 # user could call the endpoint without watching; accepted
 # limit, same as most rewarded-ad gates.
 # Store file is on Railway's ephemeral disk: a redeploy
@@ -2574,10 +2575,12 @@ AD_HTML = r"""<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>📱 Watch Ad — Batman</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<!-- AD NETWORK (single swap point, ish 2026-12-27):
-     AdsGram now; Monetag/other later = change only this
-     script + showNetworkAd() below. Used by bot web_app
-     sheet, website overlay iframe and Mini App. -->
+<!-- AD NETWORKS (ish 2026-12-27): OnClicka primary
+     (Spot 6157602, TMA Rewarded, ready instantly),
+     AdsGram fallback (block 68390, in moderation).
+     Monetag fix ho to transfer = swap showOnClickaAd().
+     Used by bot web_app sheet + website overlay iframe. -->
+<script src="https://js.onclckmn.com/static/onclicka.js" data-admpid="6157602"></script>
 <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
 <style>
 *{box-sizing:border-box;margin:0}
@@ -2596,7 +2599,7 @@ button:disabled{opacity:.55}
   <img src="/static/batman-app-logo.png?v=3" alt="Batman">
   <h2 id="adTitle">📱 1-Day Pass</h2>
   <p id="adMsg">Watch one short ad — 1 day all downloaders unlocked ✨</p>
-  <button id="watchAdBtn">📱 Watch Ad</button>
+  <button id="rewarded-ad-btn">📱 Watch Ad</button>
   <p id="adDebug"></p>
 </div>
 <script>
@@ -2629,25 +2632,25 @@ function adDebug(text){
 }
 function adErrorText(e){
   /* Clean user message only — never raw network error.
-     AdsGram block 68390 in moderation = "Block is not
-     active" until AdsGram activates it. */
+     OnClicka primary; AdsGram block 68390 in moderation
+     = "Block is not active" until AdsGram activates it. */
   const desc = String((e && (e.description || e.message)) || e || "");
-  adDebug("AdsGram status: " + (desc || "unknown error")
-    + " · block 68390 · platform 63418 · surface " + SURFACE);
+  adDebug("Ad status: " + (desc || "unknown error")
+    + " · OnClicka Spot 6157602 · AdsGram block 68390 · surface " + SURFACE);
+  if(/skip|close/i.test(desc) && !/OnClicka:/.test(desc))
+    return "Ad was skipped — watch it fully to activate your 1-day pass 👇";
+  if(adNoFill || /no banner|not found|no ad|no fill|OnClicka:/i.test(desc))
+    return "No ad available right now — tap Watch Ad to try again 👇";
   if(/not active|moderation|not approved|inactive/i.test(desc))
     return "📱 Ad is being activated — please try again in a little while 👇";
-  if(adNoFill || /no banner|not found|no ad|no fill/i.test(desc))
-    return "No ad available right now — tap Watch Ad to try again 👇";
-  if(/not loaded|adsgram|network|fetch/i.test(desc))
+  if(/not loaded|adsgram|onclicka|network|fetch/i.test(desc))
     return "Ad could not load — check connection, tap Watch Ad again 👇";
-  if(/skip|close/i.test(desc))
-    return "Ad was skipped — watch it fully to activate your 1-day pass 👇";
   return "Ad did not finish — tap Watch Ad to activate your 1-day pass 👇";
 }
 function doneCard(title, msg, btnText, onBtn){
   $("adTitle").textContent = title;
   $("adMsg").textContent = msg;
-  const b = $("watchAdBtn");
+  const b = $("rewarded-ad-btn");
   b.disabled = false; b.textContent = btnText; b.onclick = onBtn;
 }
 function finish(){
@@ -2679,8 +2682,42 @@ function finish(){
         else location.href = "https://t.me/idoctorhub_bot"; });
   }
 }
-async function showNetworkAd(){
-  /* === network swap point: AdsGram block 68390 === */
+/* === ad networks (ish 2026-12-27): OnClicka primary
+   (Spot 6157602, TMA Rewarded, no moderation), AdsGram
+   fallback (block 68390, still in moderation). Monetag
+   later = swap showOnClickaAd() only. === */
+let ocShow = null, ocInit = null;
+async function initOnClicka(){
+  if(typeof window.show_6157602 === "function")
+    return window.show_6157602;
+  if(ocShow) return ocShow;
+  for(let i=0; i<80 && typeof window.initCdTma !== "function"; i++)
+    await new Promise(r=>setTimeout(r,100));
+  if(typeof window.initCdTma !== "function")
+    throw new Error("OnClicka script not loaded");
+  if(!ocInit){
+    ocInit = Promise.resolve(window.initCdTma({id:"6157602"}))
+      .then(show=>{
+        if(typeof show === "function") window.show_6157602 = show;
+        return show;
+      });
+  }
+  const show = await ocInit;
+  ocShow = (typeof show === "function") ? show
+    : (typeof window.show_6157602 === "function"
+       ? window.show_6157602 : null);
+  if(!ocShow) throw new Error("OnClicka show not ready");
+  return ocShow;
+}
+async function showOnClickaAd(){
+  const show = await initOnClicka();   /* show_6157602 */
+  adDebug("OnClicka: showing Spot 6157602…");
+  const res = await show();            /* resolve = rewarded */
+  if(res === false || (res && res.done === false))
+    throw new Error("OnClicka ad closed early");
+  adDebug("OnClicka: reward OK · Spot 6157602");
+}
+async function showAdsGramAd(){
   for(let i=0; i<60 && !window.Adsgram; i++)
     await new Promise(r=>setTimeout(r,100));
   if(!window.Adsgram) throw new Error("Adsgram script not loaded");
@@ -2690,26 +2727,41 @@ async function showNetworkAd(){
     try{ adController.addEventListener("onBannerNotFound",
       ()=>{ adNoFill = true; }); }catch(e){}
   }
+  const res = await adController.show();
+  if(res && res.done === false) throw res;
+  adDebug("AdsGram: reward OK · block 68390");
+}
+async function showNetworkAd(){
   try{ tg && tg.expand && tg.expand();
     tg && tg.requestFullscreen && tg.requestFullscreen(); }catch(e){}
   const _alert = window.alert;      /* no raw SDK popup */
-  window.alert = m => adDebug("AdsGram: " + String(m).slice(0,120));
-  let res;
-  try{ res = await adController.show(); }
-  finally{ window.alert = _alert;
+  window.alert = m => adDebug("Ad SDK: " + String(m).slice(0,120));
+  try{
+    if(ADTEST === "debug"){ await showAdsGramAd(); return; }
+    try{ await showOnClickaAd(); return; }
+    catch(e1){
+      const d1 = String((e1 && (e1.description || e1.message)) || e1);
+      adDebug("OnClicka failed: " + d1
+        + " · Spot 6157602 — trying AdsGram fallback…");
+      try{ await showAdsGramAd(); }
+      catch(e2){
+        const d2 = String((e2 && (e2.description || e2.message)) || e2);
+        throw new Error("OnClicka: " + d1 + " | AdsGram: " + d2);
+      }
+    }
+  }finally{ window.alert = _alert;
     try{ tg && tg.exitFullscreen && tg.exitFullscreen(); }catch(e){} }
-  if(res && res.done === false) throw res;
 }
 async function showAd(){
   if(adBusy) return;
   adBusy = true; adNoFill = false;
-  $("watchAdBtn").disabled = true;
+  $("rewarded-ad-btn").disabled = true;
   $("adMsg").textContent = "Loading ad…";
   try{
     await showNetworkAd();
     if(ADTEST === "debug"){         /* test ad: no pass */
       doneCard("✅ Test Ad OK",
-        "AdsGram test ad worked ✨ Real ads use the same button.",
+        "Test ad worked ✨ Real ads use the same button.",
         "🦇 Back to Bot", () => { if(tg && tg.close) tg.close();
           else location.href = "https://t.me/idoctorhub_bot"; });
       adBusy = false; return;
@@ -2720,20 +2772,20 @@ async function showAd(){
     }                               /* website: local 1-day pass */
     finish();
   }catch(e){
-    const b = $("watchAdBtn");
+    const b = $("rewarded-ad-btn");
     b.disabled = false; b.textContent = "📱 Watch Ad";
     b.onclick = showAd;
     $("adMsg").textContent = adErrorText(e);
   }
   adBusy = false;
 }
-$("watchAdBtn").onclick = showAd;
+$("rewarded-ad-btn").onclick = showAd;
 (async function start(){
   if(ADTEST){
     $("adTitle").textContent = ADTEST === "debug"
       ? "📱 Test Ad" : "📱 Preview Ad";
     $("adMsg").textContent = ADTEST === "debug"
-      ? "Owner test mode — AdsGram test ad 👇"
+      ? "Owner test mode — test ad 👇"
       : "Owner preview — you are exempt, this is the real ad users see 👇";
     showAd(); return;
   }
