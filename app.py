@@ -64,7 +64,7 @@ RATE: dict[str, list[float]] = {}
 # ---------- Mini App pass gate (ish 2026-12-18) ----------
 # Mini App downloads need a bot-issued pass: the bot signs
 # "v1.<user_id>.<expiry>" with Ed25519 ONLY for verified members
-# of both channels (1-hour expiry). Only the PUBLIC key lives
+# of both channels (7-day expiry). Only the PUBLIC key lives
 # here — no bot token / private key on Railway. The main website
 # Downloader tab stays public: the gate applies ONLY to requests
 # flagged as Mini App (miniapp flag / X-MiniApp header).
@@ -167,12 +167,128 @@ def miniapp_gate(request: web.Request, data: dict):
     if not (data.get("miniapp") or request.headers.get("X-MiniApp")):
         return None
     token = data.get("pass") or request.headers.get("X-MiniApp-Pass") or ""
-    if verify_miniapp_pass(token, data.get("tg_user_id")) is None:
+    uid = verify_miniapp_pass(token, data.get("tg_user_id"))
+    if uid is None:
         return web.json_response(
             {"error": "Join both channels, then open the Mini App "
                       "from the iBatman bot.",
              "join_required": True}, status=403)
+    # AdsGram 7-day ad pass (ish 2026-12-27): signed bot pass
+    # proves membership; downloads ALSO need an active ad pass
+    # (watch one rewarded ad -> 7 days). Owner + tester exempt.
+    if not adpass_active(uid):
+        return web.json_response(
+            {"error": "Watch one ad to activate your 7-day pass 👇",
+             "ad_required": True}, status=403)
     return None
+
+
+# ---------- AdsGram 7-day ad pass (ish 2026-12-27) ----------
+# "start up me direct ads show and 7 day pass active; bot pass
+# bhi 7 din, ad dekh kar renew." One rewarded ad (AdsGram
+# block 68390, in the Mini App) activates a 7-day pass for
+# BOTH the Mini App and the bot. This server is the shared
+# store: Mini App reports the reward here, the bot asks here
+# (signed with its Ed25519 pass key, verified above).
+# Identity: the bot-signed pass token when present (verified);
+# otherwise the Mini App's Telegram user id (unverified —
+# initData validation would need the bot token on Railway,
+# which stays off this server by design). Reward itself is
+# client-reported (AdsGram show() promise) — a determined
+# user could call the endpoint without watching; accepted
+# limit, same as most rewarded-ad gates.
+# Store file is on Railway's ephemeral disk: a redeploy
+# clears passes and users simply watch one ad again.
+import json as _adpass_json
+import threading as _adpass_threading
+
+ADPASS_TTL_SEC = 7 * 24 * 3600
+ADPASS_EXEMPT = {8619010885, 9033049332}  # owner + tester
+_ADPASS_FILE = BASE / "adpass.json"
+_ADPASS_LOCK = _adpass_threading.Lock()
+_ADPASS: dict[str, float] = {}
+try:
+    _ADPASS = {str(k): float(v) for k, v in
+               _adpass_json.loads(_ADPASS_FILE.read_text()).items()}
+except Exception:
+    _ADPASS = {}
+
+
+def adpass_expiry(uid) -> float:
+    try:
+        return float(_ADPASS.get(str(int(uid)), 0))
+    except Exception:
+        return 0.0
+
+
+def adpass_active(uid) -> bool:
+    try:
+        uid = int(uid)
+    except Exception:
+        return False
+    return uid in ADPASS_EXEMPT or adpass_expiry(uid) > time.time()
+
+
+def _adpass_save() -> None:
+    try:
+        tmp = _ADPASS_FILE.with_suffix(".tmp")
+        tmp.write_text(_adpass_json.dumps(_ADPASS))
+        tmp.replace(_ADPASS_FILE)
+    except Exception:
+        pass
+
+
+def _adpass_uid(data: dict):
+    """Verified uid from signed pass, else Mini App tg id."""
+    uid = verify_miniapp_pass(data.get("pass") or "",
+                              data.get("tg_user_id"))
+    if uid is not None:
+        return uid, True
+    try:
+        uid = int(data.get("tg_user_id") or 0)
+    except Exception:
+        uid = 0
+    return (uid or None), False
+
+
+async def api_adpass_status(request: web.Request):
+    try:
+        data = await request.json()
+    except Exception:
+        data = {}
+    uid, signed = _adpass_uid(data)
+    if uid is None:
+        return web.json_response(
+            {"active": False, "exempt": False, "signed": False,
+             "expires_at": 0})
+    exp = adpass_expiry(uid)
+    return web.json_response({
+        "active": adpass_active(uid),
+        "exempt": uid in ADPASS_EXEMPT,
+        "signed": signed,
+        "expires_at": int(exp) if exp > time.time() else 0})
+
+
+async def api_adpass_reward(request: web.Request):
+    if rate_limited(request.remote or "?", limit=30, window=600):
+        return web.json_response(
+            {"error": "Too many tries — wait a bit."}, status=429)
+    try:
+        data = await request.json()
+    except Exception:
+        data = {}
+    uid, signed = _adpass_uid(data)
+    if uid is None:
+        return web.json_response(
+            {"error": "Open the Mini App from the iBatman bot."},
+            status=400)
+    exp = time.time() + ADPASS_TTL_SEC
+    with _ADPASS_LOCK:
+        _ADPASS[str(uid)] = exp
+        _adpass_save()
+    return web.json_response({
+        "active": True, "signed": signed,
+        "expires_at": int(exp), "days": 7})
 
 
 def rate_limited(ip: str, limit: int = 20, window: int = 600) -> bool:
@@ -2521,6 +2637,8 @@ def main() -> None:
     app.router.add_get("/static/logo.svg", lambda r: web.FileResponse(BASE / "static" / "batman-logo.png"))
     if (BASE / "static").exists():
         app.router.add_static("/static", BASE / "static")
+    app.router.add_post("/api/adpass/status", api_adpass_status)
+    app.router.add_post("/api/adpass/reward", api_adpass_reward)
     app.router.add_post("/api/probe", api_probe)
     app.router.add_post("/api/feedback", api_feedback)
     app.router.add_get("/api/feedback/queue", api_feedback_queue)
