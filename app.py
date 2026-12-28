@@ -2387,6 +2387,14 @@ async def run_job(job_id: str, url: str, quality: str) -> None:
                         for f in files:
                             z.write(f, f.name)
                     path = zpath
+            # Player fix (ish 2026-12-28): EVERY video path
+            # (gallery/CapCut too, not only yt-dlp) -> H.264 MP4
+            # faststart, else Telegram webview cannot play HEVC.
+            if quality != "audio" and path.suffix.lower() in (
+                    ".mp4", ".mov", ".webm", ".mkv",
+                    ".unknown_video", ".m4v"):
+                path = await asyncio.to_thread(
+                    _ensure_mp4, path, out_dir, path.stem, state)
             if path.stat().st_size > MAX_FILE_MB * 1024 * 1024:
                 raise DownloadError(f"File is over {MAX_FILE_MB} MB — pick a lower quality.")
             job.update(status="done", file=str(path), filename=path.name,
