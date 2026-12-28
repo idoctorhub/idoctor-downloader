@@ -243,7 +243,7 @@ html[data-theme="case"] .card .thumb{display:none}
 html[data-theme="case"] .card .meta{color:#B3202C;border:3px solid #B3202C;padding:2px 8px;transform:rotate(-4deg);display:inline-block}
 
 /* In-app player (ish 2026-12-28 "play content there also") */
-#playerWrap video,#playerWrap img{width:100%;max-height:52dvh;background:#000;display:block}
+#playerWrap video,#playerWrap img{width:100%;max-height:52dvh;min-height:180px;background:#000;display:block}
 #playerWrap audio{width:100%}
 html[data-theme="comic"] #playerWrap{border:3px solid #fff;box-shadow:6px 6px 0 #FFD21F}
 html[data-theme="case"] #playerWrap{border:2px solid #161410}
@@ -1060,7 +1060,24 @@ function showPlayer(job,filename){
   }else if(/\.(jpg|jpeg|png|gif|webp)$/i.test(filename)){
     el=document.createElement("img");el.src=src;el.alt=filename;
   }
-  if(el){w.appendChild(el);w.style.display="block";}
+  if(el){
+    el.onerror=function(){
+      /* Telegram webview sometimes blocks direct media:
+         fetch as blob and play from object URL. */
+      if(el.dataset.blob) { 
+        var m=document.createElement("div");m.className="meta";
+        m.textContent="▶ Playback blocked — tap Save to gallery";
+        w.appendChild(m); return; }
+      el.dataset.blob="1";
+      fetch(src).then(function(r){if(!r.ok)throw new Error(r.status);return r.blob()})
+        .then(function(b){el.src=URL.createObjectURL(b);el.load();})
+        .catch(function(){
+          var m=document.createElement("div");m.className="meta";
+          m.textContent="▶ Playback blocked — tap Save to gallery";
+          w.appendChild(m);});
+    };
+    w.appendChild(el);w.style.display="block";
+  }
   else w.style.display="none";
 }
 function doneButtons(ctl){
