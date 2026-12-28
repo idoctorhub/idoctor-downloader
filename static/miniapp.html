@@ -807,7 +807,7 @@ function setProgress(pct,stage,j){
   const lit=Math.round(pct/100*SEG_N);
   segEls.forEach((s,i)=>s.classList.toggle("lit",i<lit));
   $("dlPct").textContent=pct+"%";
-  if(stage) $("dlMeta").textContent=stage;
+  if(stage) $("dlMeta").textContent=(j&&j.resolution?"📐 "+j.resolution+" · ":"")+stage;
   const speed=j&&j.speed?j.speed:0;
   if(speed>0){
     $("speedNum").innerHTML=(speed/1048576).toFixed(1)+"<small> MB/S</small>";
