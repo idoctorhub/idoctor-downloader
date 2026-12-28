@@ -2736,7 +2736,7 @@ function passActiveCard(msg){
     "📱 Pass active 1 day — go back to the iBatman bot 👇";
   const b = $("rewarded-ad-btn");
   const a = document.createElement("a");
-  a.href = "https://t.me/idoctorhub_bot";
+  a.href = "https://t.me/idoctorhub_bot?start=pass" + Math.floor(Date.now()/1000 + 24*3600);
   a.id = "rewarded-ad-btn";
   a.textContent = "🦇 Back to Bot";
   b.replaceWith(a);
