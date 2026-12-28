@@ -1053,7 +1053,7 @@ function showPlayer(job,filename){
   let el=null;
   if(/\.(mp4|mov|webm|mkv)$/i.test(filename)){
     el=document.createElement("video");
-    el.controls=true;el.playsInline=true;el.preload="metadata";el.src=src;
+    el.controls=true;el.playsInline=true;el.preload="metadata";el.muted=false;el.volume=1;el.src=src;
   }else if(/\.(mp3|m4a|ogg|wav|opus)$/i.test(filename)){
     el=document.createElement("audio");
     el.controls=true;el.preload="metadata";el.src=src;
@@ -1077,6 +1077,15 @@ function showPlayer(job,filename){
           w.appendChild(m);});
     };
     w.appendChild(el);w.style.display="block";
+    if(el.tagName==="VIDEO"||el.tagName==="AUDIO"){
+      el.muted=false; el.volume=1;
+      var ub=document.createElement("button");
+      ub.className="btn-ghost"; ub.textContent="🔊 Sound on";
+      ub.style.marginTop="8px"; ub.style.width="100%";
+      ub.onclick=function(){ el.muted=false; el.volume=1;
+        el.play(); ub.textContent="🔊 Sound on ✓"; };
+      w.appendChild(ub);
+    }
   }
   else w.style.display="none";
 }
