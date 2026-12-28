@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Batman Mini App</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="https://js.onclckmn.com/static/onclicka.js" data-admpid="6157602"></script>
+<!-- OnClicka loaded lazily on ad tap only: head load showed bottom popup (ish 2026-12-29) -->
 <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Barlow:wght@400;500;600;700&family=Anton&family=Sora:wght@300;400;600;700&family=Special+Elite&display=swap" rel="stylesheet">
@@ -585,6 +585,15 @@ async function initOnClicka(){
   if(typeof window.show_6157602 === "function")
     return window.show_6157602;
   if(ocShow) return ocShow;
+  if(typeof window.initCdTma !== "function"){
+    await new Promise((res,rej)=>{
+      const s=document.createElement("script");
+      s.src="https://js.onclckmn.com/static/onclicka.js";
+      s.dataset.admpid="6157602";
+      s.onload=res; s.onerror=rej;
+      document.head.appendChild(s);
+    });
+  }
   for(let i=0; i<80 && typeof window.initCdTma !== "function"; i++)
     await new Promise(r=>setTimeout(r,100));
   if(typeof window.initCdTma !== "function")
