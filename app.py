@@ -341,6 +341,45 @@ async def api_adpass_reward(request: web.Request):
         "active": True, "signed": signed,
         "expires_at": int(exp), "days": 1})
 
+# Owner theme override (ish 2026-12-28: "owner kalye her time
+# change karna ka option be rako"): owner sets theme anytime,
+# applies instantly for all; "auto" resumes 3-day rotation.
+_THEME_FILE = BASE / "theme_override.json"
+_THEME = {"theme": "auto"}
+try:
+    _t = _adpass_json.loads(_THEME_FILE.read_text())
+    if _t.get("theme") in ("auto", "comic", "luxury", "case"):
+        _THEME = _t
+except Exception:
+    pass
+
+async def api_theme_get(request: web.Request):
+    return web.json_response({"theme": _THEME["theme"]},
+        headers={"Cache-Control": "no-store"})
+
+async def api_theme_set(request: web.Request):
+    try:
+        data = await request.json()
+    except Exception:
+        data = {}
+    uid = verify_miniapp_pass(data.get("pass") or "",
+                              data.get("tg_user_id"))
+    if uid != 8619010885:  # owner only, signed pass required
+        return web.json_response({"error": "Owner only"},
+                                 status=403)
+    theme = data.get("theme")
+    if theme not in ("auto", "comic", "luxury", "case"):
+        return web.json_response({"error": "Bad theme"},
+                                 status=400)
+    _THEME["theme"] = theme
+    try:
+        tmp = _THEME_FILE.with_suffix(".tmp")
+        tmp.write_text(_adpass_json.dumps(_THEME))
+        tmp.replace(_THEME_FILE)
+    except Exception:
+        pass
+    return web.json_response({"theme": theme, "ok": True})
+
 
 def rate_limited(ip: str, limit: int = 20, window: int = 600) -> bool:
     now = time.time()
@@ -2918,6 +2957,8 @@ def main() -> None:
         app.router.add_static("/static", BASE / "static")
     app.router.add_post("/api/adpass/status", api_adpass_status)
     app.router.add_post("/api/adpass/reward", api_adpass_reward)
+    app.router.add_get("/api/theme", api_theme_get)
+    app.router.add_post("/api/theme", api_theme_set)
     app.router.add_post("/api/probe", api_probe)
     app.router.add_post("/api/feedback", api_feedback)
     app.router.add_get("/api/feedback/queue", api_feedback_queue)
