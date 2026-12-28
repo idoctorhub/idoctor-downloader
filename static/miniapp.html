@@ -186,6 +186,61 @@ html[data-theme="case"] .seg{transform:none;background:transparent;border:1px so
 html[data-theme="case"] .pct{color:#B3202C;border:3px solid #B3202C;padding:0 8px;transform:rotate(-4deg)}
 html[data-theme="case"] .iconbtn,html[data-theme="case"] .q,html[data-theme="case"] .amount{background:#D9CDB0;color:#161410;border:0;clip-path:none}
 html[data-theme="case"] .nav{border-top:1px solid #D9CDB0}html[data-theme="case"] .nav button.on{color:#D93A3A}
+
+/* ===== EXACT V2 (PDF/HTML pixel specs, ish 2026-12-28) ===== */
+.chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;flex:none}
+.chip{height:50px;display:flex;align-items:center;justify-content:center}
+html[data-theme] #screen-home .top{display:none}
+html[data-theme] #screen-home .body{padding:0 24px 16px;gap:20px}
+html[data-theme] .hero{margin:0 -24px;flex:none}
+html[data-theme] .moon img{display:none}
+html[data-theme] .moon svg{width:100%;height:100%}
+html[data-theme] #lastWrap h2.sec{display:none}
+/* COMIC exact: hero300, dots12px, bat170 right14 top30, title50 Anton ls2 left22 top140 */
+html[data-theme="comic"] .hero{height:300px;background-color:#FFD21F;background-image:radial-gradient(#C99E00 2px,transparent 2.5px);background-size:12px 12px;clip-path:polygon(0 0,100% 0,100% 82%,0 100%)}
+html[data-theme="comic"] .moon{width:170px;height:170px;right:14px;top:30px;left:auto;transform:none;background:none}
+html[data-theme="comic"] .hero-tag{left:22px;top:140px;bottom:auto;width:200px;font-size:50px;letter-spacing:2px;line-height:1.05}
+html[data-theme="comic"] .field{border:3px solid #fff;box-shadow:6px 6px 0 #FFD21F;padding:14px 16px;transform:rotate(-1deg);background:#000;min-height:52px}
+html[data-theme="comic"] .field>svg{display:none}
+html[data-theme="comic"] .field input{font-size:16px;color:#EDEDE8}
+html[data-theme="comic"] .paste{display:none}
+html[data-theme="comic"] .chip{border:3px solid #fff;background:#000;color:#fff;font-family:Anton;font-size:18px;letter-spacing:2px}
+html[data-theme="comic"] .chip.on{background:#FFD21F;color:#000}
+html[data-theme="comic"] .big{height:76px;min-height:76px;background:#FFD21F;border:3px solid #fff;transform:rotate(-2deg);font-size:34px;letter-spacing:2px;box-shadow:none}
+html[data-theme="comic"] .big svg{display:none}
+html[data-theme="comic"] .card{border:3px solid #fff;box-shadow:6px 6px 0 #FFD21F;background:#000;transform:none;padding:14px 16px}
+html[data-theme="comic"] .card .thumb{display:none}
+/* LUXURY exact: margins28, bat small top-left, title light46, bottom-anchored paste/pill/recent */
+html[data-theme="luxury"] #screen-home .body{padding:0 28px 24px;gap:0}
+html[data-theme="luxury"] .hero{height:360px;margin:0;background:#000}
+html[data-theme="luxury"] .moon{width:62px;height:62px;left:0;top:54px;transform:none;background:none}
+html[data-theme="luxury"] .hero-tag{left:0;top:132px;bottom:auto;font-size:52px;font-weight:300;line-height:1.14;letter-spacing:-1px}
+html[data-theme="luxury"] .field{margin-top:auto;border:0;border-bottom:1px solid #fff;padding:0;min-height:52px;background:transparent}
+html[data-theme="luxury"] .field>svg,html[data-theme="luxury"] .paste,html[data-theme="luxury"] .chips{display:none}
+html[data-theme="luxury"] .field input{color:#8A8A8A;font-family:Sora;font-size:16px}
+html[data-theme="luxury"] .big{height:64px;min-height:64px;margin-top:28px;border-radius:999px;background:#fff;color:#000;font-size:17px}
+html[data-theme="luxury"] .big svg{display:none}
+html[data-theme="luxury"] #lastWrap{margin-top:26px}
+html[data-theme="luxury"] .card{background:transparent;border:0;border-top:1px solid #1E1E1E;border-bottom:1px solid #1E1E1E;padding:20px 0;box-shadow:none}
+html[data-theme="luxury"] .card .thumb{display:none}
+/* CASE exact: paper folder, tab, title, dashed link, [x] chips, red ACQUIRE, exhibits */
+html[data-theme="case"] #screen-home .body{padding:44px 20px 16px;gap:18px}
+html[data-theme="case"] .hero{height:210px;margin:0;background:#D9CDB0;overflow:visible}
+html[data-theme="case"] .hero:before{top:-30px;left:0;padding:7px 20px 9px;font-size:14px}
+html[data-theme="case"] .moon{width:58px;height:58px;right:2px;top:-44px;left:auto;transform:none;background:none}
+html[data-theme="case"] .hero-tag{left:22px;top:34px;bottom:auto;font-size:42px;line-height:1.2}
+html[data-theme="case"] .field{background:#D9CDB0;margin-top:-18px;padding:10px 22px 22px;min-height:64px}
+html[data-theme="case"] .field>svg,html[data-theme="case"] .paste{display:none}
+html[data-theme="case"] .field input{color:#161410;border-bottom:2px dashed #161410;font-family:'Special Elite';font-size:16px}
+html[data-theme="case"] .chips{background:#D9CDB0;margin-top:-18px;padding:0 22px 24px;display:flex;gap:22px}
+html[data-theme="case"] .chip{height:44px;background:none;border:0;color:#161410;font-family:'Special Elite';font-size:16px;padding:0}
+html[data-theme="case"] .chip:before{content:"[ ] ";white-space:pre}
+html[data-theme="case"] .chip.on:before{content:"[x] "}
+html[data-theme="case"] .big{height:72px;min-height:72px;background:#D93A3A;color:#fff;font-size:21px;letter-spacing:.35em}
+html[data-theme="case"] .big svg{display:none}
+html[data-theme="case"] .card{background:#D9CDB0;color:#161410;padding:20px 22px;border:0}
+html[data-theme="case"] .card .thumb{display:none}
+html[data-theme="case"] .card .meta{color:#B3202C;border:3px solid #B3202C;padding:2px 8px;transform:rotate(-4deg);display:inline-block}
 </style></head>
 <body>
 <script>
@@ -199,7 +254,22 @@ var start=Math.floor(Date.UTC(2026,11,28)/86400000);
 var idx=((Math.floor((day-start)/3)%3)+3)%3;
 var t=themes.indexOf(q)>=0?q:themes[idx];
 document.documentElement.dataset.theme=t;
+window.__applyTheme=function(nt){
+ if(['comic','luxury','case'].indexOf(nt)<0)return;
+ document.documentElement.dataset.theme=nt;
+ var moon=document.querySelector('.moon');
+ if(moon)moon.style.color=nt==='comic'?'#000':nt==='luxury'?'#fff':'#D9CDB0';
+ var tag=document.querySelector('.hero-tag');
+ if(tag)tag.innerHTML=nt==='comic'?'GRAB<br>IT.':nt==='luxury'?'Silent.<br>Fast.<br>Saved.':'NEW<br>TARGET';
+ var dl=document.getElementById('downloadBtn');
+ if(dl)dl.childNodes.forEach(function(n){if(n.nodeType===3&&n.textContent.trim())n.textContent=nt==='case'?'ACQUIRE':nt==='comic'?'DOWNLOAD!':'Download';});
+};
+if(!q){fetch('/api/theme').then(function(r){return r.json()}).then(function(d){
+ if(d&&d.theme&&d.theme!=='auto')window.__applyTheme(d.theme);}).catch(function(){});}
 document.addEventListener('DOMContentLoaded',function(){
+ var moon=document.querySelector('.moon');
+ if(moon)moon.innerHTML='<svg viewBox="0 0 48 48" fill="currentColor" aria-hidden="true"><path d="M24 17l2-5 1 7c3 2 6 1 7-4 6 1 11 6 13 13-4-3-8-2-9 2-4-3-7-2-8 3-3-1-5 1-6 5-1-4-3-6-6-5-1-5-4-6-8-3-1-4-5-5-9-2 2-7 7-12 13-13 1 5 4 6 7 4l1-7z"/></svg>';
+ if(moon)moon.style.color=t==='comic'?'#000':t==='luxury'?'#fff':'#D9CDB0';
  var tag=document.querySelector('.hero-tag');
  if(tag){tag.innerHTML=t==='comic'?'GRAB<br>IT.':t==='luxury'?'Silent.<br>Fast.<br>Saved.':'NEW<br>TARGET';}
  var dl=document.getElementById('downloadBtn');
@@ -242,6 +312,11 @@ document.addEventListener('DOMContentLoaded',function(){
     <div class="field"><svg class="ic"><use href="#i-link"/></svg>
       <input id="linkInput" type="text" placeholder="Paste video link…" autocomplete="off" enterkeyhint="go" aria-label="Video link">
       <button class="paste" id="pasteBtn">Paste</button></div>
+    <div class="chips" id="qualityChips" role="group" aria-label="Quality">
+      <button class="chip on" data-q="best">1080P</button>
+      <button class="chip" data-q="720p">720P</button>
+      <button class="chip" data-q="audio">AUDIO</button>
+    </div>
     <button class="big" id="downloadBtn"><svg class="ic"><use href="#i-download"/></svg>Download</button>
     <div class="err" id="errStrip"><svg class="ic" style="width:20px;height:20px"><use href="#i-alert"/></svg>
       <span><b>Link failed</b> — <span id="errText">try again</span></span><button id="retryBtn">Retry</button></div>
@@ -320,6 +395,17 @@ document.addEventListener('DOMContentLoaded',function(){
       <button id="customBtn">⭐ Support</button>
     </div>
     <div id="supStatus">Tap an amount — pay right here in the Mini App.</div>
+    <div id="ownerTheme" style="display:none;flex-direction:column;gap:10px">
+      <h2 class="sec">Owner <b>theme</b> 📱</h2>
+      <div class="meta" style="margin-top:-6px">Change anytime — applies instantly for everyone. Auto = 3-day rotation.</div>
+      <div class="filters" style="grid-template-columns:repeat(4,1fr)">
+        <button class="q theme-btn" data-theme-set="auto">Auto</button>
+        <button class="q theme-btn" data-theme-set="comic">Comic</button>
+        <button class="q theme-btn" data-theme-set="luxury">Luxury</button>
+        <button class="q theme-btn" data-theme-set="case">Case</button>
+      </div>
+      <div id="themeStatus" class="meta"></div>
+    </div>
     <h2 class="sec">Batman <b>channels</b></h2>
     <button class="linkrow" data-link="https://t.me/iBatmanNews"><span class="thumb"><svg class="ic"><use href="#i-bat"/></svg></span>
       <span class="grow"><h3 style="font-size:15px">Batman News 🦇</h3><div class="meta">Mega updates only</div></span></button>
@@ -853,7 +939,7 @@ async function startDownload(link){
   }catch(e){ d=null; }
   currentInfo=d;
   if(d&&d.title) $("dlName").textContent=d.title;
-  let quality="best"; /* HD: highest gallery-safe quality */
+  let quality=window.__selQ||"best"; /* chip: 1080=best HD, 720/audio real */
   if(d&&d.options&&d.options.length){
     const first=d.options[0].value;
     if(!/^(best|2160p|1440p|1080p|720p|480p|360p|audio)$/.test(first)) quality=first;
@@ -1068,4 +1154,42 @@ $("customBtn").onclick = async () => {
     $("customBtn").disabled = false;
   }
 };
-</script></body></html>
+</script><script>
+window.__selQ='best';
+document.querySelectorAll('#qualityChips .chip').forEach(function(c){
+ c.addEventListener('click',function(){
+  document.querySelectorAll('#qualityChips .chip').forEach(function(x){x.classList.remove('on')});
+  c.classList.add('on');window.__selQ=c.dataset.q;});});
+</script>
+<script>
+(function(){
+ var Q=new URLSearchParams(location.search), PASS=Q.get('pass')||'';
+ var tg=window.Telegram&&window.Telegram.WebApp;
+ var uid=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user?tg.initDataUnsafe.user.id:0;
+ /* owner check: tg id, or signed pass payload uid */
+ var passUid=0;
+ try{var pl=JSON.parse(atob(PASS.split('.')[0].replace(/-/g,'+').replace(/_/g,'/')))}catch(e){}
+ try{passUid=Number(atob(PASS.split('.')[0].replace(/-/g,'+').replace(/_/g,'/')).split('.')[1]||0)}catch(e){}
+ if(uid!==8619010885&&passUid!==8619010885)return;
+ var box=document.getElementById('ownerTheme'); if(!box)return;
+ box.style.display='flex';
+ var st=document.getElementById('themeStatus');
+ function mark(cur){document.querySelectorAll('.theme-btn').forEach(function(b){
+   b.classList.toggle('on',b.dataset.themeSet===cur);});}
+ fetch('/api/theme').then(function(r){return r.json()}).then(function(d){
+   mark(d.theme||'auto');st.textContent='Current: '+(d.theme||'auto');}).catch(function(){});
+ document.querySelectorAll('.theme-btn').forEach(function(b){
+  b.addEventListener('click',function(){
+   var theme=b.dataset.themeSet;st.textContent='Saving…';
+   fetch('/api/theme',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({theme:theme,pass:PASS,tg_user_id:uid})})
+   .then(function(r){return r.json().then(function(d){return{r:r,d:d}})})
+   .then(function(o){
+     if(o.r.ok){mark(theme);st.textContent='✅ Theme: '+theme+' — live for everyone 📱';
+       if(theme!=='auto')window.__applyTheme(theme);else location.reload();}
+     else st.textContent='❌ '+(o.d.error||'Failed');})
+   .catch(function(){st.textContent='❌ Network error';});
+  });});
+})();
+</script>
+</body></html>
