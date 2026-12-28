@@ -6,7 +6,7 @@
 <script src="https://js.onclckmn.com/static/onclicka.js" data-admpid="6157602"></script>
 <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Barlow:wght@400;500;600;700&family=Anton&family=Sora:wght@300;400;600;700&family=Special+Elite&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 :root{--bg:#000;--panel:#0B0C0F;--gold:#E0B43A;--gold-d:#8a6d1d;--ink:#F2F0EA;--grey:#8C8F97;--line:#1E2026;
@@ -120,8 +120,94 @@ h2.sec b{color:var(--gold)}
 .ovcard .bot{background:var(--gold);color:#000;border:0}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 a.bigbtn{display:block;text-align:center;text-decoration:none;box-sizing:border-box}
+
+/* ===== PDF THEMES (ish mail 2026-12-28, exact designs) =====
+   Rotation: 3 days Comic-Noir, 3 Luxury Stealth, 3 Case File.
+   UI only. No fake quality/pause controls: HD auto, Cancel real. */
+/* --- 1 COMIC-NOIR --- */
+html[data-theme="comic"]{--gold:#FFD21F;--gold-d:#C99E00;--ink:#EDEDE8;--panel:#000;--line:#EDEDE8;--cut:none;--cut-sm:none}
+html[data-theme="comic"] body{font-family:Barlow,sans-serif}
+html[data-theme="comic"] .brand,html[data-theme="comic"] .big,html[data-theme="comic"] h2.sec,html[data-theme="comic"] .nav button{font-family:Anton,sans-serif;letter-spacing:.06em}
+html[data-theme="comic"] .hero{height:230px;background:#FFD21F radial-gradient(#C99E00 1.6px,transparent 1.7px);background-size:13px 13px;border:0;clip-path:polygon(0 0,100% 0,100% 78%,0 100%)}
+html[data-theme="comic"] .beam,html[data-theme="comic"] .skyline{display:none}
+html[data-theme="comic"] .moon{background:none;width:150px;height:88px;left:auto;right:22px;transform:none;top:34px;border-radius:0}
+html[data-theme="comic"] .moon img{filter:brightness(0)}
+html[data-theme="comic"] .hero-tag{left:18px;bottom:52px;color:#000;font-family:Anton;font-size:52px;line-height:.95;letter-spacing:.01em;text-transform:uppercase;max-width:180px}
+html[data-theme="comic"] .hero-tag b{color:#000}
+html[data-theme="comic"] .field,html[data-theme="comic"] .card,html[data-theme="comic"] .dl,html[data-theme="comic"] .file,html[data-theme="comic"] .ovcard{background:#000;border:3px solid #EDEDE8;box-shadow:6px 6px 0 #FFD21F;clip-path:none;transform:rotate(-.4deg)}
+html[data-theme="comic"] .big{background:#FFD21F;color:#000;border:3px solid #EDEDE8;box-shadow:6px 6px 0 #EDEDE8;clip-path:none;transform:rotate(-.6deg);font-size:30px}
+html[data-theme="comic"] .paste{background:#FFD21F;color:#000;border:0;clip-path:none;font-family:Anton}
+html[data-theme="comic"] .seg{transform:none;background:#000;border:1px solid #EDEDE8}html[data-theme="comic"] .seg.lit{background:#FFD21F}
+html[data-theme="comic"] .iconbtn,html[data-theme="comic"] .q,html[data-theme="comic"] .amount,html[data-theme="comic"] .custom input,html[data-theme="comic"] .custom button{clip-path:none;border:3px solid #EDEDE8}
+html[data-theme="comic"] .nav{border-top:3px solid #FFD21F}html[data-theme="comic"] .nav button.on{color:#FFD21F}
+/* --- 2 LUXURY STEALTH --- */
+html[data-theme="luxury"]{--gold:#fff;--gold-d:#8A8A8A;--ink:#fff;--grey:#8A8A8A;--panel:#000;--line:#1E1E1E;--cut:none;--cut-sm:none}
+html[data-theme="luxury"] body{font-family:Sora,sans-serif}
+html[data-theme="luxury"] .body{padding:4px 28px 20px}
+html[data-theme="luxury"] .brand{font-family:Sora;font-weight:600;letter-spacing:.02em;text-transform:none;font-size:17px}
+html[data-theme="luxury"] .brand small{letter-spacing:.2em}
+html[data-theme="luxury"] .hero{height:250px;background:#000;border:0;clip-path:none}
+html[data-theme="luxury"] .beam,html[data-theme="luxury"] .skyline{display:none}
+html[data-theme="luxury"] .moon{width:56px;height:56px;left:0;transform:none;top:6px;background:none}
+html[data-theme="luxury"] .moon img{filter:brightness(0) invert(1)}
+html[data-theme="luxury"] .hero-tag{left:0;bottom:18px;font-family:Sora;font-weight:300;font-size:46px;line-height:1.12;letter-spacing:-1.5px;text-transform:none}
+html[data-theme="luxury"] .hero-tag b{color:#fff;font-weight:300}
+html[data-theme="luxury"] .field{background:transparent;border:0;border-bottom:1px solid #fff;clip-path:none;padding-left:0}
+html[data-theme="luxury"] .paste{background:none;border:0;color:#fff;font-family:Sora;text-transform:none;letter-spacing:0}
+html[data-theme="luxury"] .big{background:#fff;color:#000;border-radius:999px;clip-path:none;font-family:Sora;font-weight:700;letter-spacing:0;text-transform:none;font-size:17px;min-height:62px}
+html[data-theme="luxury"] .card,html[data-theme="luxury"] .dl,html[data-theme="luxury"] .file,html[data-theme="luxury"] .linkrow{background:transparent;border:0;border-bottom:1px solid #1E1E1E;clip-path:none;box-shadow:none}
+html[data-theme="luxury"] .thumb{background:transparent;border:0;color:#fff}
+html[data-theme="luxury"] .seg{height:2px;transform:none;background:#1E1E1E}html[data-theme="luxury"] .seg.lit{background:#fff}
+html[data-theme="luxury"] .speed{font-family:Sora;font-weight:300}
+html[data-theme="luxury"] .iconbtn,html[data-theme="luxury"] .q,html[data-theme="luxury"] .amount,html[data-theme="luxury"] .ovcard{background:#000;border:1px solid #1E1E1E;clip-path:none}
+html[data-theme="luxury"] .ctl button{border-radius:999px;clip-path:none;font-family:Sora;text-transform:none;letter-spacing:0}
+html[data-theme="luxury"] .nav button{font-family:Sora;text-transform:none;letter-spacing:0}html[data-theme="luxury"] .nav button.on{color:#fff}
+html[data-theme="luxury"] .nav button.on:before{background:#fff;transform:none}
+/* --- 3 CASE FILE --- */
+html[data-theme="case"]{--gold:#B3202C;--gold-d:#8f1a24;--ink:#D9CDB0;--grey:#a99c7d;--panel:#D9CDB0;--line:#D9CDB0;--cut:none;--cut-sm:none}
+html[data-theme="case"] body{font-family:'Special Elite',monospace}
+html[data-theme="case"] .brand,html[data-theme="case"] .big,html[data-theme="case"] h2.sec,html[data-theme="case"] .nav button{font-family:'Special Elite',monospace}
+html[data-theme="case"] .hero{height:240px;background:#D9CDB0;color:#161410;border:0;clip-path:none;overflow:visible;margin-top:18px}
+html[data-theme="case"] .hero:before{content:"CASE FILE";position:absolute;top:-26px;left:0;background:#D9CDB0;color:#161410;padding:6px 18px 8px;font-size:13px;letter-spacing:1px}
+html[data-theme="case"] .beam,html[data-theme="case"] .skyline{display:none}
+html[data-theme="case"] .moon{width:64px;height:40px;left:auto;right:14px;transform:none;top:-34px;background:none}
+html[data-theme="case"] .moon img{filter:sepia(1) brightness(1.4)}
+html[data-theme="case"] .hero-tag{left:20px;bottom:56px;color:#161410;font-family:'Special Elite';font-size:40px;line-height:1.15;letter-spacing:0;text-transform:uppercase;max-width:230px}
+html[data-theme="case"] .hero-tag b{color:#161410}
+html[data-theme="case"] .field{background:#D9CDB0;border:0;clip-path:none}
+html[data-theme="case"] .field input{color:#161410;border-bottom:2px dashed #161410}
+html[data-theme="case"] .field input::placeholder{color:#5a5142}
+html[data-theme="case"] .paste{background:#161410;color:#D9CDB0;border:0;clip-path:none}
+html[data-theme="case"] .big{background:#D93A3A;color:#fff;border:0;clip-path:none;letter-spacing:.35em;font-size:20px}
+html[data-theme="case"] .card,html[data-theme="case"] .dl,html[data-theme="case"] .file,html[data-theme="case"] .linkrow,html[data-theme="case"] .ovcard{background:#D9CDB0;color:#161410;border:0;clip-path:none}
+html[data-theme="case"] .card .meta,html[data-theme="case"] .dl .meta,html[data-theme="case"] .file .meta{color:#5a5142}
+html[data-theme="case"] .thumb{background:transparent;border:0;color:#161410}
+html[data-theme="case"] .seg{transform:none;background:transparent;border:1px solid #161410}html[data-theme="case"] .seg.lit{background:#161410}
+html[data-theme="case"] .pct{color:#B3202C;border:3px solid #B3202C;padding:0 8px;transform:rotate(-4deg)}
+html[data-theme="case"] .iconbtn,html[data-theme="case"] .q,html[data-theme="case"] .amount{background:#D9CDB0;color:#161410;border:0;clip-path:none}
+html[data-theme="case"] .nav{border-top:1px solid #D9CDB0}html[data-theme="case"] .nav button.on{color:#D93A3A}
 </style></head>
 <body>
+<script>
+/* Theme rotation (ish 2026-12-28): 3d Comic, 3d Luxury, 3d Case.
+   Start 2026-12-28 PKT. ?theme=comic|luxury|case = preview. */
+(function(){var q=new URLSearchParams(location.search).get('theme');
+var themes=['comic','luxury','case'];
+var pkt=new Date(Date.now()+5*3600*1000);
+var day=Math.floor(Date.UTC(pkt.getUTCFullYear(),pkt.getUTCMonth(),pkt.getUTCDate())/86400000);
+var start=Math.floor(Date.UTC(2026,11,28)/86400000);
+var idx=((Math.floor((day-start)/3)%3)+3)%3;
+var t=themes.indexOf(q)>=0?q:themes[idx];
+document.documentElement.dataset.theme=t;
+document.addEventListener('DOMContentLoaded',function(){
+ var tag=document.querySelector('.hero-tag');
+ if(tag){tag.innerHTML=t==='comic'?'GRAB<br>IT.':t==='luxury'?'Silent.<br>Fast.<br>Saved.':'NEW<br>TARGET';}
+ var dl=document.getElementById('downloadBtn');
+ if(dl&&t==='case'){dl.childNodes.forEach(function(n){if(n.nodeType===3&&n.textContent.trim())n.textContent='ACQUIRE';});}
+ if(dl&&t==='comic'){dl.childNodes.forEach(function(n){if(n.nodeType===3&&n.textContent.trim())n.textContent='DOWNLOAD!';});}
+});
+})();
+</script>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="i-home" viewBox="0 0 24 24"><path d="M12 3l7.5 6.5L21 7v13h-5.6v-6.4H8.6V20H3V7l1.5 2.5z"/></symbol>
 <symbol id="i-download" viewBox="0 0 24 24"><path d="M10 2h4v8.2l3.4-3L19 9l-7 6.4L5 9l1.6-1.8L10 10.2zM2 17l3.2 1.6L7 17v3h10v-3l1.8 1.6L22 17l-1 5H3z"/></symbol>
