@@ -2,12 +2,16 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>📱 Watch Ad — Batman</title>
-<!-- AD NETWORK (ish 2026-12-27): OnClicka WEBSITE popunder
-     Spot 6157613, AD Code 477712. Plain web page: tap
-     Watch Ad, popunder opens, 10s countdown, pass active
-     1 day, back to bot. TMA spot untouched elsewhere.
-     Monetag later = swap this script + showPopunderAd(). -->
-<script async src="https://js.onclckmn.com/static/onclicka.js" data-admpid="477712"></script>
+<!-- AD NETWORKS (ish 2026-12-28 "bring adsGram back"):
+     AdsGram PRIMARY (block 68390, platform 63418, Active),
+     OnClicka website popunder FALLBACK (Spot 6157613,
+     AD Code 477712) if AdsGram no-fill/fails. Plain ad
+     URL flow kept: tap Watch Ad, watch, 1-day pass, back
+     to bot. No Mini App button. AdsGram is a Telegram
+     Mini App network and may not fill on a plain page;
+     fallback then asks one more tap so the popunder gets
+     a real user gesture. Monetag later = swap show fns. -->
+<script src="https://sad.adsgram.ai/js/sad.min.js"></script>
 <style>
 *{box-sizing:border-box;margin:0}
 body{background:#0e0e0e;color:#f4efe6;
@@ -42,7 +46,7 @@ const $ = id => document.getElementById(id);
 const Q = new URLSearchParams(location.search);
 const PASS = Q.get("pass") || "";
 const ADTEST = Q.get("adtest") || "";
-let adBusy = false, adAttempts = 0;
+let adBusy = false, adAttempts = 0, adFallback = false, adController = null;
 
 async function adpassApi(path){
   const r = await fetch(path,{method:"POST",
@@ -71,7 +75,30 @@ function finish(){
     String(Date.now() + 24*3600*1000)); }catch(e){}
   passActiveCard();
 }
-/* === OnClicka website popunder (AD Code 477712):
+/* === AdsGram PRIMARY (block 68390) === */
+async function showAdsGramAd(){
+  for(let i=0;i<40 && !window.Adsgram;i++)
+    await new Promise(r=>setTimeout(r,100));
+  if(!window.Adsgram) throw new Error("Adsgram script not loaded");
+  if(!adController)
+    adController = window.Adsgram.init(
+      {blockId:"68390", debug: ADTEST === "debug"});
+  const res = await Promise.race([
+    adController.show(),
+    new Promise((_,rej)=>setTimeout(
+      ()=>rej(new Error("AdsGram timeout")),15000))]);
+  if(res && res.done === false) throw res;
+  adDebug("AdsGram reward OK · block 68390");
+}
+function loadPopunderFallback(){
+  if(document.querySelector('script[data-admpid="477712"]')) return;
+  const sc=document.createElement("script");
+  sc.async=true;
+  sc.src="https://js.onclckmn.com/static/onclicka.js";
+  sc.dataset.admpid="477712";
+  document.head.appendChild(sc);
+}
+/* === OnClicka website popunder FALLBACK (AD Code 477712):
    script auto-opens popunder on page click. Detect
    open via window blur / tab hidden shortly after tap.
    Monetag later = swap showPopunderAd() only. === */
@@ -99,18 +126,54 @@ async function countdown(seconds){
     await new Promise(r=>setTimeout(r,1000));
   }
 }
+async function grantPass(){
+  if(ADTEST === "debug"){
+    passActiveCard("Test ad worked 📱 Real ads use the same button.");
+    return;
+  }
+  if(PASS){
+    const d = await adpassApi("/api/adpass/reward");
+    if(!d.active) throw new Error("reward");
+  }
+  finish();
+}
 async function showAd(){
   if(adBusy) return;
   adBusy = true;
   adAttempts++;
   const b = $("rewarded-ad-btn");
   b.disabled = true;
+  if(!adFallback){
+    /* AdsGram primary first */
+    $("adMsg").textContent = "📱 Opening ad…";
+    adDebug("AdsGram tap " + adAttempts + " · block 68390 primary");
+    const _alert = window.alert;
+    window.alert = m => adDebug("Ad SDK: " + String(m).slice(0,120));
+    try{
+      await showAdsGramAd();
+      window.alert = _alert;
+      await grantPass();
+    }catch(e){
+      window.alert = _alert;
+      const desc=String((e&&(e.description||e.message))||e);
+      adDebug("AdsGram failed: " + desc
+        + " · block 68390 — OnClicka fallback ready");
+      adFallback = true;
+      loadPopunderFallback();
+      b.disabled = false;
+      b.textContent = "📱 Watch Ad";
+      $("adMsg").textContent =
+        "📱 Tap Watch Ad to continue 👇";
+    }
+    adBusy = false;
+    return;
+  }
+  /* OnClicka popunder fallback (needs this tap gesture) */
   $("adMsg").textContent = "📱 Opening ad…";
-  adDebug("Popunder tap " + adAttempts + " · AD Code 477712");
+  adDebug("OnClicka fallback tap · AD Code 477712");
   const opened = await waitPopunderOpen(1500);
-  adDebug("Popunder opened detected: " + opened
-    + " · attempt " + adAttempts);
-  if(!opened && adAttempts < 2){
+  adDebug("Popunder opened detected: " + opened);
+  if(!opened && adAttempts < 3){
     b.disabled = false;
     b.textContent = "📱 Watch Ad Again";
     $("adMsg").textContent =
@@ -120,15 +183,7 @@ async function showAd(){
   }
   try{
     await countdown(10);
-    if(ADTEST === "debug"){
-      passActiveCard("Test ad worked 📱 Real ads use the same button.");
-      adBusy = false; return;
-    }
-    if(PASS){
-      const d = await adpassApi("/api/adpass/reward");
-      if(!d.active) throw new Error("reward");
-    }
-    finish();
+    await grantPass();
   }catch(e){
     b.disabled = false; b.textContent = "📱 Watch Ad";
     $("adMsg").textContent =
@@ -145,7 +200,7 @@ $("rewarded-ad-btn").onclick = showAd;
     $("adMsg").textContent = ADTEST === "debug"
       ? "Owner test mode — tap Watch Ad 👇"
       : "Owner preview — you are exempt, tap Watch Ad to see the real ad 👇";
-    adDebug("Debug mode · popunder AD Code 477712 · pass "
+    adDebug("Debug mode · AdsGram 68390 primary, OnClicka 477712 fallback · pass "
       + (PASS ? "present" : "missing"));
     return;
   }

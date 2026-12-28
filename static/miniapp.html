@@ -294,7 +294,7 @@ function showJoin(expired){
 }
 
 /* ---------- 1-day ad pass (ish 2026-12-27) ----------
-   OnClicka primary (Spot 6157602), AdsGram fallback.
+   AdsGram primary (block 68390, Active 2026-12-28), OnClicka fallback (Spot 6157602).
    Startup: valid 1-day pass = no ad. No/expired pass = ad
    shows directly; reward activates 1 day (bot + Mini App).
    Ad fail/skip = gate with Watch Ad retry. Owner exempt
@@ -382,7 +382,7 @@ function adDebug(text){
 }
 function adErrorText(e){
   /* Clean user message only — never raw network error.
-     OnClicka primary; AdsGram block 68390 in moderation
+     AdsGram primary (block 68390 Active); OnClicka fallback
      = "Block is not active" until AdsGram activates it. */
   const desc = String((e && (e.description || e.message)) || e || "");
   adDebug("Ad status: " + (desc || "unknown error")
@@ -398,9 +398,9 @@ function adErrorText(e){
   return "Ad did not finish — tap Watch Ad to activate your 1-day pass 👇";
 }
 /* === ad networks (ish 2026-12-27): OnClicka primary
-   (Spot 6157602, TMA Rewarded, no moderation), AdsGram
-   fallback (block 68390, still in moderation). Monetag
-   later = swap showOnClickaAd() only. === */
+   AdsGram primary (block 68390, Active), OnClicka
+   fallback (Spot 6157602, TMA Rewarded). Monetag
+   later = swap show fns only. === */
 let ocShow = null, ocInit = null;
 async function initOnClicka(){
   if(typeof window.show_6157602 === "function")
@@ -453,15 +453,15 @@ async function showNetworkAd(){
   window.alert = m => adDebug("Ad SDK: " + String(m).slice(0,120));
   try{
     if(ADTEST === "debug"){ await showAdsGramAd(); return; }
-    try{ await showOnClickaAd(); return; }
+    try{ await showAdsGramAd(); return; }
     catch(e1){
       const d1 = String((e1 && (e1.description || e1.message)) || e1);
-      adDebug("OnClicka failed: " + d1
-        + " · Spot 6157602 — trying AdsGram fallback…");
-      try{ await showAdsGramAd(); }
+      adDebug("AdsGram failed: " + d1
+        + " · block 68390 — trying OnClicka fallback…");
+      try{ await showOnClickaAd(); }
       catch(e2){
         const d2 = String((e2 && (e2.description || e2.message)) || e2);
-        throw new Error("OnClicka: " + d1 + " | AdsGram: " + d2);
+        throw new Error("AdsGram: " + d1 + " | OnClicka: " + d2);
       }
     }
   }finally{ window.alert = _alert;
