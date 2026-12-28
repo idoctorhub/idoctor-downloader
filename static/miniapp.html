@@ -241,6 +241,12 @@ html[data-theme="case"] .big svg{display:none}
 html[data-theme="case"] .card{background:#D9CDB0;color:#161410;padding:20px 22px;border:0}
 html[data-theme="case"] .card .thumb{display:none}
 html[data-theme="case"] .card .meta{color:#B3202C;border:3px solid #B3202C;padding:2px 8px;transform:rotate(-4deg);display:inline-block}
+
+/* In-app player (ish 2026-12-28 "play content there also") */
+#playerWrap video,#playerWrap img{width:100%;max-height:52dvh;background:#000;display:block}
+#playerWrap audio{width:100%}
+html[data-theme="comic"] #playerWrap{border:3px solid #fff;box-shadow:6px 6px 0 #FFD21F}
+html[data-theme="case"] #playerWrap{border:2px solid #161410}
 </style></head>
 <body>
 <script>
@@ -344,6 +350,7 @@ document.addEventListener('DOMContentLoaded',function(){
         <div class="segs" id="segs"></div>
         <div class="stats"><span class="pct" id="dlPct">0%</span>
         <span class="meta" id="dlStats"></span></div>
+        <div id="playerWrap" style="display:none;margin-top:14px"></div>
         <div class="ctl" id="dlCtl">
           <button class="btn-ghost" id="cancelBtn">Cancel</button>
         </div>
@@ -767,11 +774,21 @@ function renderLibrary(){
     b.querySelector("h3").textContent=it.name;
     b.querySelector(".meta").innerHTML=[fmtSize(it.size),whenText(it.time)].filter(Boolean).join(" · ")
       +' <span class="saved">✓✓</span>';
-    b.onclick=async()=>{ /* re-save if server file still valid */
+    b.onclick=()=>{ /* play in app (ish 2026-12-28) */
       buzz();
       if(it.job){
-        const ok=await saveToGallery(it.job,it.name,null);
-        if(!ok) showError("file expired — download it again");
+        setActive(true); openScreen("screen-download");
+        $("dlName").textContent=it.name;
+        $("dlMeta").textContent="▶ Playing in app";
+        showPlayer(it.job,it.name);
+        const ctl=$("dlCtl"); ctl.innerHTML="";
+        const sv=document.createElement("button"); sv.className="btn-gold";
+        sv.textContent="Save to gallery";
+        sv.onclick=async()=>{ const ok=await saveToGallery(it.job,it.name,sv);
+          if(!ok) showError("file expired — download it again"); };
+        const bk=document.createElement("button"); bk.className="btn-ghost";
+        bk.textContent="Library"; bk.onclick=()=>openScreen("screen-library");
+        ctl.append(sv,bk);
       }
     };
     list.appendChild(b);
@@ -998,7 +1015,8 @@ async function showDone(job,j){
   const filename=j.filename||"batman-download";
   const isMedia=/\.(mp4|mov|webm|mkv|jpg|jpeg|png|gif|webp)$/i.test(filename);
   $("dlName").textContent=filename;
-  setProgress(100,"Saving to gallery…",j);
+  showPlayer(job,filename);
+  setProgress(100,(j.resolution?"📐 "+j.resolution+" · ":"")+"Saving to gallery…",j);
   $("prepWrap").style.display="none";
   try{ tg&&tg.HapticFeedback.notificationOccurred("success"); }catch(e){}
   /* direct to gallery, no save options shown */
@@ -1028,6 +1046,23 @@ async function showDone(job,j){
   }else doneButtons(ctl);
   activeJob=null;
 }
+function showPlayer(job,filename){
+  const w=$("playerWrap"); if(!w)return;
+  const src=location.origin+"/api/file/"+job+"?play=1";
+  w.innerHTML="";
+  let el=null;
+  if(/\.(mp4|mov|webm|mkv)$/i.test(filename)){
+    el=document.createElement("video");
+    el.controls=true;el.playsInline=true;el.preload="metadata";el.src=src;
+  }else if(/\.(mp3|m4a|ogg|wav|opus)$/i.test(filename)){
+    el=document.createElement("audio");
+    el.controls=true;el.preload="metadata";el.src=src;
+  }else if(/\.(jpg|jpeg|png|gif|webp)$/i.test(filename)){
+    el=document.createElement("img");el.src=src;el.alt=filename;
+  }
+  if(el){w.appendChild(el);w.style.display="block";}
+  else w.style.display="none";
+}
 function doneButtons(ctl){
   ctl.innerHTML="";
   const again=document.createElement("button"); again.className="btn-gold";
@@ -1043,7 +1078,7 @@ function failDownload(msg){
   showError(msg||"download failed",currentLink);
 }
 async function download(url,quality){
-  busy=true; setProgress(5,"Downloading HD…");
+  busy=true; const _pw=$("playerWrap"); if(_pw){_pw.innerHTML="";_pw.style.display="none";} setProgress(5,"Downloading HD…");
   try{
     const r=await fetch("/api/download",{method:"POST",headers:{"Content-Type":"application/json"},
       body:JSON.stringify({url,quality:quality||"best",miniapp:true,pass:PASS,tg_user_id:TG_UID})});
