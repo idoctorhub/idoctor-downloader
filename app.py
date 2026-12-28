@@ -2477,9 +2477,10 @@ async def api_file(request: web.Request) -> web.StreamResponse:
         return web.json_response({"error": "File not ready or expired."}, status=404)
     name = _safe_download_name(request.query.get("name"), job["filename"])
     ascii_name = name.encode("ascii", "ignore").decode().replace('"', "") or "download"
+    disp = "inline" if request.query.get("play") else "attachment"
     return web.FileResponse(job["file"], headers={
         "Content-Disposition": (
-            f'attachment; filename="{ascii_name}"; '
+            f'{disp}; filename="{ascii_name}"; '
             f"filename*=UTF-8''{urllib.parse.quote(name)}")})
 
 
