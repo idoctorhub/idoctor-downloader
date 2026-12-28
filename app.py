@@ -2438,6 +2438,7 @@ async def api_job(request: web.Request) -> web.Response:
         "status": job["status"], "stage": s.get("stage"), "pct": s.get("pct"),
         "speed": s.get("speed"), "eta": s.get("eta"),
         "downloaded": s.get("downloaded"), "total": s.get("total"),
+        "resolution": s.get("resolution"),
         "error": job.get("error"), "filename": job.get("filename"),
         "size": job.get("size"),
     })
